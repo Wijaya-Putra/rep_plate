@@ -44,8 +44,8 @@ class WeightScreen extends StatelessWidget {
         ),
       ),
     );
+    // No kg.dispose(): the dialog's exit animation still uses the controller; it is garbage-collected.
     final value = double.tryParse(kg.text.trim().replaceAll(',', '.'));
-    kg.dispose();
     // Same range as the profile form; the app layer does not re-check.
     if (saved != true || value == null || value < 30 || value > 300) return;
     if (entry == null) {
