@@ -512,6 +512,3002 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
   }
 }
 
+class $WeightEntriesTable extends WeightEntries
+    with TableInfo<$WeightEntriesTable, WeightEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WeightEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kgMeta = const VerificationMeta('kg');
+  @override
+  late final GeneratedColumn<double> kg = GeneratedColumn<double>(
+    'kg',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, date, kg];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'weight_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<WeightEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('kg')) {
+      context.handle(_kgMeta, kg.isAcceptableOrUnknown(data['kg']!, _kgMeta));
+    } else if (isInserting) {
+      context.missing(_kgMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  WeightEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WeightEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date'],
+      )!,
+      kg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}kg'],
+      )!,
+    );
+  }
+
+  @override
+  $WeightEntriesTable createAlias(String alias) {
+    return $WeightEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class WeightEntry extends DataClass implements Insertable<WeightEntry> {
+  final int id;
+  final DateTime date;
+  final double kg;
+  const WeightEntry({required this.id, required this.date, required this.kg});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['date'] = Variable<DateTime>(date);
+    map['kg'] = Variable<double>(kg);
+    return map;
+  }
+
+  WeightEntriesCompanion toCompanion(bool nullToAbsent) {
+    return WeightEntriesCompanion(
+      id: Value(id),
+      date: Value(date),
+      kg: Value(kg),
+    );
+  }
+
+  factory WeightEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WeightEntry(
+      id: serializer.fromJson<int>(json['id']),
+      date: serializer.fromJson<DateTime>(json['date']),
+      kg: serializer.fromJson<double>(json['kg']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'date': serializer.toJson<DateTime>(date),
+      'kg': serializer.toJson<double>(kg),
+    };
+  }
+
+  WeightEntry copyWith({int? id, DateTime? date, double? kg}) => WeightEntry(
+    id: id ?? this.id,
+    date: date ?? this.date,
+    kg: kg ?? this.kg,
+  );
+  WeightEntry copyWithCompanion(WeightEntriesCompanion data) {
+    return WeightEntry(
+      id: data.id.present ? data.id.value : this.id,
+      date: data.date.present ? data.date.value : this.date,
+      kg: data.kg.present ? data.kg.value : this.kg,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WeightEntry(')
+          ..write('id: $id, ')
+          ..write('date: $date, ')
+          ..write('kg: $kg')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, date, kg);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WeightEntry &&
+          other.id == this.id &&
+          other.date == this.date &&
+          other.kg == this.kg);
+}
+
+class WeightEntriesCompanion extends UpdateCompanion<WeightEntry> {
+  final Value<int> id;
+  final Value<DateTime> date;
+  final Value<double> kg;
+  const WeightEntriesCompanion({
+    this.id = const Value.absent(),
+    this.date = const Value.absent(),
+    this.kg = const Value.absent(),
+  });
+  WeightEntriesCompanion.insert({
+    this.id = const Value.absent(),
+    required DateTime date,
+    required double kg,
+  }) : date = Value(date),
+       kg = Value(kg);
+  static Insertable<WeightEntry> custom({
+    Expression<int>? id,
+    Expression<DateTime>? date,
+    Expression<double>? kg,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (date != null) 'date': date,
+      if (kg != null) 'kg': kg,
+    });
+  }
+
+  WeightEntriesCompanion copyWith({
+    Value<int>? id,
+    Value<DateTime>? date,
+    Value<double>? kg,
+  }) {
+    return WeightEntriesCompanion(
+      id: id ?? this.id,
+      date: date ?? this.date,
+      kg: kg ?? this.kg,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<DateTime>(date.value);
+    }
+    if (kg.present) {
+      map['kg'] = Variable<double>(kg.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WeightEntriesCompanion(')
+          ..write('id: $id, ')
+          ..write('date: $date, ')
+          ..write('kg: $kg')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FoodsTable extends Foods with TableInfo<$FoodsTable, FoodRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FoodsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _energyKcalMeta = const VerificationMeta(
+    'energyKcal',
+  );
+  @override
+  late final GeneratedColumn<double> energyKcal = GeneratedColumn<double>(
+    'energy_kcal',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _proteinGMeta = const VerificationMeta(
+    'proteinG',
+  );
+  @override
+  late final GeneratedColumn<double> proteinG = GeneratedColumn<double>(
+    'protein_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _carbohydrateGMeta = const VerificationMeta(
+    'carbohydrateG',
+  );
+  @override
+  late final GeneratedColumn<double> carbohydrateG = GeneratedColumn<double>(
+    'carbohydrate_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sugarGMeta = const VerificationMeta('sugarG');
+  @override
+  late final GeneratedColumn<double> sugarG = GeneratedColumn<double>(
+    'sugar_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fiberGMeta = const VerificationMeta('fiberG');
+  @override
+  late final GeneratedColumn<double> fiberG = GeneratedColumn<double>(
+    'fiber_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fatGMeta = const VerificationMeta('fatG');
+  @override
+  late final GeneratedColumn<double> fatG = GeneratedColumn<double>(
+    'fat_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _saturatedFatGMeta = const VerificationMeta(
+    'saturatedFatG',
+  );
+  @override
+  late final GeneratedColumn<double> saturatedFatG = GeneratedColumn<double>(
+    'saturated_fat_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sodiumMgMeta = const VerificationMeta(
+    'sodiumMg',
+  );
+  @override
+  late final GeneratedColumn<double> sodiumMg = GeneratedColumn<double>(
+    'sodium_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cholesterolMgMeta = const VerificationMeta(
+    'cholesterolMg',
+  );
+  @override
+  late final GeneratedColumn<double> cholesterolMg = GeneratedColumn<double>(
+    'cholesterol_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _potassiumMgMeta = const VerificationMeta(
+    'potassiumMg',
+  );
+  @override
+  late final GeneratedColumn<double> potassiumMg = GeneratedColumn<double>(
+    'potassium_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _calciumMgMeta = const VerificationMeta(
+    'calciumMg',
+  );
+  @override
+  late final GeneratedColumn<double> calciumMg = GeneratedColumn<double>(
+    'calcium_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _phosphorusMgMeta = const VerificationMeta(
+    'phosphorusMg',
+  );
+  @override
+  late final GeneratedColumn<double> phosphorusMg = GeneratedColumn<double>(
+    'phosphorus_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ironMgMeta = const VerificationMeta('ironMg');
+  @override
+  late final GeneratedColumn<double> ironMg = GeneratedColumn<double>(
+    'iron_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _zincMgMeta = const VerificationMeta('zincMg');
+  @override
+  late final GeneratedColumn<double> zincMg = GeneratedColumn<double>(
+    'zinc_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _copperMgMeta = const VerificationMeta(
+    'copperMg',
+  );
+  @override
+  late final GeneratedColumn<double> copperMg = GeneratedColumn<double>(
+    'copper_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _vitaminAUgMeta = const VerificationMeta(
+    'vitaminAUg',
+  );
+  @override
+  late final GeneratedColumn<double> vitaminAUg = GeneratedColumn<double>(
+    'vitamin_a_ug',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _thiaminMgMeta = const VerificationMeta(
+    'thiaminMg',
+  );
+  @override
+  late final GeneratedColumn<double> thiaminMg = GeneratedColumn<double>(
+    'thiamin_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _riboflavinMgMeta = const VerificationMeta(
+    'riboflavinMg',
+  );
+  @override
+  late final GeneratedColumn<double> riboflavinMg = GeneratedColumn<double>(
+    'riboflavin_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _niacinMgMeta = const VerificationMeta(
+    'niacinMg',
+  );
+  @override
+  late final GeneratedColumn<double> niacinMg = GeneratedColumn<double>(
+    'niacin_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _vitaminCMgMeta = const VerificationMeta(
+    'vitaminCMg',
+  );
+  @override
+  late final GeneratedColumn<double> vitaminCMg = GeneratedColumn<double>(
+    'vitamin_c_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<FoodSource, int> source =
+      GeneratedColumn<int>(
+        'source',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<FoodSource>($FoodsTable.$convertersource);
+  @override
+  List<GeneratedColumn> get $columns => [
+    energyKcal,
+    proteinG,
+    carbohydrateG,
+    sugarG,
+    fiberG,
+    fatG,
+    saturatedFatG,
+    sodiumMg,
+    cholesterolMg,
+    potassiumMg,
+    calciumMg,
+    phosphorusMg,
+    ironMg,
+    zincMg,
+    copperMg,
+    vitaminAUg,
+    thiaminMg,
+    riboflavinMg,
+    niacinMg,
+    vitaminCMg,
+    id,
+    name,
+    source,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'foods';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FoodRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('energy_kcal')) {
+      context.handle(
+        _energyKcalMeta,
+        energyKcal.isAcceptableOrUnknown(data['energy_kcal']!, _energyKcalMeta),
+      );
+    }
+    if (data.containsKey('protein_g')) {
+      context.handle(
+        _proteinGMeta,
+        proteinG.isAcceptableOrUnknown(data['protein_g']!, _proteinGMeta),
+      );
+    }
+    if (data.containsKey('carbohydrate_g')) {
+      context.handle(
+        _carbohydrateGMeta,
+        carbohydrateG.isAcceptableOrUnknown(
+          data['carbohydrate_g']!,
+          _carbohydrateGMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sugar_g')) {
+      context.handle(
+        _sugarGMeta,
+        sugarG.isAcceptableOrUnknown(data['sugar_g']!, _sugarGMeta),
+      );
+    }
+    if (data.containsKey('fiber_g')) {
+      context.handle(
+        _fiberGMeta,
+        fiberG.isAcceptableOrUnknown(data['fiber_g']!, _fiberGMeta),
+      );
+    }
+    if (data.containsKey('fat_g')) {
+      context.handle(
+        _fatGMeta,
+        fatG.isAcceptableOrUnknown(data['fat_g']!, _fatGMeta),
+      );
+    }
+    if (data.containsKey('saturated_fat_g')) {
+      context.handle(
+        _saturatedFatGMeta,
+        saturatedFatG.isAcceptableOrUnknown(
+          data['saturated_fat_g']!,
+          _saturatedFatGMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sodium_mg')) {
+      context.handle(
+        _sodiumMgMeta,
+        sodiumMg.isAcceptableOrUnknown(data['sodium_mg']!, _sodiumMgMeta),
+      );
+    }
+    if (data.containsKey('cholesterol_mg')) {
+      context.handle(
+        _cholesterolMgMeta,
+        cholesterolMg.isAcceptableOrUnknown(
+          data['cholesterol_mg']!,
+          _cholesterolMgMeta,
+        ),
+      );
+    }
+    if (data.containsKey('potassium_mg')) {
+      context.handle(
+        _potassiumMgMeta,
+        potassiumMg.isAcceptableOrUnknown(
+          data['potassium_mg']!,
+          _potassiumMgMeta,
+        ),
+      );
+    }
+    if (data.containsKey('calcium_mg')) {
+      context.handle(
+        _calciumMgMeta,
+        calciumMg.isAcceptableOrUnknown(data['calcium_mg']!, _calciumMgMeta),
+      );
+    }
+    if (data.containsKey('phosphorus_mg')) {
+      context.handle(
+        _phosphorusMgMeta,
+        phosphorusMg.isAcceptableOrUnknown(
+          data['phosphorus_mg']!,
+          _phosphorusMgMeta,
+        ),
+      );
+    }
+    if (data.containsKey('iron_mg')) {
+      context.handle(
+        _ironMgMeta,
+        ironMg.isAcceptableOrUnknown(data['iron_mg']!, _ironMgMeta),
+      );
+    }
+    if (data.containsKey('zinc_mg')) {
+      context.handle(
+        _zincMgMeta,
+        zincMg.isAcceptableOrUnknown(data['zinc_mg']!, _zincMgMeta),
+      );
+    }
+    if (data.containsKey('copper_mg')) {
+      context.handle(
+        _copperMgMeta,
+        copperMg.isAcceptableOrUnknown(data['copper_mg']!, _copperMgMeta),
+      );
+    }
+    if (data.containsKey('vitamin_a_ug')) {
+      context.handle(
+        _vitaminAUgMeta,
+        vitaminAUg.isAcceptableOrUnknown(
+          data['vitamin_a_ug']!,
+          _vitaminAUgMeta,
+        ),
+      );
+    }
+    if (data.containsKey('thiamin_mg')) {
+      context.handle(
+        _thiaminMgMeta,
+        thiaminMg.isAcceptableOrUnknown(data['thiamin_mg']!, _thiaminMgMeta),
+      );
+    }
+    if (data.containsKey('riboflavin_mg')) {
+      context.handle(
+        _riboflavinMgMeta,
+        riboflavinMg.isAcceptableOrUnknown(
+          data['riboflavin_mg']!,
+          _riboflavinMgMeta,
+        ),
+      );
+    }
+    if (data.containsKey('niacin_mg')) {
+      context.handle(
+        _niacinMgMeta,
+        niacinMg.isAcceptableOrUnknown(data['niacin_mg']!, _niacinMgMeta),
+      );
+    }
+    if (data.containsKey('vitamin_c_mg')) {
+      context.handle(
+        _vitaminCMgMeta,
+        vitaminCMg.isAcceptableOrUnknown(
+          data['vitamin_c_mg']!,
+          _vitaminCMgMeta,
+        ),
+      );
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FoodRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FoodRow(
+      energyKcal: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}energy_kcal'],
+      ),
+      proteinG: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}protein_g'],
+      ),
+      carbohydrateG: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}carbohydrate_g'],
+      ),
+      sugarG: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}sugar_g'],
+      ),
+      fiberG: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}fiber_g'],
+      ),
+      fatG: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}fat_g'],
+      ),
+      saturatedFatG: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}saturated_fat_g'],
+      ),
+      sodiumMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}sodium_mg'],
+      ),
+      cholesterolMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}cholesterol_mg'],
+      ),
+      potassiumMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}potassium_mg'],
+      ),
+      calciumMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}calcium_mg'],
+      ),
+      phosphorusMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}phosphorus_mg'],
+      ),
+      ironMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}iron_mg'],
+      ),
+      zincMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}zinc_mg'],
+      ),
+      copperMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}copper_mg'],
+      ),
+      vitaminAUg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}vitamin_a_ug'],
+      ),
+      thiaminMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}thiamin_mg'],
+      ),
+      riboflavinMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}riboflavin_mg'],
+      ),
+      niacinMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}niacin_mg'],
+      ),
+      vitaminCMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}vitamin_c_mg'],
+      ),
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      source: $FoodsTable.$convertersource.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}source'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $FoodsTable createAlias(String alias) {
+    return $FoodsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<FoodSource, int, int> $convertersource =
+      const EnumIndexConverter<FoodSource>(FoodSource.values);
+}
+
+class FoodRow extends DataClass implements Insertable<FoodRow> {
+  final double? energyKcal;
+  final double? proteinG;
+  final double? carbohydrateG;
+  final double? sugarG;
+  final double? fiberG;
+  final double? fatG;
+  final double? saturatedFatG;
+  final double? sodiumMg;
+  final double? cholesterolMg;
+  final double? potassiumMg;
+  final double? calciumMg;
+  final double? phosphorusMg;
+  final double? ironMg;
+  final double? zincMg;
+  final double? copperMg;
+  final double? vitaminAUg;
+  final double? thiaminMg;
+  final double? riboflavinMg;
+  final double? niacinMg;
+  final double? vitaminCMg;
+  final int id;
+  final String name;
+  final FoodSource source;
+  const FoodRow({
+    this.energyKcal,
+    this.proteinG,
+    this.carbohydrateG,
+    this.sugarG,
+    this.fiberG,
+    this.fatG,
+    this.saturatedFatG,
+    this.sodiumMg,
+    this.cholesterolMg,
+    this.potassiumMg,
+    this.calciumMg,
+    this.phosphorusMg,
+    this.ironMg,
+    this.zincMg,
+    this.copperMg,
+    this.vitaminAUg,
+    this.thiaminMg,
+    this.riboflavinMg,
+    this.niacinMg,
+    this.vitaminCMg,
+    required this.id,
+    required this.name,
+    required this.source,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (!nullToAbsent || energyKcal != null) {
+      map['energy_kcal'] = Variable<double>(energyKcal);
+    }
+    if (!nullToAbsent || proteinG != null) {
+      map['protein_g'] = Variable<double>(proteinG);
+    }
+    if (!nullToAbsent || carbohydrateG != null) {
+      map['carbohydrate_g'] = Variable<double>(carbohydrateG);
+    }
+    if (!nullToAbsent || sugarG != null) {
+      map['sugar_g'] = Variable<double>(sugarG);
+    }
+    if (!nullToAbsent || fiberG != null) {
+      map['fiber_g'] = Variable<double>(fiberG);
+    }
+    if (!nullToAbsent || fatG != null) {
+      map['fat_g'] = Variable<double>(fatG);
+    }
+    if (!nullToAbsent || saturatedFatG != null) {
+      map['saturated_fat_g'] = Variable<double>(saturatedFatG);
+    }
+    if (!nullToAbsent || sodiumMg != null) {
+      map['sodium_mg'] = Variable<double>(sodiumMg);
+    }
+    if (!nullToAbsent || cholesterolMg != null) {
+      map['cholesterol_mg'] = Variable<double>(cholesterolMg);
+    }
+    if (!nullToAbsent || potassiumMg != null) {
+      map['potassium_mg'] = Variable<double>(potassiumMg);
+    }
+    if (!nullToAbsent || calciumMg != null) {
+      map['calcium_mg'] = Variable<double>(calciumMg);
+    }
+    if (!nullToAbsent || phosphorusMg != null) {
+      map['phosphorus_mg'] = Variable<double>(phosphorusMg);
+    }
+    if (!nullToAbsent || ironMg != null) {
+      map['iron_mg'] = Variable<double>(ironMg);
+    }
+    if (!nullToAbsent || zincMg != null) {
+      map['zinc_mg'] = Variable<double>(zincMg);
+    }
+    if (!nullToAbsent || copperMg != null) {
+      map['copper_mg'] = Variable<double>(copperMg);
+    }
+    if (!nullToAbsent || vitaminAUg != null) {
+      map['vitamin_a_ug'] = Variable<double>(vitaminAUg);
+    }
+    if (!nullToAbsent || thiaminMg != null) {
+      map['thiamin_mg'] = Variable<double>(thiaminMg);
+    }
+    if (!nullToAbsent || riboflavinMg != null) {
+      map['riboflavin_mg'] = Variable<double>(riboflavinMg);
+    }
+    if (!nullToAbsent || niacinMg != null) {
+      map['niacin_mg'] = Variable<double>(niacinMg);
+    }
+    if (!nullToAbsent || vitaminCMg != null) {
+      map['vitamin_c_mg'] = Variable<double>(vitaminCMg);
+    }
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    {
+      map['source'] = Variable<int>($FoodsTable.$convertersource.toSql(source));
+    }
+    return map;
+  }
+
+  FoodsCompanion toCompanion(bool nullToAbsent) {
+    return FoodsCompanion(
+      energyKcal: energyKcal == null && nullToAbsent
+          ? const Value.absent()
+          : Value(energyKcal),
+      proteinG: proteinG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(proteinG),
+      carbohydrateG: carbohydrateG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(carbohydrateG),
+      sugarG: sugarG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sugarG),
+      fiberG: fiberG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fiberG),
+      fatG: fatG == null && nullToAbsent ? const Value.absent() : Value(fatG),
+      saturatedFatG: saturatedFatG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(saturatedFatG),
+      sodiumMg: sodiumMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sodiumMg),
+      cholesterolMg: cholesterolMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cholesterolMg),
+      potassiumMg: potassiumMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(potassiumMg),
+      calciumMg: calciumMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(calciumMg),
+      phosphorusMg: phosphorusMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(phosphorusMg),
+      ironMg: ironMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ironMg),
+      zincMg: zincMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(zincMg),
+      copperMg: copperMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(copperMg),
+      vitaminAUg: vitaminAUg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(vitaminAUg),
+      thiaminMg: thiaminMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thiaminMg),
+      riboflavinMg: riboflavinMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(riboflavinMg),
+      niacinMg: niacinMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(niacinMg),
+      vitaminCMg: vitaminCMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(vitaminCMg),
+      id: Value(id),
+      name: Value(name),
+      source: Value(source),
+    );
+  }
+
+  factory FoodRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FoodRow(
+      energyKcal: serializer.fromJson<double?>(json['energyKcal']),
+      proteinG: serializer.fromJson<double?>(json['proteinG']),
+      carbohydrateG: serializer.fromJson<double?>(json['carbohydrateG']),
+      sugarG: serializer.fromJson<double?>(json['sugarG']),
+      fiberG: serializer.fromJson<double?>(json['fiberG']),
+      fatG: serializer.fromJson<double?>(json['fatG']),
+      saturatedFatG: serializer.fromJson<double?>(json['saturatedFatG']),
+      sodiumMg: serializer.fromJson<double?>(json['sodiumMg']),
+      cholesterolMg: serializer.fromJson<double?>(json['cholesterolMg']),
+      potassiumMg: serializer.fromJson<double?>(json['potassiumMg']),
+      calciumMg: serializer.fromJson<double?>(json['calciumMg']),
+      phosphorusMg: serializer.fromJson<double?>(json['phosphorusMg']),
+      ironMg: serializer.fromJson<double?>(json['ironMg']),
+      zincMg: serializer.fromJson<double?>(json['zincMg']),
+      copperMg: serializer.fromJson<double?>(json['copperMg']),
+      vitaminAUg: serializer.fromJson<double?>(json['vitaminAUg']),
+      thiaminMg: serializer.fromJson<double?>(json['thiaminMg']),
+      riboflavinMg: serializer.fromJson<double?>(json['riboflavinMg']),
+      niacinMg: serializer.fromJson<double?>(json['niacinMg']),
+      vitaminCMg: serializer.fromJson<double?>(json['vitaminCMg']),
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      source: $FoodsTable.$convertersource.fromJson(
+        serializer.fromJson<int>(json['source']),
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'energyKcal': serializer.toJson<double?>(energyKcal),
+      'proteinG': serializer.toJson<double?>(proteinG),
+      'carbohydrateG': serializer.toJson<double?>(carbohydrateG),
+      'sugarG': serializer.toJson<double?>(sugarG),
+      'fiberG': serializer.toJson<double?>(fiberG),
+      'fatG': serializer.toJson<double?>(fatG),
+      'saturatedFatG': serializer.toJson<double?>(saturatedFatG),
+      'sodiumMg': serializer.toJson<double?>(sodiumMg),
+      'cholesterolMg': serializer.toJson<double?>(cholesterolMg),
+      'potassiumMg': serializer.toJson<double?>(potassiumMg),
+      'calciumMg': serializer.toJson<double?>(calciumMg),
+      'phosphorusMg': serializer.toJson<double?>(phosphorusMg),
+      'ironMg': serializer.toJson<double?>(ironMg),
+      'zincMg': serializer.toJson<double?>(zincMg),
+      'copperMg': serializer.toJson<double?>(copperMg),
+      'vitaminAUg': serializer.toJson<double?>(vitaminAUg),
+      'thiaminMg': serializer.toJson<double?>(thiaminMg),
+      'riboflavinMg': serializer.toJson<double?>(riboflavinMg),
+      'niacinMg': serializer.toJson<double?>(niacinMg),
+      'vitaminCMg': serializer.toJson<double?>(vitaminCMg),
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'source': serializer.toJson<int>(
+        $FoodsTable.$convertersource.toJson(source),
+      ),
+    };
+  }
+
+  FoodRow copyWith({
+    Value<double?> energyKcal = const Value.absent(),
+    Value<double?> proteinG = const Value.absent(),
+    Value<double?> carbohydrateG = const Value.absent(),
+    Value<double?> sugarG = const Value.absent(),
+    Value<double?> fiberG = const Value.absent(),
+    Value<double?> fatG = const Value.absent(),
+    Value<double?> saturatedFatG = const Value.absent(),
+    Value<double?> sodiumMg = const Value.absent(),
+    Value<double?> cholesterolMg = const Value.absent(),
+    Value<double?> potassiumMg = const Value.absent(),
+    Value<double?> calciumMg = const Value.absent(),
+    Value<double?> phosphorusMg = const Value.absent(),
+    Value<double?> ironMg = const Value.absent(),
+    Value<double?> zincMg = const Value.absent(),
+    Value<double?> copperMg = const Value.absent(),
+    Value<double?> vitaminAUg = const Value.absent(),
+    Value<double?> thiaminMg = const Value.absent(),
+    Value<double?> riboflavinMg = const Value.absent(),
+    Value<double?> niacinMg = const Value.absent(),
+    Value<double?> vitaminCMg = const Value.absent(),
+    int? id,
+    String? name,
+    FoodSource? source,
+  }) => FoodRow(
+    energyKcal: energyKcal.present ? energyKcal.value : this.energyKcal,
+    proteinG: proteinG.present ? proteinG.value : this.proteinG,
+    carbohydrateG: carbohydrateG.present
+        ? carbohydrateG.value
+        : this.carbohydrateG,
+    sugarG: sugarG.present ? sugarG.value : this.sugarG,
+    fiberG: fiberG.present ? fiberG.value : this.fiberG,
+    fatG: fatG.present ? fatG.value : this.fatG,
+    saturatedFatG: saturatedFatG.present
+        ? saturatedFatG.value
+        : this.saturatedFatG,
+    sodiumMg: sodiumMg.present ? sodiumMg.value : this.sodiumMg,
+    cholesterolMg: cholesterolMg.present
+        ? cholesterolMg.value
+        : this.cholesterolMg,
+    potassiumMg: potassiumMg.present ? potassiumMg.value : this.potassiumMg,
+    calciumMg: calciumMg.present ? calciumMg.value : this.calciumMg,
+    phosphorusMg: phosphorusMg.present ? phosphorusMg.value : this.phosphorusMg,
+    ironMg: ironMg.present ? ironMg.value : this.ironMg,
+    zincMg: zincMg.present ? zincMg.value : this.zincMg,
+    copperMg: copperMg.present ? copperMg.value : this.copperMg,
+    vitaminAUg: vitaminAUg.present ? vitaminAUg.value : this.vitaminAUg,
+    thiaminMg: thiaminMg.present ? thiaminMg.value : this.thiaminMg,
+    riboflavinMg: riboflavinMg.present ? riboflavinMg.value : this.riboflavinMg,
+    niacinMg: niacinMg.present ? niacinMg.value : this.niacinMg,
+    vitaminCMg: vitaminCMg.present ? vitaminCMg.value : this.vitaminCMg,
+    id: id ?? this.id,
+    name: name ?? this.name,
+    source: source ?? this.source,
+  );
+  FoodRow copyWithCompanion(FoodsCompanion data) {
+    return FoodRow(
+      energyKcal: data.energyKcal.present
+          ? data.energyKcal.value
+          : this.energyKcal,
+      proteinG: data.proteinG.present ? data.proteinG.value : this.proteinG,
+      carbohydrateG: data.carbohydrateG.present
+          ? data.carbohydrateG.value
+          : this.carbohydrateG,
+      sugarG: data.sugarG.present ? data.sugarG.value : this.sugarG,
+      fiberG: data.fiberG.present ? data.fiberG.value : this.fiberG,
+      fatG: data.fatG.present ? data.fatG.value : this.fatG,
+      saturatedFatG: data.saturatedFatG.present
+          ? data.saturatedFatG.value
+          : this.saturatedFatG,
+      sodiumMg: data.sodiumMg.present ? data.sodiumMg.value : this.sodiumMg,
+      cholesterolMg: data.cholesterolMg.present
+          ? data.cholesterolMg.value
+          : this.cholesterolMg,
+      potassiumMg: data.potassiumMg.present
+          ? data.potassiumMg.value
+          : this.potassiumMg,
+      calciumMg: data.calciumMg.present ? data.calciumMg.value : this.calciumMg,
+      phosphorusMg: data.phosphorusMg.present
+          ? data.phosphorusMg.value
+          : this.phosphorusMg,
+      ironMg: data.ironMg.present ? data.ironMg.value : this.ironMg,
+      zincMg: data.zincMg.present ? data.zincMg.value : this.zincMg,
+      copperMg: data.copperMg.present ? data.copperMg.value : this.copperMg,
+      vitaminAUg: data.vitaminAUg.present
+          ? data.vitaminAUg.value
+          : this.vitaminAUg,
+      thiaminMg: data.thiaminMg.present ? data.thiaminMg.value : this.thiaminMg,
+      riboflavinMg: data.riboflavinMg.present
+          ? data.riboflavinMg.value
+          : this.riboflavinMg,
+      niacinMg: data.niacinMg.present ? data.niacinMg.value : this.niacinMg,
+      vitaminCMg: data.vitaminCMg.present
+          ? data.vitaminCMg.value
+          : this.vitaminCMg,
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      source: data.source.present ? data.source.value : this.source,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FoodRow(')
+          ..write('energyKcal: $energyKcal, ')
+          ..write('proteinG: $proteinG, ')
+          ..write('carbohydrateG: $carbohydrateG, ')
+          ..write('sugarG: $sugarG, ')
+          ..write('fiberG: $fiberG, ')
+          ..write('fatG: $fatG, ')
+          ..write('saturatedFatG: $saturatedFatG, ')
+          ..write('sodiumMg: $sodiumMg, ')
+          ..write('cholesterolMg: $cholesterolMg, ')
+          ..write('potassiumMg: $potassiumMg, ')
+          ..write('calciumMg: $calciumMg, ')
+          ..write('phosphorusMg: $phosphorusMg, ')
+          ..write('ironMg: $ironMg, ')
+          ..write('zincMg: $zincMg, ')
+          ..write('copperMg: $copperMg, ')
+          ..write('vitaminAUg: $vitaminAUg, ')
+          ..write('thiaminMg: $thiaminMg, ')
+          ..write('riboflavinMg: $riboflavinMg, ')
+          ..write('niacinMg: $niacinMg, ')
+          ..write('vitaminCMg: $vitaminCMg, ')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('source: $source')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    energyKcal,
+    proteinG,
+    carbohydrateG,
+    sugarG,
+    fiberG,
+    fatG,
+    saturatedFatG,
+    sodiumMg,
+    cholesterolMg,
+    potassiumMg,
+    calciumMg,
+    phosphorusMg,
+    ironMg,
+    zincMg,
+    copperMg,
+    vitaminAUg,
+    thiaminMg,
+    riboflavinMg,
+    niacinMg,
+    vitaminCMg,
+    id,
+    name,
+    source,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FoodRow &&
+          other.energyKcal == this.energyKcal &&
+          other.proteinG == this.proteinG &&
+          other.carbohydrateG == this.carbohydrateG &&
+          other.sugarG == this.sugarG &&
+          other.fiberG == this.fiberG &&
+          other.fatG == this.fatG &&
+          other.saturatedFatG == this.saturatedFatG &&
+          other.sodiumMg == this.sodiumMg &&
+          other.cholesterolMg == this.cholesterolMg &&
+          other.potassiumMg == this.potassiumMg &&
+          other.calciumMg == this.calciumMg &&
+          other.phosphorusMg == this.phosphorusMg &&
+          other.ironMg == this.ironMg &&
+          other.zincMg == this.zincMg &&
+          other.copperMg == this.copperMg &&
+          other.vitaminAUg == this.vitaminAUg &&
+          other.thiaminMg == this.thiaminMg &&
+          other.riboflavinMg == this.riboflavinMg &&
+          other.niacinMg == this.niacinMg &&
+          other.vitaminCMg == this.vitaminCMg &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.source == this.source);
+}
+
+class FoodsCompanion extends UpdateCompanion<FoodRow> {
+  final Value<double?> energyKcal;
+  final Value<double?> proteinG;
+  final Value<double?> carbohydrateG;
+  final Value<double?> sugarG;
+  final Value<double?> fiberG;
+  final Value<double?> fatG;
+  final Value<double?> saturatedFatG;
+  final Value<double?> sodiumMg;
+  final Value<double?> cholesterolMg;
+  final Value<double?> potassiumMg;
+  final Value<double?> calciumMg;
+  final Value<double?> phosphorusMg;
+  final Value<double?> ironMg;
+  final Value<double?> zincMg;
+  final Value<double?> copperMg;
+  final Value<double?> vitaminAUg;
+  final Value<double?> thiaminMg;
+  final Value<double?> riboflavinMg;
+  final Value<double?> niacinMg;
+  final Value<double?> vitaminCMg;
+  final Value<int> id;
+  final Value<String> name;
+  final Value<FoodSource> source;
+  const FoodsCompanion({
+    this.energyKcal = const Value.absent(),
+    this.proteinG = const Value.absent(),
+    this.carbohydrateG = const Value.absent(),
+    this.sugarG = const Value.absent(),
+    this.fiberG = const Value.absent(),
+    this.fatG = const Value.absent(),
+    this.saturatedFatG = const Value.absent(),
+    this.sodiumMg = const Value.absent(),
+    this.cholesterolMg = const Value.absent(),
+    this.potassiumMg = const Value.absent(),
+    this.calciumMg = const Value.absent(),
+    this.phosphorusMg = const Value.absent(),
+    this.ironMg = const Value.absent(),
+    this.zincMg = const Value.absent(),
+    this.copperMg = const Value.absent(),
+    this.vitaminAUg = const Value.absent(),
+    this.thiaminMg = const Value.absent(),
+    this.riboflavinMg = const Value.absent(),
+    this.niacinMg = const Value.absent(),
+    this.vitaminCMg = const Value.absent(),
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.source = const Value.absent(),
+  });
+  FoodsCompanion.insert({
+    this.energyKcal = const Value.absent(),
+    this.proteinG = const Value.absent(),
+    this.carbohydrateG = const Value.absent(),
+    this.sugarG = const Value.absent(),
+    this.fiberG = const Value.absent(),
+    this.fatG = const Value.absent(),
+    this.saturatedFatG = const Value.absent(),
+    this.sodiumMg = const Value.absent(),
+    this.cholesterolMg = const Value.absent(),
+    this.potassiumMg = const Value.absent(),
+    this.calciumMg = const Value.absent(),
+    this.phosphorusMg = const Value.absent(),
+    this.ironMg = const Value.absent(),
+    this.zincMg = const Value.absent(),
+    this.copperMg = const Value.absent(),
+    this.vitaminAUg = const Value.absent(),
+    this.thiaminMg = const Value.absent(),
+    this.riboflavinMg = const Value.absent(),
+    this.niacinMg = const Value.absent(),
+    this.vitaminCMg = const Value.absent(),
+    this.id = const Value.absent(),
+    required String name,
+    required FoodSource source,
+  }) : name = Value(name),
+       source = Value(source);
+  static Insertable<FoodRow> custom({
+    Expression<double>? energyKcal,
+    Expression<double>? proteinG,
+    Expression<double>? carbohydrateG,
+    Expression<double>? sugarG,
+    Expression<double>? fiberG,
+    Expression<double>? fatG,
+    Expression<double>? saturatedFatG,
+    Expression<double>? sodiumMg,
+    Expression<double>? cholesterolMg,
+    Expression<double>? potassiumMg,
+    Expression<double>? calciumMg,
+    Expression<double>? phosphorusMg,
+    Expression<double>? ironMg,
+    Expression<double>? zincMg,
+    Expression<double>? copperMg,
+    Expression<double>? vitaminAUg,
+    Expression<double>? thiaminMg,
+    Expression<double>? riboflavinMg,
+    Expression<double>? niacinMg,
+    Expression<double>? vitaminCMg,
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<int>? source,
+  }) {
+    return RawValuesInsertable({
+      if (energyKcal != null) 'energy_kcal': energyKcal,
+      if (proteinG != null) 'protein_g': proteinG,
+      if (carbohydrateG != null) 'carbohydrate_g': carbohydrateG,
+      if (sugarG != null) 'sugar_g': sugarG,
+      if (fiberG != null) 'fiber_g': fiberG,
+      if (fatG != null) 'fat_g': fatG,
+      if (saturatedFatG != null) 'saturated_fat_g': saturatedFatG,
+      if (sodiumMg != null) 'sodium_mg': sodiumMg,
+      if (cholesterolMg != null) 'cholesterol_mg': cholesterolMg,
+      if (potassiumMg != null) 'potassium_mg': potassiumMg,
+      if (calciumMg != null) 'calcium_mg': calciumMg,
+      if (phosphorusMg != null) 'phosphorus_mg': phosphorusMg,
+      if (ironMg != null) 'iron_mg': ironMg,
+      if (zincMg != null) 'zinc_mg': zincMg,
+      if (copperMg != null) 'copper_mg': copperMg,
+      if (vitaminAUg != null) 'vitamin_a_ug': vitaminAUg,
+      if (thiaminMg != null) 'thiamin_mg': thiaminMg,
+      if (riboflavinMg != null) 'riboflavin_mg': riboflavinMg,
+      if (niacinMg != null) 'niacin_mg': niacinMg,
+      if (vitaminCMg != null) 'vitamin_c_mg': vitaminCMg,
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (source != null) 'source': source,
+    });
+  }
+
+  FoodsCompanion copyWith({
+    Value<double?>? energyKcal,
+    Value<double?>? proteinG,
+    Value<double?>? carbohydrateG,
+    Value<double?>? sugarG,
+    Value<double?>? fiberG,
+    Value<double?>? fatG,
+    Value<double?>? saturatedFatG,
+    Value<double?>? sodiumMg,
+    Value<double?>? cholesterolMg,
+    Value<double?>? potassiumMg,
+    Value<double?>? calciumMg,
+    Value<double?>? phosphorusMg,
+    Value<double?>? ironMg,
+    Value<double?>? zincMg,
+    Value<double?>? copperMg,
+    Value<double?>? vitaminAUg,
+    Value<double?>? thiaminMg,
+    Value<double?>? riboflavinMg,
+    Value<double?>? niacinMg,
+    Value<double?>? vitaminCMg,
+    Value<int>? id,
+    Value<String>? name,
+    Value<FoodSource>? source,
+  }) {
+    return FoodsCompanion(
+      energyKcal: energyKcal ?? this.energyKcal,
+      proteinG: proteinG ?? this.proteinG,
+      carbohydrateG: carbohydrateG ?? this.carbohydrateG,
+      sugarG: sugarG ?? this.sugarG,
+      fiberG: fiberG ?? this.fiberG,
+      fatG: fatG ?? this.fatG,
+      saturatedFatG: saturatedFatG ?? this.saturatedFatG,
+      sodiumMg: sodiumMg ?? this.sodiumMg,
+      cholesterolMg: cholesterolMg ?? this.cholesterolMg,
+      potassiumMg: potassiumMg ?? this.potassiumMg,
+      calciumMg: calciumMg ?? this.calciumMg,
+      phosphorusMg: phosphorusMg ?? this.phosphorusMg,
+      ironMg: ironMg ?? this.ironMg,
+      zincMg: zincMg ?? this.zincMg,
+      copperMg: copperMg ?? this.copperMg,
+      vitaminAUg: vitaminAUg ?? this.vitaminAUg,
+      thiaminMg: thiaminMg ?? this.thiaminMg,
+      riboflavinMg: riboflavinMg ?? this.riboflavinMg,
+      niacinMg: niacinMg ?? this.niacinMg,
+      vitaminCMg: vitaminCMg ?? this.vitaminCMg,
+      id: id ?? this.id,
+      name: name ?? this.name,
+      source: source ?? this.source,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (energyKcal.present) {
+      map['energy_kcal'] = Variable<double>(energyKcal.value);
+    }
+    if (proteinG.present) {
+      map['protein_g'] = Variable<double>(proteinG.value);
+    }
+    if (carbohydrateG.present) {
+      map['carbohydrate_g'] = Variable<double>(carbohydrateG.value);
+    }
+    if (sugarG.present) {
+      map['sugar_g'] = Variable<double>(sugarG.value);
+    }
+    if (fiberG.present) {
+      map['fiber_g'] = Variable<double>(fiberG.value);
+    }
+    if (fatG.present) {
+      map['fat_g'] = Variable<double>(fatG.value);
+    }
+    if (saturatedFatG.present) {
+      map['saturated_fat_g'] = Variable<double>(saturatedFatG.value);
+    }
+    if (sodiumMg.present) {
+      map['sodium_mg'] = Variable<double>(sodiumMg.value);
+    }
+    if (cholesterolMg.present) {
+      map['cholesterol_mg'] = Variable<double>(cholesterolMg.value);
+    }
+    if (potassiumMg.present) {
+      map['potassium_mg'] = Variable<double>(potassiumMg.value);
+    }
+    if (calciumMg.present) {
+      map['calcium_mg'] = Variable<double>(calciumMg.value);
+    }
+    if (phosphorusMg.present) {
+      map['phosphorus_mg'] = Variable<double>(phosphorusMg.value);
+    }
+    if (ironMg.present) {
+      map['iron_mg'] = Variable<double>(ironMg.value);
+    }
+    if (zincMg.present) {
+      map['zinc_mg'] = Variable<double>(zincMg.value);
+    }
+    if (copperMg.present) {
+      map['copper_mg'] = Variable<double>(copperMg.value);
+    }
+    if (vitaminAUg.present) {
+      map['vitamin_a_ug'] = Variable<double>(vitaminAUg.value);
+    }
+    if (thiaminMg.present) {
+      map['thiamin_mg'] = Variable<double>(thiaminMg.value);
+    }
+    if (riboflavinMg.present) {
+      map['riboflavin_mg'] = Variable<double>(riboflavinMg.value);
+    }
+    if (niacinMg.present) {
+      map['niacin_mg'] = Variable<double>(niacinMg.value);
+    }
+    if (vitaminCMg.present) {
+      map['vitamin_c_mg'] = Variable<double>(vitaminCMg.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<int>(
+        $FoodsTable.$convertersource.toSql(source.value),
+      );
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FoodsCompanion(')
+          ..write('energyKcal: $energyKcal, ')
+          ..write('proteinG: $proteinG, ')
+          ..write('carbohydrateG: $carbohydrateG, ')
+          ..write('sugarG: $sugarG, ')
+          ..write('fiberG: $fiberG, ')
+          ..write('fatG: $fatG, ')
+          ..write('saturatedFatG: $saturatedFatG, ')
+          ..write('sodiumMg: $sodiumMg, ')
+          ..write('cholesterolMg: $cholesterolMg, ')
+          ..write('potassiumMg: $potassiumMg, ')
+          ..write('calciumMg: $calciumMg, ')
+          ..write('phosphorusMg: $phosphorusMg, ')
+          ..write('ironMg: $ironMg, ')
+          ..write('zincMg: $zincMg, ')
+          ..write('copperMg: $copperMg, ')
+          ..write('vitaminAUg: $vitaminAUg, ')
+          ..write('thiaminMg: $thiaminMg, ')
+          ..write('riboflavinMg: $riboflavinMg, ')
+          ..write('niacinMg: $niacinMg, ')
+          ..write('vitaminCMg: $vitaminCMg, ')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('source: $source')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FoodLogEntriesTable extends FoodLogEntries
+    with TableInfo<$FoodLogEntriesTable, FoodLogEntryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FoodLogEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _energyKcalMeta = const VerificationMeta(
+    'energyKcal',
+  );
+  @override
+  late final GeneratedColumn<double> energyKcal = GeneratedColumn<double>(
+    'energy_kcal',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _proteinGMeta = const VerificationMeta(
+    'proteinG',
+  );
+  @override
+  late final GeneratedColumn<double> proteinG = GeneratedColumn<double>(
+    'protein_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _carbohydrateGMeta = const VerificationMeta(
+    'carbohydrateG',
+  );
+  @override
+  late final GeneratedColumn<double> carbohydrateG = GeneratedColumn<double>(
+    'carbohydrate_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sugarGMeta = const VerificationMeta('sugarG');
+  @override
+  late final GeneratedColumn<double> sugarG = GeneratedColumn<double>(
+    'sugar_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fiberGMeta = const VerificationMeta('fiberG');
+  @override
+  late final GeneratedColumn<double> fiberG = GeneratedColumn<double>(
+    'fiber_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fatGMeta = const VerificationMeta('fatG');
+  @override
+  late final GeneratedColumn<double> fatG = GeneratedColumn<double>(
+    'fat_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _saturatedFatGMeta = const VerificationMeta(
+    'saturatedFatG',
+  );
+  @override
+  late final GeneratedColumn<double> saturatedFatG = GeneratedColumn<double>(
+    'saturated_fat_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sodiumMgMeta = const VerificationMeta(
+    'sodiumMg',
+  );
+  @override
+  late final GeneratedColumn<double> sodiumMg = GeneratedColumn<double>(
+    'sodium_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cholesterolMgMeta = const VerificationMeta(
+    'cholesterolMg',
+  );
+  @override
+  late final GeneratedColumn<double> cholesterolMg = GeneratedColumn<double>(
+    'cholesterol_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _potassiumMgMeta = const VerificationMeta(
+    'potassiumMg',
+  );
+  @override
+  late final GeneratedColumn<double> potassiumMg = GeneratedColumn<double>(
+    'potassium_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _calciumMgMeta = const VerificationMeta(
+    'calciumMg',
+  );
+  @override
+  late final GeneratedColumn<double> calciumMg = GeneratedColumn<double>(
+    'calcium_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _phosphorusMgMeta = const VerificationMeta(
+    'phosphorusMg',
+  );
+  @override
+  late final GeneratedColumn<double> phosphorusMg = GeneratedColumn<double>(
+    'phosphorus_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ironMgMeta = const VerificationMeta('ironMg');
+  @override
+  late final GeneratedColumn<double> ironMg = GeneratedColumn<double>(
+    'iron_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _zincMgMeta = const VerificationMeta('zincMg');
+  @override
+  late final GeneratedColumn<double> zincMg = GeneratedColumn<double>(
+    'zinc_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _copperMgMeta = const VerificationMeta(
+    'copperMg',
+  );
+  @override
+  late final GeneratedColumn<double> copperMg = GeneratedColumn<double>(
+    'copper_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _vitaminAUgMeta = const VerificationMeta(
+    'vitaminAUg',
+  );
+  @override
+  late final GeneratedColumn<double> vitaminAUg = GeneratedColumn<double>(
+    'vitamin_a_ug',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _thiaminMgMeta = const VerificationMeta(
+    'thiaminMg',
+  );
+  @override
+  late final GeneratedColumn<double> thiaminMg = GeneratedColumn<double>(
+    'thiamin_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _riboflavinMgMeta = const VerificationMeta(
+    'riboflavinMg',
+  );
+  @override
+  late final GeneratedColumn<double> riboflavinMg = GeneratedColumn<double>(
+    'riboflavin_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _niacinMgMeta = const VerificationMeta(
+    'niacinMg',
+  );
+  @override
+  late final GeneratedColumn<double> niacinMg = GeneratedColumn<double>(
+    'niacin_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _vitaminCMgMeta = const VerificationMeta(
+    'vitaminCMg',
+  );
+  @override
+  late final GeneratedColumn<double> vitaminCMg = GeneratedColumn<double>(
+    'vitamin_c_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _foodIdMeta = const VerificationMeta('foodId');
+  @override
+  late final GeneratedColumn<int> foodId = GeneratedColumn<int>(
+    'food_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES foods (id)',
+    ),
+  );
+  static const VerificationMeta _foodNameMeta = const VerificationMeta(
+    'foodName',
+  );
+  @override
+  late final GeneratedColumn<String> foodName = GeneratedColumn<String>(
+    'food_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<FoodSource, int> source =
+      GeneratedColumn<int>(
+        'source',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<FoodSource>($FoodLogEntriesTable.$convertersource);
+  static const VerificationMeta _gramsMeta = const VerificationMeta('grams');
+  @override
+  late final GeneratedColumn<double> grams = GeneratedColumn<double>(
+    'grams',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _eatenAtMeta = const VerificationMeta(
+    'eatenAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> eatenAt = GeneratedColumn<DateTime>(
+    'eaten_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<MealSlot, int> slot =
+      GeneratedColumn<int>(
+        'slot',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<MealSlot>($FoodLogEntriesTable.$converterslot);
+  @override
+  List<GeneratedColumn> get $columns => [
+    energyKcal,
+    proteinG,
+    carbohydrateG,
+    sugarG,
+    fiberG,
+    fatG,
+    saturatedFatG,
+    sodiumMg,
+    cholesterolMg,
+    potassiumMg,
+    calciumMg,
+    phosphorusMg,
+    ironMg,
+    zincMg,
+    copperMg,
+    vitaminAUg,
+    thiaminMg,
+    riboflavinMg,
+    niacinMg,
+    vitaminCMg,
+    id,
+    foodId,
+    foodName,
+    source,
+    grams,
+    eatenAt,
+    slot,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'food_log_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FoodLogEntryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('energy_kcal')) {
+      context.handle(
+        _energyKcalMeta,
+        energyKcal.isAcceptableOrUnknown(data['energy_kcal']!, _energyKcalMeta),
+      );
+    }
+    if (data.containsKey('protein_g')) {
+      context.handle(
+        _proteinGMeta,
+        proteinG.isAcceptableOrUnknown(data['protein_g']!, _proteinGMeta),
+      );
+    }
+    if (data.containsKey('carbohydrate_g')) {
+      context.handle(
+        _carbohydrateGMeta,
+        carbohydrateG.isAcceptableOrUnknown(
+          data['carbohydrate_g']!,
+          _carbohydrateGMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sugar_g')) {
+      context.handle(
+        _sugarGMeta,
+        sugarG.isAcceptableOrUnknown(data['sugar_g']!, _sugarGMeta),
+      );
+    }
+    if (data.containsKey('fiber_g')) {
+      context.handle(
+        _fiberGMeta,
+        fiberG.isAcceptableOrUnknown(data['fiber_g']!, _fiberGMeta),
+      );
+    }
+    if (data.containsKey('fat_g')) {
+      context.handle(
+        _fatGMeta,
+        fatG.isAcceptableOrUnknown(data['fat_g']!, _fatGMeta),
+      );
+    }
+    if (data.containsKey('saturated_fat_g')) {
+      context.handle(
+        _saturatedFatGMeta,
+        saturatedFatG.isAcceptableOrUnknown(
+          data['saturated_fat_g']!,
+          _saturatedFatGMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sodium_mg')) {
+      context.handle(
+        _sodiumMgMeta,
+        sodiumMg.isAcceptableOrUnknown(data['sodium_mg']!, _sodiumMgMeta),
+      );
+    }
+    if (data.containsKey('cholesterol_mg')) {
+      context.handle(
+        _cholesterolMgMeta,
+        cholesterolMg.isAcceptableOrUnknown(
+          data['cholesterol_mg']!,
+          _cholesterolMgMeta,
+        ),
+      );
+    }
+    if (data.containsKey('potassium_mg')) {
+      context.handle(
+        _potassiumMgMeta,
+        potassiumMg.isAcceptableOrUnknown(
+          data['potassium_mg']!,
+          _potassiumMgMeta,
+        ),
+      );
+    }
+    if (data.containsKey('calcium_mg')) {
+      context.handle(
+        _calciumMgMeta,
+        calciumMg.isAcceptableOrUnknown(data['calcium_mg']!, _calciumMgMeta),
+      );
+    }
+    if (data.containsKey('phosphorus_mg')) {
+      context.handle(
+        _phosphorusMgMeta,
+        phosphorusMg.isAcceptableOrUnknown(
+          data['phosphorus_mg']!,
+          _phosphorusMgMeta,
+        ),
+      );
+    }
+    if (data.containsKey('iron_mg')) {
+      context.handle(
+        _ironMgMeta,
+        ironMg.isAcceptableOrUnknown(data['iron_mg']!, _ironMgMeta),
+      );
+    }
+    if (data.containsKey('zinc_mg')) {
+      context.handle(
+        _zincMgMeta,
+        zincMg.isAcceptableOrUnknown(data['zinc_mg']!, _zincMgMeta),
+      );
+    }
+    if (data.containsKey('copper_mg')) {
+      context.handle(
+        _copperMgMeta,
+        copperMg.isAcceptableOrUnknown(data['copper_mg']!, _copperMgMeta),
+      );
+    }
+    if (data.containsKey('vitamin_a_ug')) {
+      context.handle(
+        _vitaminAUgMeta,
+        vitaminAUg.isAcceptableOrUnknown(
+          data['vitamin_a_ug']!,
+          _vitaminAUgMeta,
+        ),
+      );
+    }
+    if (data.containsKey('thiamin_mg')) {
+      context.handle(
+        _thiaminMgMeta,
+        thiaminMg.isAcceptableOrUnknown(data['thiamin_mg']!, _thiaminMgMeta),
+      );
+    }
+    if (data.containsKey('riboflavin_mg')) {
+      context.handle(
+        _riboflavinMgMeta,
+        riboflavinMg.isAcceptableOrUnknown(
+          data['riboflavin_mg']!,
+          _riboflavinMgMeta,
+        ),
+      );
+    }
+    if (data.containsKey('niacin_mg')) {
+      context.handle(
+        _niacinMgMeta,
+        niacinMg.isAcceptableOrUnknown(data['niacin_mg']!, _niacinMgMeta),
+      );
+    }
+    if (data.containsKey('vitamin_c_mg')) {
+      context.handle(
+        _vitaminCMgMeta,
+        vitaminCMg.isAcceptableOrUnknown(
+          data['vitamin_c_mg']!,
+          _vitaminCMgMeta,
+        ),
+      );
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('food_id')) {
+      context.handle(
+        _foodIdMeta,
+        foodId.isAcceptableOrUnknown(data['food_id']!, _foodIdMeta),
+      );
+    }
+    if (data.containsKey('food_name')) {
+      context.handle(
+        _foodNameMeta,
+        foodName.isAcceptableOrUnknown(data['food_name']!, _foodNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_foodNameMeta);
+    }
+    if (data.containsKey('grams')) {
+      context.handle(
+        _gramsMeta,
+        grams.isAcceptableOrUnknown(data['grams']!, _gramsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_gramsMeta);
+    }
+    if (data.containsKey('eaten_at')) {
+      context.handle(
+        _eatenAtMeta,
+        eatenAt.isAcceptableOrUnknown(data['eaten_at']!, _eatenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_eatenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FoodLogEntryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FoodLogEntryRow(
+      energyKcal: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}energy_kcal'],
+      ),
+      proteinG: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}protein_g'],
+      ),
+      carbohydrateG: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}carbohydrate_g'],
+      ),
+      sugarG: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}sugar_g'],
+      ),
+      fiberG: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}fiber_g'],
+      ),
+      fatG: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}fat_g'],
+      ),
+      saturatedFatG: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}saturated_fat_g'],
+      ),
+      sodiumMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}sodium_mg'],
+      ),
+      cholesterolMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}cholesterol_mg'],
+      ),
+      potassiumMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}potassium_mg'],
+      ),
+      calciumMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}calcium_mg'],
+      ),
+      phosphorusMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}phosphorus_mg'],
+      ),
+      ironMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}iron_mg'],
+      ),
+      zincMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}zinc_mg'],
+      ),
+      copperMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}copper_mg'],
+      ),
+      vitaminAUg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}vitamin_a_ug'],
+      ),
+      thiaminMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}thiamin_mg'],
+      ),
+      riboflavinMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}riboflavin_mg'],
+      ),
+      niacinMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}niacin_mg'],
+      ),
+      vitaminCMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}vitamin_c_mg'],
+      ),
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      foodId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}food_id'],
+      ),
+      foodName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}food_name'],
+      )!,
+      source: $FoodLogEntriesTable.$convertersource.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}source'],
+        )!,
+      ),
+      grams: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}grams'],
+      )!,
+      eatenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}eaten_at'],
+      )!,
+      slot: $FoodLogEntriesTable.$converterslot.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}slot'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $FoodLogEntriesTable createAlias(String alias) {
+    return $FoodLogEntriesTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<FoodSource, int, int> $convertersource =
+      const EnumIndexConverter<FoodSource>(FoodSource.values);
+  static JsonTypeConverter2<MealSlot, int, int> $converterslot =
+      const EnumIndexConverter<MealSlot>(MealSlot.values);
+}
+
+class FoodLogEntryRow extends DataClass implements Insertable<FoodLogEntryRow> {
+  final double? energyKcal;
+  final double? proteinG;
+  final double? carbohydrateG;
+  final double? sugarG;
+  final double? fiberG;
+  final double? fatG;
+  final double? saturatedFatG;
+  final double? sodiumMg;
+  final double? cholesterolMg;
+  final double? potassiumMg;
+  final double? calciumMg;
+  final double? phosphorusMg;
+  final double? ironMg;
+  final double? zincMg;
+  final double? copperMg;
+  final double? vitaminAUg;
+  final double? thiaminMg;
+  final double? riboflavinMg;
+  final double? niacinMg;
+  final double? vitaminCMg;
+  final int id;
+  final int? foodId;
+  final String foodName;
+  final FoodSource source;
+  final double grams;
+  final DateTime eatenAt;
+  final MealSlot slot;
+  const FoodLogEntryRow({
+    this.energyKcal,
+    this.proteinG,
+    this.carbohydrateG,
+    this.sugarG,
+    this.fiberG,
+    this.fatG,
+    this.saturatedFatG,
+    this.sodiumMg,
+    this.cholesterolMg,
+    this.potassiumMg,
+    this.calciumMg,
+    this.phosphorusMg,
+    this.ironMg,
+    this.zincMg,
+    this.copperMg,
+    this.vitaminAUg,
+    this.thiaminMg,
+    this.riboflavinMg,
+    this.niacinMg,
+    this.vitaminCMg,
+    required this.id,
+    this.foodId,
+    required this.foodName,
+    required this.source,
+    required this.grams,
+    required this.eatenAt,
+    required this.slot,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (!nullToAbsent || energyKcal != null) {
+      map['energy_kcal'] = Variable<double>(energyKcal);
+    }
+    if (!nullToAbsent || proteinG != null) {
+      map['protein_g'] = Variable<double>(proteinG);
+    }
+    if (!nullToAbsent || carbohydrateG != null) {
+      map['carbohydrate_g'] = Variable<double>(carbohydrateG);
+    }
+    if (!nullToAbsent || sugarG != null) {
+      map['sugar_g'] = Variable<double>(sugarG);
+    }
+    if (!nullToAbsent || fiberG != null) {
+      map['fiber_g'] = Variable<double>(fiberG);
+    }
+    if (!nullToAbsent || fatG != null) {
+      map['fat_g'] = Variable<double>(fatG);
+    }
+    if (!nullToAbsent || saturatedFatG != null) {
+      map['saturated_fat_g'] = Variable<double>(saturatedFatG);
+    }
+    if (!nullToAbsent || sodiumMg != null) {
+      map['sodium_mg'] = Variable<double>(sodiumMg);
+    }
+    if (!nullToAbsent || cholesterolMg != null) {
+      map['cholesterol_mg'] = Variable<double>(cholesterolMg);
+    }
+    if (!nullToAbsent || potassiumMg != null) {
+      map['potassium_mg'] = Variable<double>(potassiumMg);
+    }
+    if (!nullToAbsent || calciumMg != null) {
+      map['calcium_mg'] = Variable<double>(calciumMg);
+    }
+    if (!nullToAbsent || phosphorusMg != null) {
+      map['phosphorus_mg'] = Variable<double>(phosphorusMg);
+    }
+    if (!nullToAbsent || ironMg != null) {
+      map['iron_mg'] = Variable<double>(ironMg);
+    }
+    if (!nullToAbsent || zincMg != null) {
+      map['zinc_mg'] = Variable<double>(zincMg);
+    }
+    if (!nullToAbsent || copperMg != null) {
+      map['copper_mg'] = Variable<double>(copperMg);
+    }
+    if (!nullToAbsent || vitaminAUg != null) {
+      map['vitamin_a_ug'] = Variable<double>(vitaminAUg);
+    }
+    if (!nullToAbsent || thiaminMg != null) {
+      map['thiamin_mg'] = Variable<double>(thiaminMg);
+    }
+    if (!nullToAbsent || riboflavinMg != null) {
+      map['riboflavin_mg'] = Variable<double>(riboflavinMg);
+    }
+    if (!nullToAbsent || niacinMg != null) {
+      map['niacin_mg'] = Variable<double>(niacinMg);
+    }
+    if (!nullToAbsent || vitaminCMg != null) {
+      map['vitamin_c_mg'] = Variable<double>(vitaminCMg);
+    }
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || foodId != null) {
+      map['food_id'] = Variable<int>(foodId);
+    }
+    map['food_name'] = Variable<String>(foodName);
+    {
+      map['source'] = Variable<int>(
+        $FoodLogEntriesTable.$convertersource.toSql(source),
+      );
+    }
+    map['grams'] = Variable<double>(grams);
+    map['eaten_at'] = Variable<DateTime>(eatenAt);
+    {
+      map['slot'] = Variable<int>(
+        $FoodLogEntriesTable.$converterslot.toSql(slot),
+      );
+    }
+    return map;
+  }
+
+  FoodLogEntriesCompanion toCompanion(bool nullToAbsent) {
+    return FoodLogEntriesCompanion(
+      energyKcal: energyKcal == null && nullToAbsent
+          ? const Value.absent()
+          : Value(energyKcal),
+      proteinG: proteinG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(proteinG),
+      carbohydrateG: carbohydrateG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(carbohydrateG),
+      sugarG: sugarG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sugarG),
+      fiberG: fiberG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fiberG),
+      fatG: fatG == null && nullToAbsent ? const Value.absent() : Value(fatG),
+      saturatedFatG: saturatedFatG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(saturatedFatG),
+      sodiumMg: sodiumMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sodiumMg),
+      cholesterolMg: cholesterolMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cholesterolMg),
+      potassiumMg: potassiumMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(potassiumMg),
+      calciumMg: calciumMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(calciumMg),
+      phosphorusMg: phosphorusMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(phosphorusMg),
+      ironMg: ironMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ironMg),
+      zincMg: zincMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(zincMg),
+      copperMg: copperMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(copperMg),
+      vitaminAUg: vitaminAUg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(vitaminAUg),
+      thiaminMg: thiaminMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thiaminMg),
+      riboflavinMg: riboflavinMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(riboflavinMg),
+      niacinMg: niacinMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(niacinMg),
+      vitaminCMg: vitaminCMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(vitaminCMg),
+      id: Value(id),
+      foodId: foodId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(foodId),
+      foodName: Value(foodName),
+      source: Value(source),
+      grams: Value(grams),
+      eatenAt: Value(eatenAt),
+      slot: Value(slot),
+    );
+  }
+
+  factory FoodLogEntryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FoodLogEntryRow(
+      energyKcal: serializer.fromJson<double?>(json['energyKcal']),
+      proteinG: serializer.fromJson<double?>(json['proteinG']),
+      carbohydrateG: serializer.fromJson<double?>(json['carbohydrateG']),
+      sugarG: serializer.fromJson<double?>(json['sugarG']),
+      fiberG: serializer.fromJson<double?>(json['fiberG']),
+      fatG: serializer.fromJson<double?>(json['fatG']),
+      saturatedFatG: serializer.fromJson<double?>(json['saturatedFatG']),
+      sodiumMg: serializer.fromJson<double?>(json['sodiumMg']),
+      cholesterolMg: serializer.fromJson<double?>(json['cholesterolMg']),
+      potassiumMg: serializer.fromJson<double?>(json['potassiumMg']),
+      calciumMg: serializer.fromJson<double?>(json['calciumMg']),
+      phosphorusMg: serializer.fromJson<double?>(json['phosphorusMg']),
+      ironMg: serializer.fromJson<double?>(json['ironMg']),
+      zincMg: serializer.fromJson<double?>(json['zincMg']),
+      copperMg: serializer.fromJson<double?>(json['copperMg']),
+      vitaminAUg: serializer.fromJson<double?>(json['vitaminAUg']),
+      thiaminMg: serializer.fromJson<double?>(json['thiaminMg']),
+      riboflavinMg: serializer.fromJson<double?>(json['riboflavinMg']),
+      niacinMg: serializer.fromJson<double?>(json['niacinMg']),
+      vitaminCMg: serializer.fromJson<double?>(json['vitaminCMg']),
+      id: serializer.fromJson<int>(json['id']),
+      foodId: serializer.fromJson<int?>(json['foodId']),
+      foodName: serializer.fromJson<String>(json['foodName']),
+      source: $FoodLogEntriesTable.$convertersource.fromJson(
+        serializer.fromJson<int>(json['source']),
+      ),
+      grams: serializer.fromJson<double>(json['grams']),
+      eatenAt: serializer.fromJson<DateTime>(json['eatenAt']),
+      slot: $FoodLogEntriesTable.$converterslot.fromJson(
+        serializer.fromJson<int>(json['slot']),
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'energyKcal': serializer.toJson<double?>(energyKcal),
+      'proteinG': serializer.toJson<double?>(proteinG),
+      'carbohydrateG': serializer.toJson<double?>(carbohydrateG),
+      'sugarG': serializer.toJson<double?>(sugarG),
+      'fiberG': serializer.toJson<double?>(fiberG),
+      'fatG': serializer.toJson<double?>(fatG),
+      'saturatedFatG': serializer.toJson<double?>(saturatedFatG),
+      'sodiumMg': serializer.toJson<double?>(sodiumMg),
+      'cholesterolMg': serializer.toJson<double?>(cholesterolMg),
+      'potassiumMg': serializer.toJson<double?>(potassiumMg),
+      'calciumMg': serializer.toJson<double?>(calciumMg),
+      'phosphorusMg': serializer.toJson<double?>(phosphorusMg),
+      'ironMg': serializer.toJson<double?>(ironMg),
+      'zincMg': serializer.toJson<double?>(zincMg),
+      'copperMg': serializer.toJson<double?>(copperMg),
+      'vitaminAUg': serializer.toJson<double?>(vitaminAUg),
+      'thiaminMg': serializer.toJson<double?>(thiaminMg),
+      'riboflavinMg': serializer.toJson<double?>(riboflavinMg),
+      'niacinMg': serializer.toJson<double?>(niacinMg),
+      'vitaminCMg': serializer.toJson<double?>(vitaminCMg),
+      'id': serializer.toJson<int>(id),
+      'foodId': serializer.toJson<int?>(foodId),
+      'foodName': serializer.toJson<String>(foodName),
+      'source': serializer.toJson<int>(
+        $FoodLogEntriesTable.$convertersource.toJson(source),
+      ),
+      'grams': serializer.toJson<double>(grams),
+      'eatenAt': serializer.toJson<DateTime>(eatenAt),
+      'slot': serializer.toJson<int>(
+        $FoodLogEntriesTable.$converterslot.toJson(slot),
+      ),
+    };
+  }
+
+  FoodLogEntryRow copyWith({
+    Value<double?> energyKcal = const Value.absent(),
+    Value<double?> proteinG = const Value.absent(),
+    Value<double?> carbohydrateG = const Value.absent(),
+    Value<double?> sugarG = const Value.absent(),
+    Value<double?> fiberG = const Value.absent(),
+    Value<double?> fatG = const Value.absent(),
+    Value<double?> saturatedFatG = const Value.absent(),
+    Value<double?> sodiumMg = const Value.absent(),
+    Value<double?> cholesterolMg = const Value.absent(),
+    Value<double?> potassiumMg = const Value.absent(),
+    Value<double?> calciumMg = const Value.absent(),
+    Value<double?> phosphorusMg = const Value.absent(),
+    Value<double?> ironMg = const Value.absent(),
+    Value<double?> zincMg = const Value.absent(),
+    Value<double?> copperMg = const Value.absent(),
+    Value<double?> vitaminAUg = const Value.absent(),
+    Value<double?> thiaminMg = const Value.absent(),
+    Value<double?> riboflavinMg = const Value.absent(),
+    Value<double?> niacinMg = const Value.absent(),
+    Value<double?> vitaminCMg = const Value.absent(),
+    int? id,
+    Value<int?> foodId = const Value.absent(),
+    String? foodName,
+    FoodSource? source,
+    double? grams,
+    DateTime? eatenAt,
+    MealSlot? slot,
+  }) => FoodLogEntryRow(
+    energyKcal: energyKcal.present ? energyKcal.value : this.energyKcal,
+    proteinG: proteinG.present ? proteinG.value : this.proteinG,
+    carbohydrateG: carbohydrateG.present
+        ? carbohydrateG.value
+        : this.carbohydrateG,
+    sugarG: sugarG.present ? sugarG.value : this.sugarG,
+    fiberG: fiberG.present ? fiberG.value : this.fiberG,
+    fatG: fatG.present ? fatG.value : this.fatG,
+    saturatedFatG: saturatedFatG.present
+        ? saturatedFatG.value
+        : this.saturatedFatG,
+    sodiumMg: sodiumMg.present ? sodiumMg.value : this.sodiumMg,
+    cholesterolMg: cholesterolMg.present
+        ? cholesterolMg.value
+        : this.cholesterolMg,
+    potassiumMg: potassiumMg.present ? potassiumMg.value : this.potassiumMg,
+    calciumMg: calciumMg.present ? calciumMg.value : this.calciumMg,
+    phosphorusMg: phosphorusMg.present ? phosphorusMg.value : this.phosphorusMg,
+    ironMg: ironMg.present ? ironMg.value : this.ironMg,
+    zincMg: zincMg.present ? zincMg.value : this.zincMg,
+    copperMg: copperMg.present ? copperMg.value : this.copperMg,
+    vitaminAUg: vitaminAUg.present ? vitaminAUg.value : this.vitaminAUg,
+    thiaminMg: thiaminMg.present ? thiaminMg.value : this.thiaminMg,
+    riboflavinMg: riboflavinMg.present ? riboflavinMg.value : this.riboflavinMg,
+    niacinMg: niacinMg.present ? niacinMg.value : this.niacinMg,
+    vitaminCMg: vitaminCMg.present ? vitaminCMg.value : this.vitaminCMg,
+    id: id ?? this.id,
+    foodId: foodId.present ? foodId.value : this.foodId,
+    foodName: foodName ?? this.foodName,
+    source: source ?? this.source,
+    grams: grams ?? this.grams,
+    eatenAt: eatenAt ?? this.eatenAt,
+    slot: slot ?? this.slot,
+  );
+  FoodLogEntryRow copyWithCompanion(FoodLogEntriesCompanion data) {
+    return FoodLogEntryRow(
+      energyKcal: data.energyKcal.present
+          ? data.energyKcal.value
+          : this.energyKcal,
+      proteinG: data.proteinG.present ? data.proteinG.value : this.proteinG,
+      carbohydrateG: data.carbohydrateG.present
+          ? data.carbohydrateG.value
+          : this.carbohydrateG,
+      sugarG: data.sugarG.present ? data.sugarG.value : this.sugarG,
+      fiberG: data.fiberG.present ? data.fiberG.value : this.fiberG,
+      fatG: data.fatG.present ? data.fatG.value : this.fatG,
+      saturatedFatG: data.saturatedFatG.present
+          ? data.saturatedFatG.value
+          : this.saturatedFatG,
+      sodiumMg: data.sodiumMg.present ? data.sodiumMg.value : this.sodiumMg,
+      cholesterolMg: data.cholesterolMg.present
+          ? data.cholesterolMg.value
+          : this.cholesterolMg,
+      potassiumMg: data.potassiumMg.present
+          ? data.potassiumMg.value
+          : this.potassiumMg,
+      calciumMg: data.calciumMg.present ? data.calciumMg.value : this.calciumMg,
+      phosphorusMg: data.phosphorusMg.present
+          ? data.phosphorusMg.value
+          : this.phosphorusMg,
+      ironMg: data.ironMg.present ? data.ironMg.value : this.ironMg,
+      zincMg: data.zincMg.present ? data.zincMg.value : this.zincMg,
+      copperMg: data.copperMg.present ? data.copperMg.value : this.copperMg,
+      vitaminAUg: data.vitaminAUg.present
+          ? data.vitaminAUg.value
+          : this.vitaminAUg,
+      thiaminMg: data.thiaminMg.present ? data.thiaminMg.value : this.thiaminMg,
+      riboflavinMg: data.riboflavinMg.present
+          ? data.riboflavinMg.value
+          : this.riboflavinMg,
+      niacinMg: data.niacinMg.present ? data.niacinMg.value : this.niacinMg,
+      vitaminCMg: data.vitaminCMg.present
+          ? data.vitaminCMg.value
+          : this.vitaminCMg,
+      id: data.id.present ? data.id.value : this.id,
+      foodId: data.foodId.present ? data.foodId.value : this.foodId,
+      foodName: data.foodName.present ? data.foodName.value : this.foodName,
+      source: data.source.present ? data.source.value : this.source,
+      grams: data.grams.present ? data.grams.value : this.grams,
+      eatenAt: data.eatenAt.present ? data.eatenAt.value : this.eatenAt,
+      slot: data.slot.present ? data.slot.value : this.slot,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FoodLogEntryRow(')
+          ..write('energyKcal: $energyKcal, ')
+          ..write('proteinG: $proteinG, ')
+          ..write('carbohydrateG: $carbohydrateG, ')
+          ..write('sugarG: $sugarG, ')
+          ..write('fiberG: $fiberG, ')
+          ..write('fatG: $fatG, ')
+          ..write('saturatedFatG: $saturatedFatG, ')
+          ..write('sodiumMg: $sodiumMg, ')
+          ..write('cholesterolMg: $cholesterolMg, ')
+          ..write('potassiumMg: $potassiumMg, ')
+          ..write('calciumMg: $calciumMg, ')
+          ..write('phosphorusMg: $phosphorusMg, ')
+          ..write('ironMg: $ironMg, ')
+          ..write('zincMg: $zincMg, ')
+          ..write('copperMg: $copperMg, ')
+          ..write('vitaminAUg: $vitaminAUg, ')
+          ..write('thiaminMg: $thiaminMg, ')
+          ..write('riboflavinMg: $riboflavinMg, ')
+          ..write('niacinMg: $niacinMg, ')
+          ..write('vitaminCMg: $vitaminCMg, ')
+          ..write('id: $id, ')
+          ..write('foodId: $foodId, ')
+          ..write('foodName: $foodName, ')
+          ..write('source: $source, ')
+          ..write('grams: $grams, ')
+          ..write('eatenAt: $eatenAt, ')
+          ..write('slot: $slot')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    energyKcal,
+    proteinG,
+    carbohydrateG,
+    sugarG,
+    fiberG,
+    fatG,
+    saturatedFatG,
+    sodiumMg,
+    cholesterolMg,
+    potassiumMg,
+    calciumMg,
+    phosphorusMg,
+    ironMg,
+    zincMg,
+    copperMg,
+    vitaminAUg,
+    thiaminMg,
+    riboflavinMg,
+    niacinMg,
+    vitaminCMg,
+    id,
+    foodId,
+    foodName,
+    source,
+    grams,
+    eatenAt,
+    slot,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FoodLogEntryRow &&
+          other.energyKcal == this.energyKcal &&
+          other.proteinG == this.proteinG &&
+          other.carbohydrateG == this.carbohydrateG &&
+          other.sugarG == this.sugarG &&
+          other.fiberG == this.fiberG &&
+          other.fatG == this.fatG &&
+          other.saturatedFatG == this.saturatedFatG &&
+          other.sodiumMg == this.sodiumMg &&
+          other.cholesterolMg == this.cholesterolMg &&
+          other.potassiumMg == this.potassiumMg &&
+          other.calciumMg == this.calciumMg &&
+          other.phosphorusMg == this.phosphorusMg &&
+          other.ironMg == this.ironMg &&
+          other.zincMg == this.zincMg &&
+          other.copperMg == this.copperMg &&
+          other.vitaminAUg == this.vitaminAUg &&
+          other.thiaminMg == this.thiaminMg &&
+          other.riboflavinMg == this.riboflavinMg &&
+          other.niacinMg == this.niacinMg &&
+          other.vitaminCMg == this.vitaminCMg &&
+          other.id == this.id &&
+          other.foodId == this.foodId &&
+          other.foodName == this.foodName &&
+          other.source == this.source &&
+          other.grams == this.grams &&
+          other.eatenAt == this.eatenAt &&
+          other.slot == this.slot);
+}
+
+class FoodLogEntriesCompanion extends UpdateCompanion<FoodLogEntryRow> {
+  final Value<double?> energyKcal;
+  final Value<double?> proteinG;
+  final Value<double?> carbohydrateG;
+  final Value<double?> sugarG;
+  final Value<double?> fiberG;
+  final Value<double?> fatG;
+  final Value<double?> saturatedFatG;
+  final Value<double?> sodiumMg;
+  final Value<double?> cholesterolMg;
+  final Value<double?> potassiumMg;
+  final Value<double?> calciumMg;
+  final Value<double?> phosphorusMg;
+  final Value<double?> ironMg;
+  final Value<double?> zincMg;
+  final Value<double?> copperMg;
+  final Value<double?> vitaminAUg;
+  final Value<double?> thiaminMg;
+  final Value<double?> riboflavinMg;
+  final Value<double?> niacinMg;
+  final Value<double?> vitaminCMg;
+  final Value<int> id;
+  final Value<int?> foodId;
+  final Value<String> foodName;
+  final Value<FoodSource> source;
+  final Value<double> grams;
+  final Value<DateTime> eatenAt;
+  final Value<MealSlot> slot;
+  const FoodLogEntriesCompanion({
+    this.energyKcal = const Value.absent(),
+    this.proteinG = const Value.absent(),
+    this.carbohydrateG = const Value.absent(),
+    this.sugarG = const Value.absent(),
+    this.fiberG = const Value.absent(),
+    this.fatG = const Value.absent(),
+    this.saturatedFatG = const Value.absent(),
+    this.sodiumMg = const Value.absent(),
+    this.cholesterolMg = const Value.absent(),
+    this.potassiumMg = const Value.absent(),
+    this.calciumMg = const Value.absent(),
+    this.phosphorusMg = const Value.absent(),
+    this.ironMg = const Value.absent(),
+    this.zincMg = const Value.absent(),
+    this.copperMg = const Value.absent(),
+    this.vitaminAUg = const Value.absent(),
+    this.thiaminMg = const Value.absent(),
+    this.riboflavinMg = const Value.absent(),
+    this.niacinMg = const Value.absent(),
+    this.vitaminCMg = const Value.absent(),
+    this.id = const Value.absent(),
+    this.foodId = const Value.absent(),
+    this.foodName = const Value.absent(),
+    this.source = const Value.absent(),
+    this.grams = const Value.absent(),
+    this.eatenAt = const Value.absent(),
+    this.slot = const Value.absent(),
+  });
+  FoodLogEntriesCompanion.insert({
+    this.energyKcal = const Value.absent(),
+    this.proteinG = const Value.absent(),
+    this.carbohydrateG = const Value.absent(),
+    this.sugarG = const Value.absent(),
+    this.fiberG = const Value.absent(),
+    this.fatG = const Value.absent(),
+    this.saturatedFatG = const Value.absent(),
+    this.sodiumMg = const Value.absent(),
+    this.cholesterolMg = const Value.absent(),
+    this.potassiumMg = const Value.absent(),
+    this.calciumMg = const Value.absent(),
+    this.phosphorusMg = const Value.absent(),
+    this.ironMg = const Value.absent(),
+    this.zincMg = const Value.absent(),
+    this.copperMg = const Value.absent(),
+    this.vitaminAUg = const Value.absent(),
+    this.thiaminMg = const Value.absent(),
+    this.riboflavinMg = const Value.absent(),
+    this.niacinMg = const Value.absent(),
+    this.vitaminCMg = const Value.absent(),
+    this.id = const Value.absent(),
+    this.foodId = const Value.absent(),
+    required String foodName,
+    required FoodSource source,
+    required double grams,
+    required DateTime eatenAt,
+    required MealSlot slot,
+  }) : foodName = Value(foodName),
+       source = Value(source),
+       grams = Value(grams),
+       eatenAt = Value(eatenAt),
+       slot = Value(slot);
+  static Insertable<FoodLogEntryRow> custom({
+    Expression<double>? energyKcal,
+    Expression<double>? proteinG,
+    Expression<double>? carbohydrateG,
+    Expression<double>? sugarG,
+    Expression<double>? fiberG,
+    Expression<double>? fatG,
+    Expression<double>? saturatedFatG,
+    Expression<double>? sodiumMg,
+    Expression<double>? cholesterolMg,
+    Expression<double>? potassiumMg,
+    Expression<double>? calciumMg,
+    Expression<double>? phosphorusMg,
+    Expression<double>? ironMg,
+    Expression<double>? zincMg,
+    Expression<double>? copperMg,
+    Expression<double>? vitaminAUg,
+    Expression<double>? thiaminMg,
+    Expression<double>? riboflavinMg,
+    Expression<double>? niacinMg,
+    Expression<double>? vitaminCMg,
+    Expression<int>? id,
+    Expression<int>? foodId,
+    Expression<String>? foodName,
+    Expression<int>? source,
+    Expression<double>? grams,
+    Expression<DateTime>? eatenAt,
+    Expression<int>? slot,
+  }) {
+    return RawValuesInsertable({
+      if (energyKcal != null) 'energy_kcal': energyKcal,
+      if (proteinG != null) 'protein_g': proteinG,
+      if (carbohydrateG != null) 'carbohydrate_g': carbohydrateG,
+      if (sugarG != null) 'sugar_g': sugarG,
+      if (fiberG != null) 'fiber_g': fiberG,
+      if (fatG != null) 'fat_g': fatG,
+      if (saturatedFatG != null) 'saturated_fat_g': saturatedFatG,
+      if (sodiumMg != null) 'sodium_mg': sodiumMg,
+      if (cholesterolMg != null) 'cholesterol_mg': cholesterolMg,
+      if (potassiumMg != null) 'potassium_mg': potassiumMg,
+      if (calciumMg != null) 'calcium_mg': calciumMg,
+      if (phosphorusMg != null) 'phosphorus_mg': phosphorusMg,
+      if (ironMg != null) 'iron_mg': ironMg,
+      if (zincMg != null) 'zinc_mg': zincMg,
+      if (copperMg != null) 'copper_mg': copperMg,
+      if (vitaminAUg != null) 'vitamin_a_ug': vitaminAUg,
+      if (thiaminMg != null) 'thiamin_mg': thiaminMg,
+      if (riboflavinMg != null) 'riboflavin_mg': riboflavinMg,
+      if (niacinMg != null) 'niacin_mg': niacinMg,
+      if (vitaminCMg != null) 'vitamin_c_mg': vitaminCMg,
+      if (id != null) 'id': id,
+      if (foodId != null) 'food_id': foodId,
+      if (foodName != null) 'food_name': foodName,
+      if (source != null) 'source': source,
+      if (grams != null) 'grams': grams,
+      if (eatenAt != null) 'eaten_at': eatenAt,
+      if (slot != null) 'slot': slot,
+    });
+  }
+
+  FoodLogEntriesCompanion copyWith({
+    Value<double?>? energyKcal,
+    Value<double?>? proteinG,
+    Value<double?>? carbohydrateG,
+    Value<double?>? sugarG,
+    Value<double?>? fiberG,
+    Value<double?>? fatG,
+    Value<double?>? saturatedFatG,
+    Value<double?>? sodiumMg,
+    Value<double?>? cholesterolMg,
+    Value<double?>? potassiumMg,
+    Value<double?>? calciumMg,
+    Value<double?>? phosphorusMg,
+    Value<double?>? ironMg,
+    Value<double?>? zincMg,
+    Value<double?>? copperMg,
+    Value<double?>? vitaminAUg,
+    Value<double?>? thiaminMg,
+    Value<double?>? riboflavinMg,
+    Value<double?>? niacinMg,
+    Value<double?>? vitaminCMg,
+    Value<int>? id,
+    Value<int?>? foodId,
+    Value<String>? foodName,
+    Value<FoodSource>? source,
+    Value<double>? grams,
+    Value<DateTime>? eatenAt,
+    Value<MealSlot>? slot,
+  }) {
+    return FoodLogEntriesCompanion(
+      energyKcal: energyKcal ?? this.energyKcal,
+      proteinG: proteinG ?? this.proteinG,
+      carbohydrateG: carbohydrateG ?? this.carbohydrateG,
+      sugarG: sugarG ?? this.sugarG,
+      fiberG: fiberG ?? this.fiberG,
+      fatG: fatG ?? this.fatG,
+      saturatedFatG: saturatedFatG ?? this.saturatedFatG,
+      sodiumMg: sodiumMg ?? this.sodiumMg,
+      cholesterolMg: cholesterolMg ?? this.cholesterolMg,
+      potassiumMg: potassiumMg ?? this.potassiumMg,
+      calciumMg: calciumMg ?? this.calciumMg,
+      phosphorusMg: phosphorusMg ?? this.phosphorusMg,
+      ironMg: ironMg ?? this.ironMg,
+      zincMg: zincMg ?? this.zincMg,
+      copperMg: copperMg ?? this.copperMg,
+      vitaminAUg: vitaminAUg ?? this.vitaminAUg,
+      thiaminMg: thiaminMg ?? this.thiaminMg,
+      riboflavinMg: riboflavinMg ?? this.riboflavinMg,
+      niacinMg: niacinMg ?? this.niacinMg,
+      vitaminCMg: vitaminCMg ?? this.vitaminCMg,
+      id: id ?? this.id,
+      foodId: foodId ?? this.foodId,
+      foodName: foodName ?? this.foodName,
+      source: source ?? this.source,
+      grams: grams ?? this.grams,
+      eatenAt: eatenAt ?? this.eatenAt,
+      slot: slot ?? this.slot,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (energyKcal.present) {
+      map['energy_kcal'] = Variable<double>(energyKcal.value);
+    }
+    if (proteinG.present) {
+      map['protein_g'] = Variable<double>(proteinG.value);
+    }
+    if (carbohydrateG.present) {
+      map['carbohydrate_g'] = Variable<double>(carbohydrateG.value);
+    }
+    if (sugarG.present) {
+      map['sugar_g'] = Variable<double>(sugarG.value);
+    }
+    if (fiberG.present) {
+      map['fiber_g'] = Variable<double>(fiberG.value);
+    }
+    if (fatG.present) {
+      map['fat_g'] = Variable<double>(fatG.value);
+    }
+    if (saturatedFatG.present) {
+      map['saturated_fat_g'] = Variable<double>(saturatedFatG.value);
+    }
+    if (sodiumMg.present) {
+      map['sodium_mg'] = Variable<double>(sodiumMg.value);
+    }
+    if (cholesterolMg.present) {
+      map['cholesterol_mg'] = Variable<double>(cholesterolMg.value);
+    }
+    if (potassiumMg.present) {
+      map['potassium_mg'] = Variable<double>(potassiumMg.value);
+    }
+    if (calciumMg.present) {
+      map['calcium_mg'] = Variable<double>(calciumMg.value);
+    }
+    if (phosphorusMg.present) {
+      map['phosphorus_mg'] = Variable<double>(phosphorusMg.value);
+    }
+    if (ironMg.present) {
+      map['iron_mg'] = Variable<double>(ironMg.value);
+    }
+    if (zincMg.present) {
+      map['zinc_mg'] = Variable<double>(zincMg.value);
+    }
+    if (copperMg.present) {
+      map['copper_mg'] = Variable<double>(copperMg.value);
+    }
+    if (vitaminAUg.present) {
+      map['vitamin_a_ug'] = Variable<double>(vitaminAUg.value);
+    }
+    if (thiaminMg.present) {
+      map['thiamin_mg'] = Variable<double>(thiaminMg.value);
+    }
+    if (riboflavinMg.present) {
+      map['riboflavin_mg'] = Variable<double>(riboflavinMg.value);
+    }
+    if (niacinMg.present) {
+      map['niacin_mg'] = Variable<double>(niacinMg.value);
+    }
+    if (vitaminCMg.present) {
+      map['vitamin_c_mg'] = Variable<double>(vitaminCMg.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (foodId.present) {
+      map['food_id'] = Variable<int>(foodId.value);
+    }
+    if (foodName.present) {
+      map['food_name'] = Variable<String>(foodName.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<int>(
+        $FoodLogEntriesTable.$convertersource.toSql(source.value),
+      );
+    }
+    if (grams.present) {
+      map['grams'] = Variable<double>(grams.value);
+    }
+    if (eatenAt.present) {
+      map['eaten_at'] = Variable<DateTime>(eatenAt.value);
+    }
+    if (slot.present) {
+      map['slot'] = Variable<int>(
+        $FoodLogEntriesTable.$converterslot.toSql(slot.value),
+      );
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FoodLogEntriesCompanion(')
+          ..write('energyKcal: $energyKcal, ')
+          ..write('proteinG: $proteinG, ')
+          ..write('carbohydrateG: $carbohydrateG, ')
+          ..write('sugarG: $sugarG, ')
+          ..write('fiberG: $fiberG, ')
+          ..write('fatG: $fatG, ')
+          ..write('saturatedFatG: $saturatedFatG, ')
+          ..write('sodiumMg: $sodiumMg, ')
+          ..write('cholesterolMg: $cholesterolMg, ')
+          ..write('potassiumMg: $potassiumMg, ')
+          ..write('calciumMg: $calciumMg, ')
+          ..write('phosphorusMg: $phosphorusMg, ')
+          ..write('ironMg: $ironMg, ')
+          ..write('zincMg: $zincMg, ')
+          ..write('copperMg: $copperMg, ')
+          ..write('vitaminAUg: $vitaminAUg, ')
+          ..write('thiaminMg: $thiaminMg, ')
+          ..write('riboflavinMg: $riboflavinMg, ')
+          ..write('niacinMg: $niacinMg, ')
+          ..write('vitaminCMg: $vitaminCMg, ')
+          ..write('id: $id, ')
+          ..write('foodId: $foodId, ')
+          ..write('foodName: $foodName, ')
+          ..write('source: $source, ')
+          ..write('grams: $grams, ')
+          ..write('eatenAt: $eatenAt, ')
+          ..write('slot: $slot')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ExercisesTable extends Exercises
     with TableInfo<$ExercisesTable, Exercise> {
   @override
@@ -1082,12 +4078,21 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $ProfilesTable profiles = $ProfilesTable(this);
+  late final $WeightEntriesTable weightEntries = $WeightEntriesTable(this);
+  late final $FoodsTable foods = $FoodsTable(this);
+  late final $FoodLogEntriesTable foodLogEntries = $FoodLogEntriesTable(this);
   late final $ExercisesTable exercises = $ExercisesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [profiles, exercises];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    profiles,
+    weightEntries,
+    foods,
+    foodLogEntries,
+    exercises,
+  ];
 }
 
 typedef $$ProfilesTableCreateCompanionBuilder = ProfilesCompanion Function({
@@ -1348,6 +4353,1570 @@ typedef $$ProfilesTableProcessedTableManager =
       (ProfileRow, BaseReferences<_$AppDatabase, $ProfilesTable, ProfileRow>),
       ProfileRow,
       PrefetchHooks Function()
+    >;
+typedef $$WeightEntriesTableCreateCompanionBuilder =
+    WeightEntriesCompanion Function({
+      Value<int> id,
+      required DateTime date,
+      required double kg,
+    });
+typedef $$WeightEntriesTableUpdateCompanionBuilder =
+    WeightEntriesCompanion Function({
+      Value<int> id,
+      Value<DateTime> date,
+      Value<double> kg,
+    });
+
+class $$WeightEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $WeightEntriesTable> {
+  $$WeightEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get kg => $composableBuilder(
+    column: $table.kg,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$WeightEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $WeightEntriesTable> {
+  $$WeightEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get kg => $composableBuilder(
+    column: $table.kg,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$WeightEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $WeightEntriesTable> {
+  $$WeightEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<double> get kg =>
+      $composableBuilder(column: $table.kg, builder: (column) => column);
+}
+
+class $$WeightEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $WeightEntriesTable,
+          WeightEntry,
+          $$WeightEntriesTableFilterComposer,
+          $$WeightEntriesTableOrderingComposer,
+          $$WeightEntriesTableAnnotationComposer,
+          $$WeightEntriesTableCreateCompanionBuilder,
+          $$WeightEntriesTableUpdateCompanionBuilder,
+          (
+            WeightEntry,
+            BaseReferences<_$AppDatabase, $WeightEntriesTable, WeightEntry>,
+          ),
+          WeightEntry,
+          PrefetchHooks Function()
+        > {
+  $$WeightEntriesTableTableManager(_$AppDatabase db, $WeightEntriesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$WeightEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$WeightEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$WeightEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<DateTime> date = const Value.absent(),
+            Value<double> kg = const Value.absent(),
+          }) => WeightEntriesCompanion(id: id, date: date, kg: kg),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required DateTime date,
+            required double kg,
+          }) => WeightEntriesCompanion.insert(id: id, date: date, kg: kg),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$WeightEntriesTable, WeightEntry>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $WeightEntriesTable,
+                    WeightEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$WeightEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $WeightEntriesTable,
+      WeightEntry,
+      $$WeightEntriesTableFilterComposer,
+      $$WeightEntriesTableOrderingComposer,
+      $$WeightEntriesTableAnnotationComposer,
+      $$WeightEntriesTableCreateCompanionBuilder,
+      $$WeightEntriesTableUpdateCompanionBuilder,
+      (
+        WeightEntry,
+        BaseReferences<_$AppDatabase, $WeightEntriesTable, WeightEntry>,
+      ),
+      WeightEntry,
+      PrefetchHooks Function()
+    >;
+typedef $$FoodsTableCreateCompanionBuilder = FoodsCompanion Function({
+  Value<double?> energyKcal,
+  Value<double?> proteinG,
+  Value<double?> carbohydrateG,
+  Value<double?> sugarG,
+  Value<double?> fiberG,
+  Value<double?> fatG,
+  Value<double?> saturatedFatG,
+  Value<double?> sodiumMg,
+  Value<double?> cholesterolMg,
+  Value<double?> potassiumMg,
+  Value<double?> calciumMg,
+  Value<double?> phosphorusMg,
+  Value<double?> ironMg,
+  Value<double?> zincMg,
+  Value<double?> copperMg,
+  Value<double?> vitaminAUg,
+  Value<double?> thiaminMg,
+  Value<double?> riboflavinMg,
+  Value<double?> niacinMg,
+  Value<double?> vitaminCMg,
+  Value<int> id,
+  required String name,
+  required FoodSource source,
+});
+typedef $$FoodsTableUpdateCompanionBuilder = FoodsCompanion Function({
+  Value<double?> energyKcal,
+  Value<double?> proteinG,
+  Value<double?> carbohydrateG,
+  Value<double?> sugarG,
+  Value<double?> fiberG,
+  Value<double?> fatG,
+  Value<double?> saturatedFatG,
+  Value<double?> sodiumMg,
+  Value<double?> cholesterolMg,
+  Value<double?> potassiumMg,
+  Value<double?> calciumMg,
+  Value<double?> phosphorusMg,
+  Value<double?> ironMg,
+  Value<double?> zincMg,
+  Value<double?> copperMg,
+  Value<double?> vitaminAUg,
+  Value<double?> thiaminMg,
+  Value<double?> riboflavinMg,
+  Value<double?> niacinMg,
+  Value<double?> vitaminCMg,
+  Value<int> id,
+  Value<String> name,
+  Value<FoodSource> source,
+});
+
+final class $$FoodsTableReferences
+    extends BaseReferences<_$AppDatabase, $FoodsTable, FoodRow> {
+  $$FoodsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$FoodLogEntriesTable, List<FoodLogEntryRow>>
+  _foodLogEntriesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.foodLogEntries,
+    aliasName: 'foods__id__food_log_entries__food_id',
+  );
+
+  $$FoodLogEntriesTableProcessedTableManager get foodLogEntriesRefs {
+    final manager = $$FoodLogEntriesTableTableManager(
+      $_db,
+      $_db.foodLogEntries,
+    ).filter((f) => f.foodId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_foodLogEntriesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$FoodsTableFilterComposer extends Composer<_$AppDatabase, $FoodsTable> {
+  $$FoodsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<double> get energyKcal => $composableBuilder(
+    column: $table.energyKcal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get proteinG => $composableBuilder(
+    column: $table.proteinG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get carbohydrateG => $composableBuilder(
+    column: $table.carbohydrateG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get sugarG => $composableBuilder(
+    column: $table.sugarG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get fiberG => $composableBuilder(
+    column: $table.fiberG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get fatG => $composableBuilder(
+    column: $table.fatG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get saturatedFatG => $composableBuilder(
+    column: $table.saturatedFatG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get sodiumMg => $composableBuilder(
+    column: $table.sodiumMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get cholesterolMg => $composableBuilder(
+    column: $table.cholesterolMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get potassiumMg => $composableBuilder(
+    column: $table.potassiumMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get calciumMg => $composableBuilder(
+    column: $table.calciumMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get phosphorusMg => $composableBuilder(
+    column: $table.phosphorusMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get ironMg => $composableBuilder(
+    column: $table.ironMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get zincMg => $composableBuilder(
+    column: $table.zincMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get copperMg => $composableBuilder(
+    column: $table.copperMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get vitaminAUg => $composableBuilder(
+    column: $table.vitaminAUg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get thiaminMg => $composableBuilder(
+    column: $table.thiaminMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get riboflavinMg => $composableBuilder(
+    column: $table.riboflavinMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get niacinMg => $composableBuilder(
+    column: $table.niacinMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get vitaminCMg => $composableBuilder(
+    column: $table.vitaminCMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<FoodSource, FoodSource, int> get source =>
+      $composableBuilder(
+        column: $table.source,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  Expression<bool> foodLogEntriesRefs(
+    Expression<bool> Function($$FoodLogEntriesTableFilterComposer f) f,
+  ) {
+    final $$FoodLogEntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.foodLogEntries,
+      getReferencedColumn: (t) => t.foodId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodLogEntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.foodLogEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$FoodsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FoodsTable> {
+  $$FoodsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<double> get energyKcal => $composableBuilder(
+    column: $table.energyKcal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get proteinG => $composableBuilder(
+    column: $table.proteinG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get carbohydrateG => $composableBuilder(
+    column: $table.carbohydrateG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get sugarG => $composableBuilder(
+    column: $table.sugarG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get fiberG => $composableBuilder(
+    column: $table.fiberG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get fatG => $composableBuilder(
+    column: $table.fatG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get saturatedFatG => $composableBuilder(
+    column: $table.saturatedFatG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get sodiumMg => $composableBuilder(
+    column: $table.sodiumMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get cholesterolMg => $composableBuilder(
+    column: $table.cholesterolMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get potassiumMg => $composableBuilder(
+    column: $table.potassiumMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get calciumMg => $composableBuilder(
+    column: $table.calciumMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get phosphorusMg => $composableBuilder(
+    column: $table.phosphorusMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get ironMg => $composableBuilder(
+    column: $table.ironMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get zincMg => $composableBuilder(
+    column: $table.zincMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get copperMg => $composableBuilder(
+    column: $table.copperMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get vitaminAUg => $composableBuilder(
+    column: $table.vitaminAUg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get thiaminMg => $composableBuilder(
+    column: $table.thiaminMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get riboflavinMg => $composableBuilder(
+    column: $table.riboflavinMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get niacinMg => $composableBuilder(
+    column: $table.niacinMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get vitaminCMg => $composableBuilder(
+    column: $table.vitaminCMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FoodsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FoodsTable> {
+  $$FoodsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<double> get energyKcal => $composableBuilder(
+    column: $table.energyKcal,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get proteinG =>
+      $composableBuilder(column: $table.proteinG, builder: (column) => column);
+
+  GeneratedColumn<double> get carbohydrateG => $composableBuilder(
+    column: $table.carbohydrateG,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get sugarG =>
+      $composableBuilder(column: $table.sugarG, builder: (column) => column);
+
+  GeneratedColumn<double> get fiberG =>
+      $composableBuilder(column: $table.fiberG, builder: (column) => column);
+
+  GeneratedColumn<double> get fatG =>
+      $composableBuilder(column: $table.fatG, builder: (column) => column);
+
+  GeneratedColumn<double> get saturatedFatG => $composableBuilder(
+    column: $table.saturatedFatG,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get sodiumMg =>
+      $composableBuilder(column: $table.sodiumMg, builder: (column) => column);
+
+  GeneratedColumn<double> get cholesterolMg => $composableBuilder(
+    column: $table.cholesterolMg,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get potassiumMg => $composableBuilder(
+    column: $table.potassiumMg,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get calciumMg =>
+      $composableBuilder(column: $table.calciumMg, builder: (column) => column);
+
+  GeneratedColumn<double> get phosphorusMg => $composableBuilder(
+    column: $table.phosphorusMg,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get ironMg =>
+      $composableBuilder(column: $table.ironMg, builder: (column) => column);
+
+  GeneratedColumn<double> get zincMg =>
+      $composableBuilder(column: $table.zincMg, builder: (column) => column);
+
+  GeneratedColumn<double> get copperMg =>
+      $composableBuilder(column: $table.copperMg, builder: (column) => column);
+
+  GeneratedColumn<double> get vitaminAUg => $composableBuilder(
+    column: $table.vitaminAUg,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get thiaminMg =>
+      $composableBuilder(column: $table.thiaminMg, builder: (column) => column);
+
+  GeneratedColumn<double> get riboflavinMg => $composableBuilder(
+    column: $table.riboflavinMg,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get niacinMg =>
+      $composableBuilder(column: $table.niacinMg, builder: (column) => column);
+
+  GeneratedColumn<double> get vitaminCMg => $composableBuilder(
+    column: $table.vitaminCMg,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<FoodSource, int> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  Expression<T> foodLogEntriesRefs<T extends Object>(
+    Expression<T> Function($$FoodLogEntriesTableAnnotationComposer a) f,
+  ) {
+    final $$FoodLogEntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.foodLogEntries,
+      getReferencedColumn: (t) => t.foodId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodLogEntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.foodLogEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$FoodsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FoodsTable,
+          FoodRow,
+          $$FoodsTableFilterComposer,
+          $$FoodsTableOrderingComposer,
+          $$FoodsTableAnnotationComposer,
+          $$FoodsTableCreateCompanionBuilder,
+          $$FoodsTableUpdateCompanionBuilder,
+          (FoodRow, $$FoodsTableReferences),
+          FoodRow,
+          PrefetchHooks Function({bool foodLogEntriesRefs})
+        > {
+  $$FoodsTableTableManager(_$AppDatabase db, $FoodsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FoodsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FoodsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FoodsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<double?> energyKcal = const Value.absent(),
+                Value<double?> proteinG = const Value.absent(),
+                Value<double?> carbohydrateG = const Value.absent(),
+                Value<double?> sugarG = const Value.absent(),
+                Value<double?> fiberG = const Value.absent(),
+                Value<double?> fatG = const Value.absent(),
+                Value<double?> saturatedFatG = const Value.absent(),
+                Value<double?> sodiumMg = const Value.absent(),
+                Value<double?> cholesterolMg = const Value.absent(),
+                Value<double?> potassiumMg = const Value.absent(),
+                Value<double?> calciumMg = const Value.absent(),
+                Value<double?> phosphorusMg = const Value.absent(),
+                Value<double?> ironMg = const Value.absent(),
+                Value<double?> zincMg = const Value.absent(),
+                Value<double?> copperMg = const Value.absent(),
+                Value<double?> vitaminAUg = const Value.absent(),
+                Value<double?> thiaminMg = const Value.absent(),
+                Value<double?> riboflavinMg = const Value.absent(),
+                Value<double?> niacinMg = const Value.absent(),
+                Value<double?> vitaminCMg = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<FoodSource> source = const Value.absent(),
+              }) => FoodsCompanion(
+                energyKcal: energyKcal,
+                proteinG: proteinG,
+                carbohydrateG: carbohydrateG,
+                sugarG: sugarG,
+                fiberG: fiberG,
+                fatG: fatG,
+                saturatedFatG: saturatedFatG,
+                sodiumMg: sodiumMg,
+                cholesterolMg: cholesterolMg,
+                potassiumMg: potassiumMg,
+                calciumMg: calciumMg,
+                phosphorusMg: phosphorusMg,
+                ironMg: ironMg,
+                zincMg: zincMg,
+                copperMg: copperMg,
+                vitaminAUg: vitaminAUg,
+                thiaminMg: thiaminMg,
+                riboflavinMg: riboflavinMg,
+                niacinMg: niacinMg,
+                vitaminCMg: vitaminCMg,
+                id: id,
+                name: name,
+                source: source,
+              ),
+          createCompanionCallback:
+              ({
+                Value<double?> energyKcal = const Value.absent(),
+                Value<double?> proteinG = const Value.absent(),
+                Value<double?> carbohydrateG = const Value.absent(),
+                Value<double?> sugarG = const Value.absent(),
+                Value<double?> fiberG = const Value.absent(),
+                Value<double?> fatG = const Value.absent(),
+                Value<double?> saturatedFatG = const Value.absent(),
+                Value<double?> sodiumMg = const Value.absent(),
+                Value<double?> cholesterolMg = const Value.absent(),
+                Value<double?> potassiumMg = const Value.absent(),
+                Value<double?> calciumMg = const Value.absent(),
+                Value<double?> phosphorusMg = const Value.absent(),
+                Value<double?> ironMg = const Value.absent(),
+                Value<double?> zincMg = const Value.absent(),
+                Value<double?> copperMg = const Value.absent(),
+                Value<double?> vitaminAUg = const Value.absent(),
+                Value<double?> thiaminMg = const Value.absent(),
+                Value<double?> riboflavinMg = const Value.absent(),
+                Value<double?> niacinMg = const Value.absent(),
+                Value<double?> vitaminCMg = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                required String name,
+                required FoodSource source,
+              }) => FoodsCompanion.insert(
+                energyKcal: energyKcal,
+                proteinG: proteinG,
+                carbohydrateG: carbohydrateG,
+                sugarG: sugarG,
+                fiberG: fiberG,
+                fatG: fatG,
+                saturatedFatG: saturatedFatG,
+                sodiumMg: sodiumMg,
+                cholesterolMg: cholesterolMg,
+                potassiumMg: potassiumMg,
+                calciumMg: calciumMg,
+                phosphorusMg: phosphorusMg,
+                ironMg: ironMg,
+                zincMg: zincMg,
+                copperMg: copperMg,
+                vitaminAUg: vitaminAUg,
+                thiaminMg: thiaminMg,
+                riboflavinMg: riboflavinMg,
+                niacinMg: niacinMg,
+                vitaminCMg: vitaminCMg,
+                id: id,
+                name: name,
+                source: source,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FoodsTable, FoodRow>(table),
+                  $$FoodsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({foodLogEntriesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (foodLogEntriesRefs) db.foodLogEntries,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (foodLogEntriesRefs)
+                    await $_getPrefetchedDataByColumns<
+                      FoodRow,
+                      $FoodsTable,
+                      FoodLogEntryRow,
+                      $FoodLogEntriesTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$FoodsTableReferences
+                          ._foodLogEntriesRefsTable(db),
+                      managerFromTypedResult: (p0) => $$FoodsTableReferences(
+                        db,
+                        table,
+                        p0,
+                      ).foodLogEntriesRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'food_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$FoodsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FoodsTable,
+      FoodRow,
+      $$FoodsTableFilterComposer,
+      $$FoodsTableOrderingComposer,
+      $$FoodsTableAnnotationComposer,
+      $$FoodsTableCreateCompanionBuilder,
+      $$FoodsTableUpdateCompanionBuilder,
+      (FoodRow, $$FoodsTableReferences),
+      FoodRow,
+      PrefetchHooks Function({bool foodLogEntriesRefs})
+    >;
+typedef $$FoodLogEntriesTableCreateCompanionBuilder =
+    FoodLogEntriesCompanion Function({
+      Value<double?> energyKcal,
+      Value<double?> proteinG,
+      Value<double?> carbohydrateG,
+      Value<double?> sugarG,
+      Value<double?> fiberG,
+      Value<double?> fatG,
+      Value<double?> saturatedFatG,
+      Value<double?> sodiumMg,
+      Value<double?> cholesterolMg,
+      Value<double?> potassiumMg,
+      Value<double?> calciumMg,
+      Value<double?> phosphorusMg,
+      Value<double?> ironMg,
+      Value<double?> zincMg,
+      Value<double?> copperMg,
+      Value<double?> vitaminAUg,
+      Value<double?> thiaminMg,
+      Value<double?> riboflavinMg,
+      Value<double?> niacinMg,
+      Value<double?> vitaminCMg,
+      Value<int> id,
+      Value<int?> foodId,
+      required String foodName,
+      required FoodSource source,
+      required double grams,
+      required DateTime eatenAt,
+      required MealSlot slot,
+    });
+typedef $$FoodLogEntriesTableUpdateCompanionBuilder =
+    FoodLogEntriesCompanion Function({
+      Value<double?> energyKcal,
+      Value<double?> proteinG,
+      Value<double?> carbohydrateG,
+      Value<double?> sugarG,
+      Value<double?> fiberG,
+      Value<double?> fatG,
+      Value<double?> saturatedFatG,
+      Value<double?> sodiumMg,
+      Value<double?> cholesterolMg,
+      Value<double?> potassiumMg,
+      Value<double?> calciumMg,
+      Value<double?> phosphorusMg,
+      Value<double?> ironMg,
+      Value<double?> zincMg,
+      Value<double?> copperMg,
+      Value<double?> vitaminAUg,
+      Value<double?> thiaminMg,
+      Value<double?> riboflavinMg,
+      Value<double?> niacinMg,
+      Value<double?> vitaminCMg,
+      Value<int> id,
+      Value<int?> foodId,
+      Value<String> foodName,
+      Value<FoodSource> source,
+      Value<double> grams,
+      Value<DateTime> eatenAt,
+      Value<MealSlot> slot,
+    });
+
+final class $$FoodLogEntriesTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $FoodLogEntriesTable, FoodLogEntryRow> {
+  $$FoodLogEntriesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $FoodsTable _foodIdTable(_$AppDatabase db) =>
+      db.foods.createAlias('food_log_entries__food_id__foods__id');
+
+  $$FoodsTableProcessedTableManager? get foodId {
+    final $_column = $_itemColumn<int>('food_id');
+    if ($_column == null) return null;
+    final manager = $$FoodsTableTableManager(
+      $_db,
+      $_db.foods,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_foodIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$FoodLogEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $FoodLogEntriesTable> {
+  $$FoodLogEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<double> get energyKcal => $composableBuilder(
+    column: $table.energyKcal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get proteinG => $composableBuilder(
+    column: $table.proteinG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get carbohydrateG => $composableBuilder(
+    column: $table.carbohydrateG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get sugarG => $composableBuilder(
+    column: $table.sugarG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get fiberG => $composableBuilder(
+    column: $table.fiberG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get fatG => $composableBuilder(
+    column: $table.fatG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get saturatedFatG => $composableBuilder(
+    column: $table.saturatedFatG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get sodiumMg => $composableBuilder(
+    column: $table.sodiumMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get cholesterolMg => $composableBuilder(
+    column: $table.cholesterolMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get potassiumMg => $composableBuilder(
+    column: $table.potassiumMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get calciumMg => $composableBuilder(
+    column: $table.calciumMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get phosphorusMg => $composableBuilder(
+    column: $table.phosphorusMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get ironMg => $composableBuilder(
+    column: $table.ironMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get zincMg => $composableBuilder(
+    column: $table.zincMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get copperMg => $composableBuilder(
+    column: $table.copperMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get vitaminAUg => $composableBuilder(
+    column: $table.vitaminAUg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get thiaminMg => $composableBuilder(
+    column: $table.thiaminMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get riboflavinMg => $composableBuilder(
+    column: $table.riboflavinMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get niacinMg => $composableBuilder(
+    column: $table.niacinMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get vitaminCMg => $composableBuilder(
+    column: $table.vitaminCMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get foodName => $composableBuilder(
+    column: $table.foodName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<FoodSource, FoodSource, int> get source =>
+      $composableBuilder(
+        column: $table.source,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<double> get grams => $composableBuilder(
+    column: $table.grams,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get eatenAt => $composableBuilder(
+    column: $table.eatenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<MealSlot, MealSlot, int> get slot =>
+      $composableBuilder(
+        column: $table.slot,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  $$FoodsTableFilterComposer get foodId {
+    final $$FoodsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.foodId,
+      referencedTable: $db.foods,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodsTableFilterComposer(
+            $db: $db,
+            $table: $db.foods,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FoodLogEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $FoodLogEntriesTable> {
+  $$FoodLogEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<double> get energyKcal => $composableBuilder(
+    column: $table.energyKcal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get proteinG => $composableBuilder(
+    column: $table.proteinG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get carbohydrateG => $composableBuilder(
+    column: $table.carbohydrateG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get sugarG => $composableBuilder(
+    column: $table.sugarG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get fiberG => $composableBuilder(
+    column: $table.fiberG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get fatG => $composableBuilder(
+    column: $table.fatG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get saturatedFatG => $composableBuilder(
+    column: $table.saturatedFatG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get sodiumMg => $composableBuilder(
+    column: $table.sodiumMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get cholesterolMg => $composableBuilder(
+    column: $table.cholesterolMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get potassiumMg => $composableBuilder(
+    column: $table.potassiumMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get calciumMg => $composableBuilder(
+    column: $table.calciumMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get phosphorusMg => $composableBuilder(
+    column: $table.phosphorusMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get ironMg => $composableBuilder(
+    column: $table.ironMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get zincMg => $composableBuilder(
+    column: $table.zincMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get copperMg => $composableBuilder(
+    column: $table.copperMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get vitaminAUg => $composableBuilder(
+    column: $table.vitaminAUg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get thiaminMg => $composableBuilder(
+    column: $table.thiaminMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get riboflavinMg => $composableBuilder(
+    column: $table.riboflavinMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get niacinMg => $composableBuilder(
+    column: $table.niacinMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get vitaminCMg => $composableBuilder(
+    column: $table.vitaminCMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get foodName => $composableBuilder(
+    column: $table.foodName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get grams => $composableBuilder(
+    column: $table.grams,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get eatenAt => $composableBuilder(
+    column: $table.eatenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get slot => $composableBuilder(
+    column: $table.slot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FoodsTableOrderingComposer get foodId {
+    final $$FoodsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.foodId,
+      referencedTable: $db.foods,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodsTableOrderingComposer(
+            $db: $db,
+            $table: $db.foods,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FoodLogEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FoodLogEntriesTable> {
+  $$FoodLogEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<double> get energyKcal => $composableBuilder(
+    column: $table.energyKcal,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get proteinG =>
+      $composableBuilder(column: $table.proteinG, builder: (column) => column);
+
+  GeneratedColumn<double> get carbohydrateG => $composableBuilder(
+    column: $table.carbohydrateG,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get sugarG =>
+      $composableBuilder(column: $table.sugarG, builder: (column) => column);
+
+  GeneratedColumn<double> get fiberG =>
+      $composableBuilder(column: $table.fiberG, builder: (column) => column);
+
+  GeneratedColumn<double> get fatG =>
+      $composableBuilder(column: $table.fatG, builder: (column) => column);
+
+  GeneratedColumn<double> get saturatedFatG => $composableBuilder(
+    column: $table.saturatedFatG,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get sodiumMg =>
+      $composableBuilder(column: $table.sodiumMg, builder: (column) => column);
+
+  GeneratedColumn<double> get cholesterolMg => $composableBuilder(
+    column: $table.cholesterolMg,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get potassiumMg => $composableBuilder(
+    column: $table.potassiumMg,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get calciumMg =>
+      $composableBuilder(column: $table.calciumMg, builder: (column) => column);
+
+  GeneratedColumn<double> get phosphorusMg => $composableBuilder(
+    column: $table.phosphorusMg,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get ironMg =>
+      $composableBuilder(column: $table.ironMg, builder: (column) => column);
+
+  GeneratedColumn<double> get zincMg =>
+      $composableBuilder(column: $table.zincMg, builder: (column) => column);
+
+  GeneratedColumn<double> get copperMg =>
+      $composableBuilder(column: $table.copperMg, builder: (column) => column);
+
+  GeneratedColumn<double> get vitaminAUg => $composableBuilder(
+    column: $table.vitaminAUg,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get thiaminMg =>
+      $composableBuilder(column: $table.thiaminMg, builder: (column) => column);
+
+  GeneratedColumn<double> get riboflavinMg => $composableBuilder(
+    column: $table.riboflavinMg,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get niacinMg =>
+      $composableBuilder(column: $table.niacinMg, builder: (column) => column);
+
+  GeneratedColumn<double> get vitaminCMg => $composableBuilder(
+    column: $table.vitaminCMg,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get foodName =>
+      $composableBuilder(column: $table.foodName, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<FoodSource, int> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<double> get grams =>
+      $composableBuilder(column: $table.grams, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get eatenAt =>
+      $composableBuilder(column: $table.eatenAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<MealSlot, int> get slot =>
+      $composableBuilder(column: $table.slot, builder: (column) => column);
+
+  $$FoodsTableAnnotationComposer get foodId {
+    final $$FoodsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.foodId,
+      referencedTable: $db.foods,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.foods,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FoodLogEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FoodLogEntriesTable,
+          FoodLogEntryRow,
+          $$FoodLogEntriesTableFilterComposer,
+          $$FoodLogEntriesTableOrderingComposer,
+          $$FoodLogEntriesTableAnnotationComposer,
+          $$FoodLogEntriesTableCreateCompanionBuilder,
+          $$FoodLogEntriesTableUpdateCompanionBuilder,
+          (FoodLogEntryRow, $$FoodLogEntriesTableReferences),
+          FoodLogEntryRow,
+          PrefetchHooks Function({bool foodId})
+        > {
+  $$FoodLogEntriesTableTableManager(
+    _$AppDatabase db,
+    $FoodLogEntriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FoodLogEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FoodLogEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FoodLogEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<double?> energyKcal = const Value.absent(),
+                Value<double?> proteinG = const Value.absent(),
+                Value<double?> carbohydrateG = const Value.absent(),
+                Value<double?> sugarG = const Value.absent(),
+                Value<double?> fiberG = const Value.absent(),
+                Value<double?> fatG = const Value.absent(),
+                Value<double?> saturatedFatG = const Value.absent(),
+                Value<double?> sodiumMg = const Value.absent(),
+                Value<double?> cholesterolMg = const Value.absent(),
+                Value<double?> potassiumMg = const Value.absent(),
+                Value<double?> calciumMg = const Value.absent(),
+                Value<double?> phosphorusMg = const Value.absent(),
+                Value<double?> ironMg = const Value.absent(),
+                Value<double?> zincMg = const Value.absent(),
+                Value<double?> copperMg = const Value.absent(),
+                Value<double?> vitaminAUg = const Value.absent(),
+                Value<double?> thiaminMg = const Value.absent(),
+                Value<double?> riboflavinMg = const Value.absent(),
+                Value<double?> niacinMg = const Value.absent(),
+                Value<double?> vitaminCMg = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                Value<int?> foodId = const Value.absent(),
+                Value<String> foodName = const Value.absent(),
+                Value<FoodSource> source = const Value.absent(),
+                Value<double> grams = const Value.absent(),
+                Value<DateTime> eatenAt = const Value.absent(),
+                Value<MealSlot> slot = const Value.absent(),
+              }) => FoodLogEntriesCompanion(
+                energyKcal: energyKcal,
+                proteinG: proteinG,
+                carbohydrateG: carbohydrateG,
+                sugarG: sugarG,
+                fiberG: fiberG,
+                fatG: fatG,
+                saturatedFatG: saturatedFatG,
+                sodiumMg: sodiumMg,
+                cholesterolMg: cholesterolMg,
+                potassiumMg: potassiumMg,
+                calciumMg: calciumMg,
+                phosphorusMg: phosphorusMg,
+                ironMg: ironMg,
+                zincMg: zincMg,
+                copperMg: copperMg,
+                vitaminAUg: vitaminAUg,
+                thiaminMg: thiaminMg,
+                riboflavinMg: riboflavinMg,
+                niacinMg: niacinMg,
+                vitaminCMg: vitaminCMg,
+                id: id,
+                foodId: foodId,
+                foodName: foodName,
+                source: source,
+                grams: grams,
+                eatenAt: eatenAt,
+                slot: slot,
+              ),
+          createCompanionCallback:
+              ({
+                Value<double?> energyKcal = const Value.absent(),
+                Value<double?> proteinG = const Value.absent(),
+                Value<double?> carbohydrateG = const Value.absent(),
+                Value<double?> sugarG = const Value.absent(),
+                Value<double?> fiberG = const Value.absent(),
+                Value<double?> fatG = const Value.absent(),
+                Value<double?> saturatedFatG = const Value.absent(),
+                Value<double?> sodiumMg = const Value.absent(),
+                Value<double?> cholesterolMg = const Value.absent(),
+                Value<double?> potassiumMg = const Value.absent(),
+                Value<double?> calciumMg = const Value.absent(),
+                Value<double?> phosphorusMg = const Value.absent(),
+                Value<double?> ironMg = const Value.absent(),
+                Value<double?> zincMg = const Value.absent(),
+                Value<double?> copperMg = const Value.absent(),
+                Value<double?> vitaminAUg = const Value.absent(),
+                Value<double?> thiaminMg = const Value.absent(),
+                Value<double?> riboflavinMg = const Value.absent(),
+                Value<double?> niacinMg = const Value.absent(),
+                Value<double?> vitaminCMg = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                Value<int?> foodId = const Value.absent(),
+                required String foodName,
+                required FoodSource source,
+                required double grams,
+                required DateTime eatenAt,
+                required MealSlot slot,
+              }) => FoodLogEntriesCompanion.insert(
+                energyKcal: energyKcal,
+                proteinG: proteinG,
+                carbohydrateG: carbohydrateG,
+                sugarG: sugarG,
+                fiberG: fiberG,
+                fatG: fatG,
+                saturatedFatG: saturatedFatG,
+                sodiumMg: sodiumMg,
+                cholesterolMg: cholesterolMg,
+                potassiumMg: potassiumMg,
+                calciumMg: calciumMg,
+                phosphorusMg: phosphorusMg,
+                ironMg: ironMg,
+                zincMg: zincMg,
+                copperMg: copperMg,
+                vitaminAUg: vitaminAUg,
+                thiaminMg: thiaminMg,
+                riboflavinMg: riboflavinMg,
+                niacinMg: niacinMg,
+                vitaminCMg: vitaminCMg,
+                id: id,
+                foodId: foodId,
+                foodName: foodName,
+                source: source,
+                grams: grams,
+                eatenAt: eatenAt,
+                slot: slot,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FoodLogEntriesTable, FoodLogEntryRow>(table),
+                  $$FoodLogEntriesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({foodId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (foodId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.foodId,
+                        referencedTable: $$FoodLogEntriesTableReferences
+                            ._foodIdTable(db),
+                        referencedColumn: $$FoodLogEntriesTableReferences
+                            ._foodIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$FoodLogEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FoodLogEntriesTable,
+      FoodLogEntryRow,
+      $$FoodLogEntriesTableFilterComposer,
+      $$FoodLogEntriesTableOrderingComposer,
+      $$FoodLogEntriesTableAnnotationComposer,
+      $$FoodLogEntriesTableCreateCompanionBuilder,
+      $$FoodLogEntriesTableUpdateCompanionBuilder,
+      (FoodLogEntryRow, $$FoodLogEntriesTableReferences),
+      FoodLogEntryRow,
+      PrefetchHooks Function({bool foodId})
     >;
 typedef $$ExercisesTableCreateCompanionBuilder = ExercisesCompanion Function({
   Value<int> id,
@@ -1640,6 +6209,12 @@ class $AppDatabaseManager {
   $AppDatabaseManager(this._db);
   $$ProfilesTableTableManager get profiles =>
       $$ProfilesTableTableManager(_db, _db.profiles);
+  $$WeightEntriesTableTableManager get weightEntries =>
+      $$WeightEntriesTableTableManager(_db, _db.weightEntries);
+  $$FoodsTableTableManager get foods =>
+      $$FoodsTableTableManager(_db, _db.foods);
+  $$FoodLogEntriesTableTableManager get foodLogEntries =>
+      $$FoodLogEntriesTableTableManager(_db, _db.foodLogEntries);
   $$ExercisesTableTableManager get exercises =>
       $$ExercisesTableTableManager(_db, _db.exercises);
 }
