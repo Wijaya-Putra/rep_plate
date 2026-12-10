@@ -55,6 +55,42 @@ class FoodLog {
     _changed();
   }
 
+  /// Changes a Food. With [applyToPastEntries], its logged entries take the new name and values;
+  /// without it, they keep the copy from log time.
+  Future<void> editFood(int foodId, String name, FoodSource source, Nutrients per100g,
+      {required bool applyToPastEntries}) async {
+    await _db.transaction(() async {
+      await (_db.update(_db.foods)..where((f) => f.id.equals(foodId))).write(RawValuesInsertable({
+        ...FoodsCompanion(name: Value(name), source: Value(source)).toColumns(true),
+        ...nutrientColumns(per100g),
+      }));
+      if (applyToPastEntries) {
+        await (_db.update(_db.foodLogEntries)..where((e) => e.foodId.equals(foodId)))
+            .write(RawValuesInsertable({
+          ...FoodLogEntriesCompanion(foodName: Value(name), source: Value(source)).toColumns(true),
+          ...nutrientColumns(per100g),
+        }));
+      }
+    });
+    _changed();
+  }
+
+  /// Foods of the most recently eaten entries, newest first, each once.
+  Future<List<Food>> recentFoods({int limit = 10}) async {
+    final latest = _db.foodLogEntries.eatenAt.max();
+    final rows = await (_db.select(_db.foods).join([
+      innerJoin(_db.foodLogEntries, _db.foodLogEntries.foodId.equalsExp(_db.foods.id)),
+    ])
+          ..groupBy([_db.foods.id])
+          ..addColumns([latest])
+          ..orderBy([OrderingTerm.desc(latest)])
+          ..limit(limit))
+        .get();
+    return [
+      for (final r in rows.map((r) => r.readTable(_db.foods))) Food(r.id, r.name, r.source, nutrientsOf(r)),
+    ];
+  }
+
   Future<void> delete(int id) async {
     await (_db.delete(_db.foodLogEntries)..where((e) => e.id.equals(id))).go();
     _changed();
@@ -62,16 +98,32 @@ class FoodLog {
 
   /// Entries eaten on the calendar day of [day], in time order.
   Future<List<FoodLogEntry>> entries(DateTime day) async {
+    return [
+      for (final r in await _rowsOf(day))
+        FoodLogEntry(r.id, r.foodName, r.source, r.grams, r.eatenAt, r.slot, nutrientsOf(r)),
+    ];
+  }
+
+  Future<List<FoodLogEntryRow>> _rowsOf(DateTime day) {
     final start = DateTime(day.year, day.month, day.day);
     final end = DateTime(day.year, day.month, day.day + 1);
-    final rows = await (_db.select(_db.foodLogEntries)
+    return (_db.select(_db.foodLogEntries)
           ..where((e) => e.eatenAt.isBiggerOrEqualValue(start) & e.eatenAt.isSmallerThanValue(end))
           ..orderBy([(e) => OrderingTerm.asc(e.eatenAt), (e) => OrderingTerm.asc(e.id)]))
         .get();
-    return [
-      for (final r in rows)
-        FoodLogEntry(r.id, r.foodName, r.source, r.grams, r.eatenAt, r.slot, nutrientsOf(r)),
-    ];
+  }
+
+  /// Adds a copy of every entry of [from] to [to], with the same time, Meal Slot and values.
+  Future<void> copyDay({required DateTime from, required DateTime to}) async {
+    final rows = await _rowsOf(from);
+    await _db.batch((b) => b.insertAll(_db.foodLogEntries, [
+          for (final r in rows)
+            r.toCompanion(false).copyWith(
+                id: const Value.absent(),
+                eatenAt: Value(DateTime(to.year, to.month, to.day, r.eatenAt.hour, r.eatenAt.minute,
+                    r.eatenAt.second))),
+        ]));
+    _changed();
   }
 
   /// Totals of the day; N/A values are left out and counted.

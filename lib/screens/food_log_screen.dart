@@ -11,6 +11,18 @@ class TodayFoodSection extends StatelessWidget {
 
   final AppLayer app;
 
+  Future<void> _copyDay(BuildContext context, DateTime today) async {
+    final from = await showDatePicker(
+      context: context,
+      helpText: 'Copy entries from',
+      initialDate: today.subtract(const Duration(days: 1)),
+      firstDate: DateTime(2020),
+      lastDate: today,
+    );
+    if (from == null) return;
+    await app.foodLog.copyDay(from: from, to: today);
+  }
+
   @override
   Widget build(BuildContext context) {
     final today = DateTime.now();
@@ -46,6 +58,12 @@ class TodayFoodSection extends StatelessWidget {
                     )),
                   ),
               ],
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.content_copy),
+              label: const Text('Copy entries from another day'),
+              onPressed: () => _copyDay(context, today),
+            ),
           ],
         );
       },
