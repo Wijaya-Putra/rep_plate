@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_layer.dart';
 import 'database.dart';
+import 'screens/weight_screen.dart';
 
 void main() {
   runApp(RepPlateApp(app: AppLayer(AppDatabase())));
@@ -45,6 +46,12 @@ class TodayScreen extends StatelessWidget {
             appBar: AppBar(
               title: const Text('Today'),
               actions: [
+                IconButton(
+                  icon: const Icon(Icons.monitor_weight),
+                  tooltip: 'Weight',
+                  onPressed: () => Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => WeightScreen(app: app))),
+                ),
                 if (profile != null)
                   IconButton(
                     icon: const Icon(Icons.person),
