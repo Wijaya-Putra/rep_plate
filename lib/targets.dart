@@ -1,0 +1,66 @@
+enum Sex { male, female }
+
+enum ActivityLevel {
+  sedentary(1.2, 'Sedentary (little or no exercise)'),
+  light(1.375, 'Light (1–3 days a week)'),
+  moderate(1.55, 'Moderate (3–5 days a week)'),
+  active(1.725, 'Active (6–7 days a week)'),
+  veryActive(1.9, 'Very active (hard daily training or physical job)');
+
+  const ActivityLevel(this.factor, this.label);
+  final double factor;
+  final String label;
+}
+
+enum Goal { lose, maintain, gain }
+
+const kcalPerKg = 7700;
+
+class Profile {
+  const Profile({
+    required this.sex,
+    required this.ageYears,
+    required this.heightCm,
+    required this.weightKg,
+    required this.activity,
+    required this.goal,
+    required this.rateKgPerWeek,
+  });
+
+  final Sex sex;
+  final int ageYears;
+  final double heightCm;
+  final double weightKg;
+  final ActivityLevel activity;
+  final Goal goal;
+
+  /// Always positive; [goal] gives the direction.
+  final double rateKgPerWeek;
+
+  /// Mifflin-St Jeor BMR × activity factor, in kcal per day.
+  double get energyUse =>
+      (10 * weightKg + 6.25 * heightCm - 5 * ageYears + (sex == Sex.male ? 5 : -161)) *
+      activity.factor;
+
+  int get calorieTarget {
+    final change = rateKgPerWeek * kcalPerKg / 7;
+    return switch (goal) {
+      Goal.lose => energyUse - change,
+      Goal.maintain => energyUse,
+      Goal.gain => energyUse + change,
+    }.round();
+  }
+
+  List<Object> get _fields =>
+      [sex, ageYears, heightCm, weightKg, activity, goal, rateKgPerWeek];
+
+  @override
+  bool operator ==(Object other) =>
+      other is Profile && _fields.indexed.every((f) => f.$2 == other._fields[f.$1]);
+
+  @override
+  int get hashCode => Object.hashAll(_fields);
+
+  @override
+  String toString() => 'Profile$_fields';
+}

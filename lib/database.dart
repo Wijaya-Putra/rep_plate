@@ -1,0 +1,31 @@
+import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+
+import 'targets.dart';
+
+part 'database.g.dart';
+
+/// One row only (id 1): the user's profile and Goal.
+/// Enum columns store the index: append new enum values, never reorder.
+@DataClassName('ProfileRow')
+class Profiles extends Table {
+  IntColumn get id => integer().withDefault(const Constant(1))();
+  IntColumn get sex => intEnum<Sex>()();
+  IntColumn get ageYears => integer()();
+  RealColumn get heightCm => real()();
+  RealColumn get weightKg => real()();
+  IntColumn get activity => intEnum<ActivityLevel>()();
+  IntColumn get goal => intEnum<Goal>()();
+  RealColumn get rateKgPerWeek => real()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DriftDatabase(tables: [Profiles])
+class AppDatabase extends _$AppDatabase {
+  AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'rep_plate'));
+
+  @override
+  int get schemaVersion => 1;
+}
