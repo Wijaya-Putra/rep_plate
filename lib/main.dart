@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_layer.dart';
 import 'database.dart';
+import 'screens/food_log_screen.dart';
 
 void main() {
   runApp(RepPlateApp(app: AppLayer(AppDatabase())));
@@ -53,18 +54,22 @@ class TodayScreen extends StatelessWidget {
                   ),
               ],
             ),
+            floatingActionButton: profile == null ? null : LogFoodButton(app: app),
             body: Center(
               child: switch (snapshot.connectionState) {
                 ConnectionState.done when profile == null => FilledButton(
                     onPressed: () => _editProfile(context, null),
                     child: const Text('Set up your profile and Goal'),
                   ),
-                ConnectionState.done => Column(
-                    mainAxisSize: MainAxisSize.min,
+                ConnectionState.done => ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
                     children: [
-                      Text('Calorie Target', style: Theme.of(context).textTheme.titleMedium),
-                      Text('${profile!.calorieTarget} kcal',
+                      Text('Calorie Target', textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.titleMedium),
+                      Text('${profile!.calorieTarget} kcal', textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.displayMedium),
+                      const SizedBox(height: 24),
+                      TodayFoodSection(app: app),
                     ],
                   ),
                 _ => const CircularProgressIndicator(),

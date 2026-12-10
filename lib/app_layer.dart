@@ -2,8 +2,12 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
 import 'database.dart';
+import 'food_log/food_log.dart';
+import 'nutrition/nutrition.dart';
 import 'targets.dart';
 
+export 'food_log/food_log.dart';
+export 'nutrition/nutrition.dart';
 export 'targets.dart';
 
 /// The only thing screens talk to. Owns the database.
@@ -11,6 +15,8 @@ class AppLayer extends ChangeNotifier {
   AppLayer(this._db);
 
   final AppDatabase _db;
+  late final nutrition = Nutrition(_db, notifyListeners);
+  late final foodLog = FoodLog(_db, notifyListeners);
 
   Future<Profile?> profile() async {
     final row = await _db.select(_db.profiles).getSingleOrNull();
