@@ -3,14 +3,18 @@ import 'package:flutter/foundation.dart';
 
 import 'database.dart';
 import 'targets.dart';
+import 'training/training.dart';
 
 export 'targets.dart';
+export 'training/training.dart';
 
 /// The only thing screens talk to. Owns the database.
 class AppLayer extends ChangeNotifier {
   AppLayer(this._db);
 
   final AppDatabase _db;
+
+  late final training = Training(_db, notifyListeners);
 
   Future<Profile?> profile() async {
     final row = await _db.select(_db.profiles).getSingleOrNull();
