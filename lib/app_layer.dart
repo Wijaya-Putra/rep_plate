@@ -2,15 +2,20 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
 import 'database.dart';
+import 'review/review.dart';
 import 'targets.dart';
 
+export 'review/review.dart';
 export 'targets.dart';
 
 /// The only thing screens talk to. Owns the database.
 class AppLayer extends ChangeNotifier {
-  AppLayer(this._db);
+  AppLayer(this._db, {this._clock = const SystemClock()});
 
   final AppDatabase _db;
+  final Clock _clock;
+
+  late final review = Review(_db, notifyListeners, _clock);
 
   Future<Profile?> profile() async {
     final row = await _db.select(_db.profiles).getSingleOrNull();

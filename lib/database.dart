@@ -1,7 +1,10 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import 'review/tables.dart';
 import 'targets.dart';
+
+export 'review/tables.dart';
 
 part 'database.g.dart';
 
@@ -22,10 +25,19 @@ class Profiles extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Profiles])
+@DriftDatabase(tables: [Profiles, WeightEntries])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'rep_plate'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (m, from, to) async {
+          for (final t in allTables) {
+            await m.createTable(t);
+          }
+        },
+      );
 }
