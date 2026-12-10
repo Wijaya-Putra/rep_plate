@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_layer.dart';
 import 'database.dart';
+import 'screens/exercises_screen.dart';
 import 'screens/food_log_screen.dart';
 import 'screens/weight_screen.dart';
 
@@ -47,6 +48,13 @@ class TodayScreen extends StatelessWidget {
             appBar: AppBar(
               title: const Text('Today'),
               actions: [
+                IconButton(
+                  icon: const Icon(Icons.fitness_center),
+                  tooltip: 'Exercises',
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => ExercisesScreen(app: app),
+                  )),
+                ),
                 IconButton(
                   icon: const Icon(Icons.monitor_weight),
                   tooltip: 'Weight',
