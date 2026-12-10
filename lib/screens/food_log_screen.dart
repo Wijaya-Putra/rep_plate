@@ -1,0 +1,194 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../app_layer.dart';
+import 'food_form_screen.dart';
+
+double? parseNumber(String? s) => double.tryParse((s ?? '').trim().replaceAll(',', '.'));
+
+/// Today's nutrient totals and Food Log Entries, for the Today screen.
+class TodayFoodSection extends StatelessWidget {
+  const TodayFoodSection({super.key, required this.app});
+
+  final AppLayer app;
+
+  @override
+  Widget build(BuildContext context) {
+    final today = DateTime.now();
+    return FutureBuilder(
+      future: Future.wait([app.foodLog.dayTotals(today), app.foodLog.entries(today)]),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) return const SizedBox.shrink();
+        final totals = snapshot.data![0] as Map<Nutrient, NutrientTotal>;
+        final entries = snapshot.data![1] as List<FoodLogEntry>;
+        final text = Theme.of(context).textTheme;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Nutrients', style: text.titleMedium),
+            for (final t in totals.values)
+              if (t.nutrient.core || t.valueCount > 0)
+                Row(children: [Expanded(child: Text(t.nutrient.label)), Text('$t')]),
+            for (final slot in MealSlot.values)
+              if (entries.any((e) => e.slot == slot)) ...[
+                const SizedBox(height: 16),
+                Text(slot.label, style: text.titleMedium),
+                for (final e in entries.where((e) => e.slot == slot))
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(e.foodName),
+                    subtitle: Text('${formatAmount(e.grams)} g · '
+                        '${TimeOfDay.fromDateTime(e.at).format(context)}'),
+                    trailing: Text(e.amount(Nutrient.energyKcal) == null
+                        ? 'N/A'
+                        : '${formatAmount(e.amount(Nutrient.energyKcal)!)} kcal'),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => EntryScreen(app: app, foodName: e.foodName, entry: e),
+                    )),
+                  ),
+              ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Starts logging: pick or create a Food, then enter the amount.
+class LogFoodButton extends StatelessWidget {
+  const LogFoodButton({super.key, required this.app});
+
+  final AppLayer app;
+
+  @override
+  Widget build(BuildContext context) => FloatingActionButton.extended(
+        icon: const Icon(Icons.add),
+        label: const Text('Log food'),
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => FoodPickerScreen(app: app),
+        )),
+      );
+}
+
+/// Logs [food], or edits and deletes [entry] when given.
+class EntryScreen extends StatefulWidget {
+  const EntryScreen({super.key, required this.app, required this.foodName, this.food, this.entry})
+      : assert((food == null) != (entry == null));
+
+  final AppLayer app;
+  final String foodName;
+  final Food? food;
+  final FoodLogEntry? entry;
+
+  @override
+  State<EntryScreen> createState() => _EntryScreenState();
+}
+
+class _EntryScreenState extends State<EntryScreen> {
+  final _form = GlobalKey<FormState>();
+  late final _grams = TextEditingController(
+      text: widget.entry?.grams.toString().replaceAll(RegExp(r'\.0$'), ''));
+  late DateTime _at = widget.entry?.at ?? DateTime.now();
+  late MealSlot _slot = widget.entry?.slot ?? _slotFor(DateTime.now());
+
+  static MealSlot _slotFor(DateTime t) => switch (t.hour) {
+        < 10 => MealSlot.breakfast,
+        < 15 => MealSlot.lunch,
+        >= 18 && < 22 => MealSlot.dinner,
+        _ => MealSlot.snack,
+      };
+
+  @override
+  void dispose() {
+    _grams.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final d = await showDatePicker(
+        context: context, initialDate: _at, firstDate: DateTime(2020), lastDate: DateTime(2100));
+    if (d != null) setState(() => _at = DateTime(d.year, d.month, d.day, _at.hour, _at.minute));
+  }
+
+  Future<void> _pickTime() async {
+    final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_at));
+    if (t != null) setState(() => _at = DateTime(_at.year, _at.month, _at.day, t.hour, t.minute));
+  }
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate()) return;
+    final grams = parseNumber(_grams.text)!;
+    final entry = widget.entry;
+    if (entry == null) {
+      await widget.app.foodLog.log(widget.food!, grams: grams, at: _at, slot: _slot);
+    } else {
+      await widget.app.foodLog.update(entry.id, grams: grams, at: _at, slot: _slot);
+    }
+    if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+  }
+
+  Future<void> _delete() async {
+    await widget.app.foodLog.delete(widget.entry!.id);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const gap = SizedBox(height: 16);
+    final local = MaterialLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.foodName),
+        actions: [
+          if (widget.entry != null)
+            IconButton(icon: const Icon(Icons.delete), tooltip: 'Delete entry', onPressed: _delete),
+        ],
+      ),
+      body: Form(
+        key: _form,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            TextFormField(
+              controller: _grams,
+              autofocus: widget.entry == null,
+              decoration: const InputDecoration(labelText: 'Amount (g)'),
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              validator: (s) {
+                final v = parseNumber(s);
+                return v == null || v <= 0 || v > 10000 ? 'Enter grams from 0 to 10000' : null;
+              },
+            ),
+            gap,
+            Row(children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.calendar_today),
+                  label: Text(local.formatMediumDate(_at)),
+                  onPressed: _pickDate,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.schedule),
+                  label: Text(TimeOfDay.fromDateTime(_at).format(context)),
+                  onPressed: _pickTime,
+                ),
+              ),
+            ]),
+            gap,
+            SegmentedButton<MealSlot>(
+              segments: [
+                for (final s in MealSlot.values) ButtonSegment(value: s, label: Text(s.label)),
+              ],
+              selected: {_slot},
+              onSelectionChanged: (s) => setState(() => _slot = s.first),
+            ),
+            gap,
+            FilledButton(onPressed: _save, child: const Text('Save')),
+          ],
+        ),
+      ),
+    );
+  }
+}

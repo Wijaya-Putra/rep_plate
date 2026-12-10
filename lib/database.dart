@@ -1,6 +1,9 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import 'food_log/tables.dart';
+import 'nutrition/nutrients.dart';
+import 'nutrition/tables.dart';
 import 'review/tables.dart';
 import 'targets.dart';
 
@@ -25,7 +28,7 @@ class Profiles extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Profiles, WeightEntries])
+@DriftDatabase(tables: [Profiles, WeightEntries, Foods, FoodLogEntries])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'rep_plate'));
 
