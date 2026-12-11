@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import 'ai_prompts/meal_prompt.dart';
 import 'backup/backup.dart';
+import 'data_deletion/data_deletion.dart';
 import 'database.dart';
 import 'food_log/food_log.dart';
 import 'nutrition/nutrition.dart';
@@ -20,6 +21,7 @@ import 'training/workout_log.dart';
 export 'ai_prompts/label.dart';
 export 'ai_prompts/meal_prompt.dart';
 export 'backup/backup.dart';
+export 'data_deletion/data_deletion.dart';
 export 'food_log/food_log.dart';
 export 'nutrition/nutrition.dart';
 export 'nutrition/recipe.dart';
@@ -51,6 +53,7 @@ class AppLayer extends ChangeNotifier {
   late final training = Training(_db, notifyListeners);
   late final targets = Targets(_db, notifyListeners, profile);
   late final backup = Backup(_db, _profileChanged);
+  late final dataDeletion = DataDeletion(_db, notifyListeners);
   late final routines = Routines(_db, notifyListeners);
   late final restTimer = RestTimer(_restNotifier, notifyListeners, _clock);
   late final workoutLog = WorkoutLog(_db, notifyListeners, _clock, restTimer);
