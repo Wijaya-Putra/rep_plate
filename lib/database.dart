@@ -4,8 +4,10 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'food_log/food_log.dart' show seedMealSlots;
 import 'food_log/tables.dart';
 import 'nutrition/nutrients.dart';
+import 'nutrition/recipe_tables.dart';
 import 'nutrition/tables.dart';
 import 'review/tables.dart';
+import 'saved_meals/tables.dart';
 import 'targets.dart';
 import 'targets/tables.dart';
 import 'training/tables.dart';
@@ -32,12 +34,13 @@ class Profiles extends Table {
 }
 
 @DriftDatabase(tables: [Profiles, WeightEntries, Foods, MealSlots, FoodLogEntries, Exercises, Servings, EntryServings,
-    TargetOverrides, Workouts, WorkoutExercises, WorkoutSets])
+    TargetOverrides, Workouts, WorkoutExercises, WorkoutSets, SavedMeals, SavedMealItems, Recipes, RecipeIngredients,
+    Routines, RoutineExercises, RoutineSets])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'rep_plate'));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

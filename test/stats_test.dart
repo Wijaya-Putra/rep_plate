@@ -1,0 +1,130 @@
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rep_plate/app_layer.dart';
+import 'package:rep_plate/database.dart';
+
+class FakeClock implements Clock {
+  FakeClock(this.time);
+  DateTime time;
+  @override
+  DateTime now() => time;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late AppLayer app;
+  late FakeClock clock;
+  setUp(() async {
+    clock = FakeClock(DateTime(2026, 12, 7, 18));
+    app = AppLayer(AppDatabase(NativeDatabase.memory()), clock: clock);
+    await app.saveProfile(
+      const Profile(
+        sex: Sex.male,
+        ageYears: 30,
+        heightCm: 180,
+        weightKg: 80,
+        activity: ActivityLevel.moderate,
+        goal: Goal.lose,
+        rateKgPerWeek: 0.5,
+      ),
+    );
+  });
+  tearDown(() => app.close());
+
+  Future<int> exercise(String name, ExerciseType type) async =>
+      (await app.training.createExercise(name: name, type: type)).id;
+
+  /// Logs one finished Workout of [hours] with the Sets of one Exercise.
+  Future<int> workout(
+    int exerciseId,
+    List<(SetType, double?, int)> sets, {
+    double hours = 1,
+  }) async {
+    final w = await app.workoutLog.startWorkout();
+    final e = await app.workoutLog.addExercise(w, exerciseId);
+    for (final (t, kg, reps) in sets) {
+      await app.workoutLog.addSet(e, type: t, weightKg: kg, reps: reps);
+    }
+    clock.time = clock.time.add(Duration(minutes: (hours * 60).round()));
+    await app.workoutLog.finishWorkout(w);
+    return w;
+  }
+
+  test(
+    'Volume skips warm-ups; Bodyweight and Assisted add 0 and show total reps',
+    () async {
+      final bench = await exercise('Bench', ExerciseType.weightReps);
+      final w = await workout(bench, [
+        (SetType.warmUp, 40, 10),
+        (SetType.normal, 80, 5),
+        (SetType.failure, 70, 6),
+      ]);
+      final s = await app.trainingStats.summary(w);
+      expect((s.volumeKg, s.totalReps), (80 * 5 + 70 * 6, 11));
+
+      final pull = await exercise('Pull', ExerciseType.bodyweightReps);
+      final p = await app.trainingStats.summary(
+        await workout(pull, [
+          (SetType.normal, null, 8),
+          (SetType.normal, null, 7),
+        ]),
+      );
+      expect((p.volumeKg, p.totalReps), (0, 15));
+
+      final assisted = await exercise(
+        'Assisted',
+        ExerciseType.assistedBodyweight,
+      );
+      final a = await app.trainingStats.summary(
+        await workout(assisted, [(SetType.normal, 20, 5)]),
+      );
+      expect((a.volumeKg, a.totalReps), (0, 5));
+    },
+  );
+
+  test('calories burned = MET x body kg x hours', () async {
+    final bench = await exercise('Bench', ExerciseType.weightReps);
+    final w = await workout(bench, [(SetType.normal, 80, 5)], hours: 0.5);
+    expect(
+      (await app.trainingStats.summary(w)).caloriesBurned,
+      closeTo(weightTrainingMet * 80 * 0.5, 0.01),
+    );
+    expect(await app.calorieTarget(), 2209);
+  });
+
+  test('Personal Records skip warm-ups', () async {
+    final bench = await exercise('Bench', ExerciseType.weightReps);
+    await workout(bench, [
+      (SetType.warmUp, 200, 1),
+      (SetType.normal, 80, 5),
+      (SetType.normal, 90, 3),
+    ]);
+    await workout(bench, [(SetType.normal, 80, 8)]);
+    final r = await app.trainingStats.records(bench);
+    expect(r.bestWeightKg, 90);
+    expect(
+      r.bestOneRepMaxKg,
+      closeTo(80 * (1 + 8 / 30), 0.001),
+    ); // 101.33 beats 90 x 1.1 = 99
+    expect(r.mostRepsAtWeight, {80: 8, 90: 3});
+    expect(r.bestSetVolumeKg, 640);
+    expect((await app.trainingStats.history(bench)).map((h) => h.sets.length), [
+      1,
+      3,
+    ]);
+  });
+
+  test('for Assisted Bodyweight the lowest assistance is the record', () async {
+    final assisted = await exercise(
+      'Assisted',
+      ExerciseType.assistedBodyweight,
+    );
+    await workout(assisted, [
+      (SetType.normal, 30, 5),
+      (SetType.normal, 20, 5),
+      (SetType.warmUp, 5, 5),
+    ]);
+    expect((await app.trainingStats.records(assisted)).bestWeightKg, 20);
+  });
+}

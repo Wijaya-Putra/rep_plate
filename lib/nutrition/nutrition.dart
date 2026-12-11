@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
+import 'package:flutter/services.dart';
 
 import '../database.dart';
 import 'nutrients.dart';
@@ -19,6 +22,13 @@ class Serving {
   final String name;
   final double grams;
   final bool weighed;
+}
+
+/// One row of the bundled TKPI 2017 table. TKPI has no sugar or saturated fat: those are N/A.
+class TkpiFood {
+  const TkpiFood(this.name, this.per100g);
+  final String name;
+  final Nutrients per100g;
 }
 
 /// Foods and their per-100 g values.
@@ -57,5 +67,29 @@ class Nutrition {
           ..orderBy([(s) => OrderingTerm.asc(s.name)]))
         .get();
     return [for (final r in rows) Serving(r.id, r.name, r.grams, r.weighed)];
+  }
+
+  late final Future<List<TkpiFood>> _tkpi = rootBundle.loadString('assets/tkpi/tkpi.json').then((raw) => [
+        for (final r in (jsonDecode(raw) as List).cast<Map<String, dynamic>>())
+          TkpiFood(r['name'] as String, {
+            for (final n in Nutrient.values)
+              if (r[n.name] != null) n: (r[n.name] as num).toDouble(),
+          }),
+      ]);
+
+  /// Searches the bundled TKPI table by Indonesian name. Works offline.
+  Future<List<TkpiFood>> searchTkpi(String query) async {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return [];
+    return [for (final f in await _tkpi) if (f.name.toLowerCase().contains(q)) f];
+  }
+
+  /// The Food row for a TKPI entry, created on first use. Log it like any Food.
+  Future<Food> tkpiFood(TkpiFood tkpi) async {
+    final row = await (_db.select(_db.foods)
+          ..where((f) => f.source.equalsValue(FoodSource.tkpi) & f.name.equals(tkpi.name)))
+        .getSingleOrNull();
+    if (row != null) return Food(row.id, row.name, row.source, nutrientsOf(row));
+    return addFood(tkpi.name, FoodSource.tkpi, tkpi.per100g);
   }
 }

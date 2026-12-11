@@ -1,40 +1,60 @@
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
+import 'ai_prompts/meal_prompt.dart';
 import 'backup/backup.dart';
 import 'database.dart';
 import 'food_log/food_log.dart';
 import 'nutrition/nutrition.dart';
+import 'nutrition/recipe.dart';
 import 'review/review.dart';
+import 'saved_meals/saved_meals.dart';
 import 'targets.dart';
 import 'targets/targets.dart';
+import 'training/routines.dart';
+import 'training/stats.dart';
 import 'training/training.dart';
+import 'training/rest_timer.dart';
 import 'training/workout_log.dart';
 
+export 'ai_prompts/label.dart';
+export 'ai_prompts/meal_prompt.dart';
 export 'backup/backup.dart';
 export 'food_log/food_log.dart';
 export 'nutrition/nutrition.dart';
+export 'nutrition/recipe.dart';
 export 'review/review.dart';
+export 'saved_meals/saved_meals.dart';
 export 'targets.dart';
 export 'targets/targets.dart';
+export 'training/routines.dart';
+export 'training/stats.dart';
 export 'training/training.dart';
+export 'training/rest_timer.dart';
 export 'training/workout_log.dart';
 
 /// The only thing screens talk to. Owns the database.
 class AppLayer extends ChangeNotifier {
-  AppLayer(this._db, {this._clock = const SystemClock()});
+  AppLayer(this._db, {this._clock = const SystemClock(), this._restNotifier = const NoRestNotifier()});
 
   final AppDatabase _db;
   final Clock _clock;
+  final RestNotifier _restNotifier;
 
   late final review = Review(_db, notifyListeners, _clock);
   late final nutrition = Nutrition(_db, notifyListeners);
+  late final recipes = Recipes(_db, notifyListeners);
   late final foodLog = FoodLog(_db, notifyListeners);
+  late final mealPrompt = MealPrompt(_db, nutrition, foodLog);
+  late final savedMeals = SavedMeals(_db, notifyListeners, foodLog);
 
   late final training = Training(_db, notifyListeners);
   late final targets = Targets(_db, notifyListeners, profile);
   late final backup = Backup(_db, notifyListeners);
-  late final workoutLog = WorkoutLog(_db, notifyListeners, _clock);
+  late final routines = Routines(_db, notifyListeners);
+  late final restTimer = RestTimer(_restNotifier, notifyListeners, _clock);
+  late final workoutLog = WorkoutLog(_db, notifyListeners, _clock, restTimer);
+  late final trainingStats = TrainingStats(workoutLog, profile);
 
   Future<Profile?> profile() async {
     final row = await _db.select(_db.profiles).getSingleOrNull();

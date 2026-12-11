@@ -1,0 +1,45 @@
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:timezone/data/latest_all.dart' as tz;
+import 'package:timezone/timezone.dart' as tz;
+
+import 'rest_timer.dart';
+
+/// Schedules the notification with an exact Android alarm, so it fires with the screen off.
+/// Not unit tested: it needs a phone.
+class AndroidRestNotifier implements RestNotifier {
+  static const _id = 38;
+  final _plugin = FlutterLocalNotificationsPlugin();
+  Future<void>? _ready;
+
+  Future<void> _init() => _ready ??= () async {
+        tz.initializeTimeZones();
+        tz.setLocalLocation(tz.getLocation((await FlutterTimezone.getLocalTimezone()).identifier));
+        await _plugin.initialize(
+            settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+        final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+        await android?.requestNotificationsPermission();
+        await android?.requestExactAlarmsPermission();
+      }();
+
+  @override
+  Future<void> schedule(DateTime at) async {
+    await _init();
+    await _plugin.zonedSchedule(
+      id: _id,
+      title: 'Rest is over',
+      body: 'Start your next Set.',
+      scheduledDate: tz.TZDateTime.from(at, tz.local),
+      notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails('rest_timer', 'Rest timer',
+              importance: Importance.high, priority: Priority.high)),
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+    );
+  }
+
+  @override
+  Future<void> cancel() async {
+    await _init();
+    await _plugin.cancel(id: _id);
+  }
+}
