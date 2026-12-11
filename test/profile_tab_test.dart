@@ -4,7 +4,10 @@ import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
 import 'package:rep_plate/main.dart';
 import 'package:rep_plate/screens/backup_screen.dart';
+import 'package:rep_plate/screens/exercises_screen.dart';
 import 'package:rep_plate/screens/meal_slots_screen.dart';
+import 'package:rep_plate/screens/profile_shortcuts.dart';
+import 'package:rep_plate/screens/weight_screen.dart';
 import 'package:rep_plate/screens/saved_meals_screen.dart';
 import 'package:rep_plate/screens/targets_screen.dart';
 import 'package:drift/native.dart';
@@ -59,14 +62,23 @@ void main() {
     expect(find.byType(ProfileScreen), findsOneWidget);
   });
 
-  testWidgets('grid cards open placeholder pages', (tester) async {
+  testWidgets('grid cards open their pages', (tester) async {
     await openProfile(tester);
-    for (final t in ['Statistics', 'Exercises', 'Measures', 'Calendar']) {
-      await tester.tap(find.text(t));
-      await tester.pumpAndSettle();
-      expect(find.text(t), findsOneWidget); // page title
+    final pages = {
+      'Statistics': StatisticsPage,
+      'Exercises': ExercisesScreen,
+      'Measures': WeightScreen,
+      'Calendar': CalendarPage,
+    };
+    for (final e in pages.entries) {
+      await tester.tap(find.text(e.key));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(e.value), findsOneWidget, reason: e.key);
       await tester.pageBack();
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
     }
   });
 
