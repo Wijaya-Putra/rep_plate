@@ -104,7 +104,7 @@ class _HomeBodyState extends State<HomeBody> {
             for (final r in recent)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(TimeOfDay.fromDateTime(r.workout.startedAt).format(context) +
+                title: Text('${TimeOfDay.fromDateTime(r.workout.startedAt).format(context)}'
                     ' · ${r.workout.startedAt.day}/${r.workout.startedAt.month}'),
                 subtitle: Text('${formatAmount(r.summary.volumeKg)} kg'
                     '${r.personalRecords > 0 ? ' · ${r.personalRecords} PR' : ''}'),
