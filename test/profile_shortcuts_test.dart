@@ -40,15 +40,16 @@ void main() {
   }
 
   testWidgets('Statistics shows Volume and Personal Records without Warm-up Sets', (tester) async {
-    await tester.runAsync(() => bench([(SetType.warmUp, 200, 1), (SetType.normal, 80, 5)]));
+    await tester.runAsync(() => bench([(SetType.warmUp, 190, 1), (SetType.normal, 80, 5)]));
     await show(tester, StatisticsPage(app: app));
     expect(find.text('Bench'), findsOneWidget);
     expect(find.textContaining('80 kg'), findsWidgets);
-    expect(find.textContaining('200'), findsNothing);
+    expect(find.textContaining('190'), findsNothing);
+    expect(find.text('200'), findsOneWidget); // y-axis tick for a 400 kg top bar
     expect(find.textContaining('Volume'), findsWidgets);
   });
 
-  testWidgets('Calendar marks days with a Workout or food log and shows a tapped day', (tester) async {
+  testWidgets('Calendar marks days with a Workout (not food-only days) and shows a tapped day', (tester) async {
     await tester.runAsync(() async {
       clock.time = DateTime(2026, 12, 7, 18);
       await bench([(SetType.normal, 80, 5)]);
@@ -58,7 +59,7 @@ void main() {
     });
     await show(tester, CalendarPage(app: app, initialMonth: DateTime(2026, 12)));
     expect(find.byKey(const ValueKey('mark-2026-12-07')), findsOneWidget);
-    expect(find.byKey(const ValueKey('mark-2026-12-10')), findsOneWidget);
+    expect(find.byKey(const ValueKey('mark-2026-12-10')), findsNothing); // food only
     expect(find.byKey(const ValueKey('mark-2026-12-08')), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('day-2026-12-10')));

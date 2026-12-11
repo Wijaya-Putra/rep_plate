@@ -84,10 +84,13 @@ DateTime _addDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
 
 /// One day of food: week strip, kcal left, and a card for each Meal Slot.
 class FoodDaily extends StatefulWidget {
-  const FoodDaily({super.key, required this.app, this.now});
+  const FoodDaily({super.key, required this.app, this.now, this.day});
 
   final AppLayer app;
   final DateTime? now;
+
+  /// The day to show first (default today).
+  final DateTime? day;
 
   @override
   State<FoodDaily> createState() => _FoodDailyState();
@@ -95,7 +98,7 @@ class FoodDaily extends StatefulWidget {
 
 class _FoodDailyState extends State<FoodDaily> {
   late final DateTime _today = dateOnly(widget.now ?? DateTime.now());
-  late DateTime _day = _today;
+  late DateTime _day = widget.day == null ? _today : dateOnly(widget.day!);
   late Future<List<Object?>> _data = _load();
 
   AppLayer get app => widget.app;
@@ -511,7 +514,7 @@ class _FoodStatsState extends State<FoodStats> {
             left: 0,
             right: 0,
             top: barArea - target / scaleMax * barArea,
-            child: const _DashedLine(),
+            child: const DashedLine(),
           ),
       ]),
     );
@@ -610,27 +613,4 @@ class _FoodStatsState extends State<FoodStats> {
         const SizedBox(height: 6),
         AppProgressBar(share, color: color, track: AppColors.divider, height: 8),
       ]);
-}
-
-/// 1.5 px dashed line across its width.
-class _DashedLine extends StatelessWidget {
-  const _DashedLine();
-
-  @override
-  Widget build(BuildContext context) => SizedBox(height: 2, child: CustomPaint(painter: _DashPainter()));
-}
-
-class _DashPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppColors.placeholder
-      ..strokeWidth = 1.5;
-    for (var x = 0.0; x < size.width; x += 8) {
-      canvas.drawLine(Offset(x, 1), Offset(x + 4, 1), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashPainter old) => false;
 }

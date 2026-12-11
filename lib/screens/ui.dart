@@ -657,3 +657,32 @@ Future<T?> pickOne<T>(BuildContext context, String title, List<(T, String)> opti
         ),
       ),
     );
+
+/// 1.5 px dashed line across its width.
+class DashedLine extends StatelessWidget {
+  const DashedLine({super.key, this.color = AppColors.placeholder});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(height: 2, child: CustomPaint(painter: _DashPainter(color)));
+}
+
+class _DashPainter extends CustomPainter {
+  _DashPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.5;
+    for (var x = 0.0; x < size.width; x += 8) {
+      canvas.drawLine(Offset(x, 1), Offset(x + 4, 1), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashPainter old) => old.color != color;
+}

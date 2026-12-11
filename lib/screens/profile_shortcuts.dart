@@ -7,6 +7,7 @@ import '../app_layer.dart';
 import '../dates.dart';
 import '../design.dart';
 import 'exercises_screen.dart';
+import 'food_screen.dart';
 import 'format_home.dart';
 import 'workout_screen.dart';
 import 'ui.dart';
@@ -141,9 +142,27 @@ class _StatisticsPageState extends State<StatisticsPage> {
                     Text('Workout · ${dayLabel(latest.startedAt)}', style: AppText.bodySmall),
                   ]),
                   const SizedBox(height: 12),
-                  SizedBox(
-                    height: 120,
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 22),
+                    child: SizedBox(
+                      height: 120,
+                      child: Stack(clipBehavior: Clip.none, children: [
+                        // Y-axis ticks: dashed rules at round values below the tallest bar.
+                        for (final t in _ticks(top))
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: t / top * 120,
+                            child: Stack(clipBehavior: Clip.none, children: [
+                              const DashedLine(color: AppColors.border),
+                              Positioned(
+                                right: -22,
+                                top: -16,
+                                child: Text(_tick(t), style: const TextStyle(fontSize: 11, color: AppColors.inkMuted)),
+                              ),
+                            ]),
+                          ),
+                        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                       for (final (i, v) in values.indexed)
                         Expanded(
                           child: Padding(
@@ -161,6 +180,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
                           ),
                         ),
                     ]),
+                      ]),
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -204,12 +225,23 @@ class _StatisticsPageState extends State<StatisticsPage> {
   }
 }
 
-class _DayData {
-  _DayData(this.workoutDays, this.foodDays);
-  final Set<DateTime> workoutDays, foodDays;
+/// Round tick values (1, 2 or 5 times a power of 10) below [top]; about two of them.
+List<double> _ticks(double top) {
+  if (top <= 0) return const [];
+  final raw = top / 2.5;
+  final pow10 = pow(10, (log(raw) / ln10).floor()).toDouble();
+  final step = [1, 2, 5, 10].map((m) => m * pow10).firstWhere((s) => s >= raw);
+  return [for (var t = step; t < top; t += step) t];
 }
 
-/// A month grid. Days with a Workout or food log have a dot. Tap a day to see it; today is selected first.
+String _tick(double t) => t >= 1000 ? '${formatAmount(t / 1000)}k' : formatAmount(t);
+
+class _DayData {
+  _DayData(this.workoutDays);
+  final Set<DateTime> workoutDays;
+}
+
+/// A month grid. Days with a Workout have a dot (food-only days have none, as in the mockup). Tap a day to see it; today is selected first.
 class CalendarPage extends StatefulWidget {
   const CalendarPage({super.key, required this.app, this.initialMonth});
   final AppLayer app;
@@ -224,10 +256,8 @@ class _CalendarPageState extends State<CalendarPage> {
   late DateTime _month = DateTime((widget.initialMonth ?? _today).year, (widget.initialMonth ?? _today).month);
   late DateTime _selected = _today;
 
-  Future<_DayData> _load() async => _DayData(
-        {for (final w in await widget.app.workoutLog.pastWorkouts()) dateOnly(w.startedAt)},
-        {for (final f in await widget.app.foodLog.month(_month)) f.day},
-      );
+  Future<_DayData> _load() async =>
+      _DayData({for (final w in await widget.app.workoutLog.pastWorkouts()) dateOnly(w.startedAt)});
 
   /// Workout and food rows of [day].
   Future<List<Widget>> _rows(DateTime day) async {
@@ -254,6 +284,7 @@ class _CalendarPageState extends State<CalendarPage> {
           title: 'Food',
           subtitle: '${g(Nutrient.energyKcal)} kcal · P ${g(Nutrient.proteinG)} · C ${g(Nutrient.carbohydrateG)}'
               ' · F ${g(Nutrient.fatG)}',
+          onTap: () => pushScreen<void>(context, AppPage(title: 'Food', body: FoodDaily(app: app, day: day))),
         ),
     ];
   }
@@ -352,7 +383,7 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   Widget _cell(_DayData? data, DateTime day) {
-    final marked = (data?.workoutDays.contains(day) ?? false) || (data?.foodDays.contains(day) ?? false);
+    final marked = data?.workoutDays.contains(day) ?? false;
     final selected = day == _selected, today = day == _today;
     final fg = selected
         ? const Color(0xFFFFFFFF)
