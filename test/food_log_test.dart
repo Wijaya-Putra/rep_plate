@@ -10,7 +10,11 @@ final today = DateTime(2026, 12, 10);
 
 void main() {
   late AppLayer app;
-  setUp(() => app = memoryApp());
+  late Map<String, int> slot;
+  setUp(() async {
+    app = memoryApp();
+    slot = {for (final s in await app.foodLog.mealSlots()) s.name: s.id};
+  });
   tearDown(() => app.close());
 
   test('a nutrient the user leaves empty is N/A, not 0', () async {
@@ -24,12 +28,12 @@ void main() {
   test('logging grams scales the per-100 g values', () async {
     final rice = await app.nutrition.addFood('Nasi putih', FoodSource.label,
         {Nutrient.energyKcal: 180, Nutrient.proteinG: 3});
-    await app.foodLog.log(rice, grams: 150, at: lunchTime, slot: MealSlot.lunch);
+    await app.foodLog.log(rice, grams: 150, at: lunchTime, slot: slot['Lunch']!);
 
     final entry = (await app.foodLog.entries(today)).single;
     expect(entry.foodName, 'Nasi putih');
     expect(entry.grams, 150);
-    expect(entry.slot, MealSlot.lunch);
+    expect(entry.slotId, slot['Lunch']);
     expect(entry.at, lunchTime);
     expect(entry.amount(Nutrient.energyKcal), 270);
     expect(entry.amount(Nutrient.proteinG), 4.5);
@@ -43,11 +47,11 @@ void main() {
         {Nutrient.energyKcal: 90, Nutrient.sugarG: 12});
     final tempe = await app.nutrition.addFood('Tempe goreng', FoodSource.estimate,
         {Nutrient.energyKcal: 350});
-    await app.foodLog.log(soup, grams: 300, at: lunchTime, slot: MealSlot.lunch);
-    await app.foodLog.log(banana, grams: 100, at: DateTime(2026, 12, 10, 16), slot: MealSlot.snack);
-    await app.foodLog.log(tempe, grams: 40, at: DateTime(2026, 12, 10, 19), slot: MealSlot.dinner);
+    await app.foodLog.log(soup, grams: 300, at: lunchTime, slot: slot['Lunch']!);
+    await app.foodLog.log(banana, grams: 100, at: DateTime(2026, 12, 10, 16), slot: slot['Snack']!);
+    await app.foodLog.log(tempe, grams: 40, at: DateTime(2026, 12, 10, 19), slot: slot['Dinner']!);
     // Another day: never in today's totals.
-    await app.foodLog.log(soup, grams: 1000, at: DateTime(2026, 12, 11, 0, 5), slot: MealSlot.snack);
+    await app.foodLog.log(soup, grams: 1000, at: DateTime(2026, 12, 11, 0, 5), slot: slot['Snack']!);
 
     final totals = await app.foodLog.dayTotals(today);
     // 300 + 90 + 140
@@ -65,8 +69,8 @@ void main() {
     final egg = await app.nutrition.addFood('Telur', FoodSource.label,
         {Nutrient.energyKcal: 150, Nutrient.ironMg: 2.5, Nutrient.cholesterolMg: 400});
     final rice = await app.nutrition.addFood('Nasi', FoodSource.label, {Nutrient.energyKcal: 180});
-    await app.foodLog.log(egg, grams: 60, at: lunchTime, slot: MealSlot.breakfast);
-    await app.foodLog.log(rice, grams: 200, at: lunchTime, slot: MealSlot.lunch);
+    await app.foodLog.log(egg, grams: 60, at: lunchTime, slot: slot['Breakfast']!);
+    await app.foodLog.log(rice, grams: 200, at: lunchTime, slot: slot['Lunch']!);
 
     final totals = await app.foodLog.dayTotals(today);
     expect(totals[Nutrient.ironMg]!.valueCount, 1);
@@ -76,29 +80,29 @@ void main() {
 
   test('the user can edit an entry; its nutrition copy stays as logged', () async {
     final rice = await app.nutrition.addFood('Nasi', FoodSource.label, {Nutrient.energyKcal: 180});
-    final id = await app.foodLog.log(rice, grams: 100, at: lunchTime, slot: MealSlot.lunch);
+    final id = await app.foodLog.log(rice, grams: 100, at: lunchTime, slot: slot['Lunch']!);
 
     final dinner = DateTime(2026, 12, 10, 19, 15);
-    await app.foodLog.update(id, grams: 250, at: dinner, slot: MealSlot.dinner);
+    await app.foodLog.update(id, grams: 250, at: dinner, slot: slot['Dinner']!);
 
     final entry = (await app.foodLog.entries(today)).single;
-    expect((entry.grams, entry.at, entry.slot), (250, dinner, MealSlot.dinner));
+    expect((entry.grams, entry.at, entry.slotId), (250, dinner, slot['Dinner']));
     expect(entry.amount(Nutrient.energyKcal), 450);
     expect((await app.foodLog.dayTotals(today))[Nutrient.energyKcal].toString(), '450 kcal');
   });
 
   test('moving an entry to another date moves it out of the day', () async {
     final rice = await app.nutrition.addFood('Nasi', FoodSource.label, {Nutrient.energyKcal: 180});
-    final id = await app.foodLog.log(rice, grams: 100, at: lunchTime, slot: MealSlot.lunch);
-    await app.foodLog.update(id, grams: 100, at: DateTime(2026, 12, 9, 12), slot: MealSlot.lunch);
+    final id = await app.foodLog.log(rice, grams: 100, at: lunchTime, slot: slot['Lunch']!);
+    await app.foodLog.update(id, grams: 100, at: DateTime(2026, 12, 9, 12), slot: slot['Lunch']!);
     expect(await app.foodLog.entries(today), isEmpty);
     expect(await app.foodLog.entries(DateTime(2026, 12, 9)), hasLength(1));
   });
 
   test('the user can delete an entry', () async {
     final rice = await app.nutrition.addFood('Nasi', FoodSource.label, {Nutrient.energyKcal: 180});
-    final keep = await app.foodLog.log(rice, grams: 100, at: lunchTime, slot: MealSlot.lunch);
-    final gone = await app.foodLog.log(rice, grams: 50, at: lunchTime, slot: MealSlot.snack);
+    final keep = await app.foodLog.log(rice, grams: 100, at: lunchTime, slot: slot['Lunch']!);
+    final gone = await app.foodLog.log(rice, grams: 50, at: lunchTime, slot: slot['Snack']!);
     await app.foodLog.delete(gone);
     expect([for (final e in await app.foodLog.entries(today)) e.id], [keep]);
     expect((await app.foodLog.dayTotals(today))[Nutrient.energyKcal].toString(), '180 kcal');
@@ -108,8 +112,8 @@ void main() {
     var calls = 0;
     app.addListener(() => calls++);
     final rice = await app.nutrition.addFood('Nasi', FoodSource.label, {Nutrient.energyKcal: 180});
-    final id = await app.foodLog.log(rice, grams: 100, at: lunchTime, slot: MealSlot.lunch);
-    await app.foodLog.update(id, grams: 120, at: lunchTime, slot: MealSlot.lunch);
+    final id = await app.foodLog.log(rice, grams: 100, at: lunchTime, slot: slot['Lunch']!);
+    await app.foodLog.update(id, grams: 120, at: lunchTime, slot: slot['Lunch']!);
     await app.foodLog.delete(id);
     expect(calls, 4);
   });
@@ -126,7 +130,7 @@ void main() {
     })));
     expect(await upgraded.calorieTarget(), 2209);
     final rice = await upgraded.nutrition.addFood('Nasi', FoodSource.label, {Nutrient.energyKcal: 180});
-    await upgraded.foodLog.log(rice, grams: 100, at: lunchTime, slot: MealSlot.lunch);
+    await upgraded.foodLog.log(rice, grams: 100, at: lunchTime, slot: slot['Lunch']!);
     expect(await upgraded.foodLog.entries(today), hasLength(1));
     await upgraded.close();
   });

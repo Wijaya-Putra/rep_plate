@@ -4,16 +4,17 @@ import '../database.dart';
 import '../nutrition/nutrition.dart';
 import 'tables.dart';
 
-export 'tables.dart' show MealSlot;
+export '../database.dart' show MealSlot;
+export 'tables.dart' show defaultMealSlots;
 
 class FoodLogEntry {
-  const FoodLogEntry(this.id, this.foodName, this.source, this.grams, this.at, this.slot, this.per100g);
+  const FoodLogEntry(this.id, this.foodName, this.source, this.grams, this.at, this.slotId, this.per100g);
   final int id;
   final String foodName;
   final FoodSource source;
   final double grams;
   final DateTime at;
-  final MealSlot slot;
+  final int slotId;
 
   /// Copy of the Food's values at log time.
   final Nutrients per100g;
@@ -32,7 +33,7 @@ class FoodLog {
   final void Function() _changed;
 
   /// Logs [grams] of [food] and keeps a copy of its values.
-  Future<int> log(Food food, {required double grams, required DateTime at, required MealSlot slot}) async {
+  Future<int> log(Food food, {required double grams, required DateTime at, required int slot}) async {
     final id = await _db.into(_db.foodLogEntries).insert(RawValuesInsertable({
       ...FoodLogEntriesCompanion.insert(
         foodId: Value(food.id),
@@ -49,7 +50,7 @@ class FoodLog {
   }
 
   /// Changes the amount, time or Meal Slot. The nutrition copy stays as logged.
-  Future<void> update(int id, {required double grams, required DateTime at, required MealSlot slot}) async {
+  Future<void> update(int id, {required double grams, required DateTime at, required int slot}) async {
     await (_db.update(_db.foodLogEntries)..where((e) => e.id.equals(id)))
         .write(FoodLogEntriesCompanion(grams: Value(grams), eatenAt: Value(at), slot: Value(slot)));
     _changed();
@@ -76,4 +77,65 @@ class FoodLog {
 
   /// Totals of the day; N/A values are left out and counted.
   Future<Map<Nutrient, NutrientTotal>> dayTotals(DateTime day) async =>
-      totalsOf((await entries(day)).map((e) => e.amounts));}
+      totalsOf((await entries(day)).map((e) => e.amounts));
+
+  /// Meal Slots in the user's order.
+  Future<List<MealSlot>> mealSlots() =>
+      (_db.select(_db.mealSlots)..orderBy([(s) => OrderingTerm.asc(s.position)])).get();
+
+  /// Adds a Meal Slot at the end and returns its id.
+  Future<int> addMealSlot(String name) async {
+    final last = (await mealSlots()).lastOrNull?.position ?? -1;
+    final id = await _db.into(_db.mealSlots).insert(MealSlotsCompanion.insert(name: name, position: last + 1));
+    _changed();
+    return id;
+  }
+
+  Future<void> renameMealSlot(int id, String name) async {
+    await (_db.update(_db.mealSlots)..where((s) => s.id.equals(id))).write(MealSlotsCompanion(name: Value(name)));
+    _changed();
+  }
+
+  /// Puts the Meal Slots in the order of [ids].
+  Future<void> reorderMealSlots(List<int> ids) async {
+    await _db.transaction(() async {
+      for (final (i, id) in ids.indexed) {
+        await (_db.update(_db.mealSlots)..where((s) => s.id.equals(id)))
+            .write(MealSlotsCompanion(position: Value(i)));
+      }
+    });
+    _changed();
+  }
+
+  Future<bool> hasEntries(int slotId) async =>
+      await (_db.select(_db.foodLogEntries)..where((e) => e.slot.equals(slotId))..limit(1)).getSingleOrNull() !=
+      null;
+
+  /// Removes a Meal Slot. Its entries move to [moveTo], which is required when it has entries.
+  Future<void> removeMealSlot(int id, {int? moveTo}) async {
+    final slots = await mealSlots();
+    if (slots.length <= 1) throw ArgumentError('The last Meal Slot cannot be removed');
+    if (moveTo == id || (moveTo != null && !slots.any((s) => s.id == moveTo))) {
+      throw ArgumentError.value(moveTo, 'moveTo', 'Not another Meal Slot');
+    }
+    await _db.transaction(() async {
+      if (moveTo == null) {
+        if (await hasEntries(id)) throw ArgumentError.notNull('moveTo');
+      } else {
+        await (_db.update(_db.foodLogEntries)..where((e) => e.slot.equals(id)))
+            .write(FoodLogEntriesCompanion(slot: Value(moveTo)));
+      }
+      await (_db.delete(_db.mealSlots)..where((s) => s.id.equals(id))).go();
+    });
+    _changed();
+  }
+}
+
+/// Creates the default Meal Slots on a database that has none.
+Future<void> seedMealSlots(AppDatabase db) async {
+  if (await db.select(db.mealSlots).get().then((s) => s.isNotEmpty)) return;
+  await db.batch((b) => b.insertAll(db.mealSlots, [
+        for (final (i, name) in defaultMealSlots.indexed)
+          MealSlotsCompanion.insert(id: Value(i), name: name, position: i),
+      ]));
+}
