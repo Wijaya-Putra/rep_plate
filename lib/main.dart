@@ -161,10 +161,10 @@ class ProfileTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final grid = <(String, IconData, Widget Function())>[
-      ('Statistics', LucideIcons.chartColumn, () => const StatisticsPage()),
-      ('Exercises', LucideIcons.dumbbell, () => const ExercisesShortcutPage()),
-      ('Measures', LucideIcons.scale, () => const MeasuresPage()),
-      ('Calendar', LucideIcons.calendar, () => const CalendarPage()),
+      ('Statistics', LucideIcons.chartColumn, () => StatisticsPage(app: app)),
+      ('Exercises', LucideIcons.dumbbell, () => ExercisesShortcutPage(app: app)),
+      ('Measures', LucideIcons.scale, () => MeasuresPage(app: app)),
+      ('Calendar', LucideIcons.calendar, () => CalendarPage(app: app)),
     ];
     final settings = <(String, IconData, Widget Function())>[
       ('Profile and Goal', LucideIcons.user, () => _ProfileLoader(app: app)),
