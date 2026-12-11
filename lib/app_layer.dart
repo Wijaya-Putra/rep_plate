@@ -7,12 +7,14 @@ import 'nutrition/nutrition.dart';
 import 'review/review.dart';
 import 'targets.dart';
 import 'training/training.dart';
+import 'training/workout_log.dart';
 
 export 'food_log/food_log.dart';
 export 'nutrition/nutrition.dart';
 export 'review/review.dart';
 export 'targets.dart';
 export 'training/training.dart';
+export 'training/workout_log.dart';
 
 /// The only thing screens talk to. Owns the database.
 class AppLayer extends ChangeNotifier {
@@ -26,6 +28,7 @@ class AppLayer extends ChangeNotifier {
   late final foodLog = FoodLog(_db, notifyListeners);
 
   late final training = Training(_db, notifyListeners);
+  late final workoutLog = WorkoutLog(_db, notifyListeners, _clock);
 
   Future<Profile?> profile() async {
     final row = await _db.select(_db.profiles).getSingleOrNull();
