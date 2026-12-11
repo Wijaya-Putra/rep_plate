@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_layer.dart';
 import 'food_log_screen.dart';
+import 'label_prompt_screen.dart';
 
 /// Lists the user's Foods; tap one to log it, or create a new one.
 class FoodPickerScreen extends StatelessWidget {
@@ -16,7 +17,17 @@ class FoodPickerScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Choose a Food')),
+      appBar: AppBar(title: const Text('Choose a Food'), actions: [
+        IconButton(
+          icon: const Icon(Icons.document_scanner),
+          tooltip: 'Add from label photo',
+          onPressed: () async {
+            final food = await Navigator.of(context)
+                .push<Food>(MaterialPageRoute(builder: (_) => LabelPromptScreen(app: app)));
+            if (food != null && context.mounted) _log(context, food);
+          },
+        ),
+      ]),
       floatingActionButton: FloatingActionButton.extended(
         icon: const Icon(Icons.add),
         label: const Text('New Food'),
@@ -69,10 +80,13 @@ class FoodPickerScreen extends StatelessWidget {
 
 /// Creates a Food by hand, or edits [food]. An empty nutrient field is N/A. Pops with the new Food.
 class FoodFormScreen extends StatefulWidget {
-  const FoodFormScreen({super.key, required this.app, this.food});
+  const FoodFormScreen({super.key, required this.app, this.food, this.draft});
 
   final AppLayer app;
   final Food? food;
+
+  /// Unsaved values to start a new Food from (the id is unused).
+  final Food? draft;
 
   @override
   State<FoodFormScreen> createState() => _FoodFormScreenState();
@@ -80,15 +94,15 @@ class FoodFormScreen extends StatefulWidget {
 
 class _FoodFormScreenState extends State<FoodFormScreen> {
   final _form = GlobalKey<FormState>();
-  late final _name = TextEditingController(text: widget.food?.name);
+  late final _name = TextEditingController(text: (widget.food ?? widget.draft)?.name);
   late final _values = {
     for (final n in Nutrient.values)
-      n: TextEditingController(text: switch (widget.food?.per100g[n]) {
+      n: TextEditingController(text: switch ((widget.food ?? widget.draft)?.per100g[n]) {
         null => '',
         final v => v.toString().replaceAll(RegExp(r'\.0$'), ''),
       }),
   };
-  late FoodSource _source = widget.food?.source ?? FoodSource.label;
+  late FoodSource _source = (widget.food ?? widget.draft)?.source ?? FoodSource.label;
   bool _applyToPastEntries = false;
 
   @override
