@@ -6,6 +6,7 @@ import 'backup/backup.dart';
 import 'database.dart';
 import 'food_log/food_log.dart';
 import 'nutrition/nutrition.dart';
+import 'nutrition/recipe.dart';
 import 'review/review.dart';
 import 'saved_meals/saved_meals.dart';
 import 'targets.dart';
@@ -19,6 +20,7 @@ export 'ai_prompts/meal_prompt.dart';
 export 'backup/backup.dart';
 export 'food_log/food_log.dart';
 export 'nutrition/nutrition.dart';
+export 'nutrition/recipe.dart';
 export 'review/review.dart';
 export 'saved_meals/saved_meals.dart';
 export 'targets.dart';
@@ -36,6 +38,7 @@ class AppLayer extends ChangeNotifier {
 
   late final review = Review(_db, notifyListeners, _clock);
   late final nutrition = Nutrition(_db, notifyListeners);
+  late final recipes = Recipes(_db, notifyListeners);
   late final foodLog = FoodLog(_db, notifyListeners);
   late final mealPrompt = MealPrompt(_db, nutrition, foodLog);
   late final savedMeals = SavedMeals(_db, notifyListeners, foodLog);
