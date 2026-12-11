@@ -90,7 +90,7 @@ void onFile() {
     // slot column holds the old enum index (0 Breakfast, 1 Lunch, 2 Dinner, 3 Snack).
     final db = AppDatabase(NativeDatabase(file));
     // Also drop the other v4 tables so the upgrade must create all of them together.
-    for (final t in ['meal_slots', 'entry_servings', 'servings']) {
+    for (final t in ['meal_slots', 'entry_servings', 'servings', 'target_overrides']) {
       await db.customStatement('DROP TABLE $t');
     }
     for (final (slot, hour) in [(2, 19), (0, 7), (3, 16), (1, 12)]) {
@@ -108,6 +108,11 @@ void onFile() {
       [for (final e in await app.foodLog.entries(today)) slots[e.slotId]],
       ['Breakfast', 'Lunch', 'Snack', 'Dinner'],
     );
+    // The upgrade also created the Serving and target tables.
+    final rice = await app.nutrition.addFood('Nasi', FoodSource.label, {Nutrient.energyKcal: 180});
+    await app.foodLog.logServing(rice, await app.nutrition.addServing(rice, '1 piring', 200, weighed: false),
+        count: 1, at: DateTime(2026, 12, 10, 13), slot: 1);
+    await app.targets.override(Target.proteinG, 150);
     await app.close();
   });
 }

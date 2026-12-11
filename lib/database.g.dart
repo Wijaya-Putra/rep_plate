@@ -4970,6 +4970,345 @@ class EntryServingsCompanion extends UpdateCompanion<EntryServingRow> {
   }
 }
 
+class $TargetOverridesTable extends TargetOverrides
+    with TableInfo<$TargetOverridesTable, TargetOverrideRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TargetOverridesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _kcalMeta = const VerificationMeta('kcal');
+  @override
+  late final GeneratedColumn<int> kcal = GeneratedColumn<int>(
+    'kcal',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _proteinGMeta = const VerificationMeta(
+    'proteinG',
+  );
+  @override
+  late final GeneratedColumn<int> proteinG = GeneratedColumn<int>(
+    'protein_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fatGMeta = const VerificationMeta('fatG');
+  @override
+  late final GeneratedColumn<int> fatG = GeneratedColumn<int>(
+    'fat_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _carbsGMeta = const VerificationMeta('carbsG');
+  @override
+  late final GeneratedColumn<int> carbsG = GeneratedColumn<int>(
+    'carbs_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, kcal, proteinG, fatG, carbsG];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'target_overrides';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TargetOverrideRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('kcal')) {
+      context.handle(
+        _kcalMeta,
+        kcal.isAcceptableOrUnknown(data['kcal']!, _kcalMeta),
+      );
+    }
+    if (data.containsKey('protein_g')) {
+      context.handle(
+        _proteinGMeta,
+        proteinG.isAcceptableOrUnknown(data['protein_g']!, _proteinGMeta),
+      );
+    }
+    if (data.containsKey('fat_g')) {
+      context.handle(
+        _fatGMeta,
+        fatG.isAcceptableOrUnknown(data['fat_g']!, _fatGMeta),
+      );
+    }
+    if (data.containsKey('carbs_g')) {
+      context.handle(
+        _carbsGMeta,
+        carbsG.isAcceptableOrUnknown(data['carbs_g']!, _carbsGMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TargetOverrideRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TargetOverrideRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      kcal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}kcal'],
+      ),
+      proteinG: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}protein_g'],
+      ),
+      fatG: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fat_g'],
+      ),
+      carbsG: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}carbs_g'],
+      ),
+    );
+  }
+
+  @override
+  $TargetOverridesTable createAlias(String alias) {
+    return $TargetOverridesTable(attachedDatabase, alias);
+  }
+}
+
+class TargetOverrideRow extends DataClass
+    implements Insertable<TargetOverrideRow> {
+  final int id;
+  final int? kcal;
+  final int? proteinG;
+  final int? fatG;
+  final int? carbsG;
+  const TargetOverrideRow({
+    required this.id,
+    this.kcal,
+    this.proteinG,
+    this.fatG,
+    this.carbsG,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || kcal != null) {
+      map['kcal'] = Variable<int>(kcal);
+    }
+    if (!nullToAbsent || proteinG != null) {
+      map['protein_g'] = Variable<int>(proteinG);
+    }
+    if (!nullToAbsent || fatG != null) {
+      map['fat_g'] = Variable<int>(fatG);
+    }
+    if (!nullToAbsent || carbsG != null) {
+      map['carbs_g'] = Variable<int>(carbsG);
+    }
+    return map;
+  }
+
+  TargetOverridesCompanion toCompanion(bool nullToAbsent) {
+    return TargetOverridesCompanion(
+      id: Value(id),
+      kcal: kcal == null && nullToAbsent ? const Value.absent() : Value(kcal),
+      proteinG: proteinG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(proteinG),
+      fatG: fatG == null && nullToAbsent ? const Value.absent() : Value(fatG),
+      carbsG: carbsG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(carbsG),
+    );
+  }
+
+  factory TargetOverrideRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TargetOverrideRow(
+      id: serializer.fromJson<int>(json['id']),
+      kcal: serializer.fromJson<int?>(json['kcal']),
+      proteinG: serializer.fromJson<int?>(json['proteinG']),
+      fatG: serializer.fromJson<int?>(json['fatG']),
+      carbsG: serializer.fromJson<int?>(json['carbsG']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'kcal': serializer.toJson<int?>(kcal),
+      'proteinG': serializer.toJson<int?>(proteinG),
+      'fatG': serializer.toJson<int?>(fatG),
+      'carbsG': serializer.toJson<int?>(carbsG),
+    };
+  }
+
+  TargetOverrideRow copyWith({
+    int? id,
+    Value<int?> kcal = const Value.absent(),
+    Value<int?> proteinG = const Value.absent(),
+    Value<int?> fatG = const Value.absent(),
+    Value<int?> carbsG = const Value.absent(),
+  }) => TargetOverrideRow(
+    id: id ?? this.id,
+    kcal: kcal.present ? kcal.value : this.kcal,
+    proteinG: proteinG.present ? proteinG.value : this.proteinG,
+    fatG: fatG.present ? fatG.value : this.fatG,
+    carbsG: carbsG.present ? carbsG.value : this.carbsG,
+  );
+  TargetOverrideRow copyWithCompanion(TargetOverridesCompanion data) {
+    return TargetOverrideRow(
+      id: data.id.present ? data.id.value : this.id,
+      kcal: data.kcal.present ? data.kcal.value : this.kcal,
+      proteinG: data.proteinG.present ? data.proteinG.value : this.proteinG,
+      fatG: data.fatG.present ? data.fatG.value : this.fatG,
+      carbsG: data.carbsG.present ? data.carbsG.value : this.carbsG,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TargetOverrideRow(')
+          ..write('id: $id, ')
+          ..write('kcal: $kcal, ')
+          ..write('proteinG: $proteinG, ')
+          ..write('fatG: $fatG, ')
+          ..write('carbsG: $carbsG')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, kcal, proteinG, fatG, carbsG);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TargetOverrideRow &&
+          other.id == this.id &&
+          other.kcal == this.kcal &&
+          other.proteinG == this.proteinG &&
+          other.fatG == this.fatG &&
+          other.carbsG == this.carbsG);
+}
+
+class TargetOverridesCompanion extends UpdateCompanion<TargetOverrideRow> {
+  final Value<int> id;
+  final Value<int?> kcal;
+  final Value<int?> proteinG;
+  final Value<int?> fatG;
+  final Value<int?> carbsG;
+  const TargetOverridesCompanion({
+    this.id = const Value.absent(),
+    this.kcal = const Value.absent(),
+    this.proteinG = const Value.absent(),
+    this.fatG = const Value.absent(),
+    this.carbsG = const Value.absent(),
+  });
+  TargetOverridesCompanion.insert({
+    this.id = const Value.absent(),
+    this.kcal = const Value.absent(),
+    this.proteinG = const Value.absent(),
+    this.fatG = const Value.absent(),
+    this.carbsG = const Value.absent(),
+  });
+  static Insertable<TargetOverrideRow> custom({
+    Expression<int>? id,
+    Expression<int>? kcal,
+    Expression<int>? proteinG,
+    Expression<int>? fatG,
+    Expression<int>? carbsG,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kcal != null) 'kcal': kcal,
+      if (proteinG != null) 'protein_g': proteinG,
+      if (fatG != null) 'fat_g': fatG,
+      if (carbsG != null) 'carbs_g': carbsG,
+    });
+  }
+
+  TargetOverridesCompanion copyWith({
+    Value<int>? id,
+    Value<int?>? kcal,
+    Value<int?>? proteinG,
+    Value<int?>? fatG,
+    Value<int?>? carbsG,
+  }) {
+    return TargetOverridesCompanion(
+      id: id ?? this.id,
+      kcal: kcal ?? this.kcal,
+      proteinG: proteinG ?? this.proteinG,
+      fatG: fatG ?? this.fatG,
+      carbsG: carbsG ?? this.carbsG,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (kcal.present) {
+      map['kcal'] = Variable<int>(kcal.value);
+    }
+    if (proteinG.present) {
+      map['protein_g'] = Variable<int>(proteinG.value);
+    }
+    if (fatG.present) {
+      map['fat_g'] = Variable<int>(fatG.value);
+    }
+    if (carbsG.present) {
+      map['carbs_g'] = Variable<int>(carbsG.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TargetOverridesCompanion(')
+          ..write('id: $id, ')
+          ..write('kcal: $kcal, ')
+          ..write('proteinG: $proteinG, ')
+          ..write('fatG: $fatG, ')
+          ..write('carbsG: $carbsG')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4981,6 +5320,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ExercisesTable exercises = $ExercisesTable(this);
   late final $ServingsTable servings = $ServingsTable(this);
   late final $EntryServingsTable entryServings = $EntryServingsTable(this);
+  late final $TargetOverridesTable targetOverrides = $TargetOverridesTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4994,6 +5336,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     exercises,
     servings,
     entryServings,
+    targetOverrides,
   ];
 }
 
@@ -8232,6 +8575,215 @@ typedef $$EntryServingsTableProcessedTableManager =
       EntryServingRow,
       PrefetchHooks Function({bool entryId})
     >;
+typedef $$TargetOverridesTableCreateCompanionBuilder =
+    TargetOverridesCompanion Function({
+      Value<int> id,
+      Value<int?> kcal,
+      Value<int?> proteinG,
+      Value<int?> fatG,
+      Value<int?> carbsG,
+    });
+typedef $$TargetOverridesTableUpdateCompanionBuilder =
+    TargetOverridesCompanion Function({
+      Value<int> id,
+      Value<int?> kcal,
+      Value<int?> proteinG,
+      Value<int?> fatG,
+      Value<int?> carbsG,
+    });
+
+class $$TargetOverridesTableFilterComposer
+    extends Composer<_$AppDatabase, $TargetOverridesTable> {
+  $$TargetOverridesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get kcal => $composableBuilder(
+    column: $table.kcal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get proteinG => $composableBuilder(
+    column: $table.proteinG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fatG => $composableBuilder(
+    column: $table.fatG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get carbsG => $composableBuilder(
+    column: $table.carbsG,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TargetOverridesTableOrderingComposer
+    extends Composer<_$AppDatabase, $TargetOverridesTable> {
+  $$TargetOverridesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get kcal => $composableBuilder(
+    column: $table.kcal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get proteinG => $composableBuilder(
+    column: $table.proteinG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fatG => $composableBuilder(
+    column: $table.fatG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get carbsG => $composableBuilder(
+    column: $table.carbsG,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TargetOverridesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TargetOverridesTable> {
+  $$TargetOverridesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get kcal =>
+      $composableBuilder(column: $table.kcal, builder: (column) => column);
+
+  GeneratedColumn<int> get proteinG =>
+      $composableBuilder(column: $table.proteinG, builder: (column) => column);
+
+  GeneratedColumn<int> get fatG =>
+      $composableBuilder(column: $table.fatG, builder: (column) => column);
+
+  GeneratedColumn<int> get carbsG =>
+      $composableBuilder(column: $table.carbsG, builder: (column) => column);
+}
+
+class $$TargetOverridesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TargetOverridesTable,
+          TargetOverrideRow,
+          $$TargetOverridesTableFilterComposer,
+          $$TargetOverridesTableOrderingComposer,
+          $$TargetOverridesTableAnnotationComposer,
+          $$TargetOverridesTableCreateCompanionBuilder,
+          $$TargetOverridesTableUpdateCompanionBuilder,
+          (
+            TargetOverrideRow,
+            BaseReferences<
+              _$AppDatabase,
+              $TargetOverridesTable,
+              TargetOverrideRow
+            >,
+          ),
+          TargetOverrideRow,
+          PrefetchHooks Function()
+        > {
+  $$TargetOverridesTableTableManager(
+    _$AppDatabase db,
+    $TargetOverridesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TargetOverridesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TargetOverridesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TargetOverridesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> kcal = const Value.absent(),
+                Value<int?> proteinG = const Value.absent(),
+                Value<int?> fatG = const Value.absent(),
+                Value<int?> carbsG = const Value.absent(),
+              }) => TargetOverridesCompanion(
+                id: id,
+                kcal: kcal,
+                proteinG: proteinG,
+                fatG: fatG,
+                carbsG: carbsG,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> kcal = const Value.absent(),
+                Value<int?> proteinG = const Value.absent(),
+                Value<int?> fatG = const Value.absent(),
+                Value<int?> carbsG = const Value.absent(),
+              }) => TargetOverridesCompanion.insert(
+                id: id,
+                kcal: kcal,
+                proteinG: proteinG,
+                fatG: fatG,
+                carbsG: carbsG,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TargetOverridesTable, TargetOverrideRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $TargetOverridesTable,
+                    TargetOverrideRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TargetOverridesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TargetOverridesTable,
+      TargetOverrideRow,
+      $$TargetOverridesTableFilterComposer,
+      $$TargetOverridesTableOrderingComposer,
+      $$TargetOverridesTableAnnotationComposer,
+      $$TargetOverridesTableCreateCompanionBuilder,
+      $$TargetOverridesTableUpdateCompanionBuilder,
+      (
+        TargetOverrideRow,
+        BaseReferences<_$AppDatabase, $TargetOverridesTable, TargetOverrideRow>,
+      ),
+      TargetOverrideRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -8252,4 +8804,6 @@ class $AppDatabaseManager {
       $$ServingsTableTableManager(_db, _db.servings);
   $$EntryServingsTableTableManager get entryServings =>
       $$EntryServingsTableTableManager(_db, _db.entryServings);
+  $$TargetOverridesTableTableManager get targetOverrides =>
+      $$TargetOverridesTableTableManager(_db, _db.targetOverrides);
 }
