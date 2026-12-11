@@ -70,7 +70,9 @@ class _AppShellState extends State<AppShell> {
           HeroMode(enabled: i == _index, child: tab),
       ]),
       bottomNavigationBar: SafeArea(
-        child: Row(children: [
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ActiveWorkoutBar(app: app),
+          Row(children: [
           for (final (i, (label, icon)) in _tabs.indexed)
             Expanded(
               child: ShadButton.ghost(
@@ -83,6 +85,7 @@ class _AppShellState extends State<AppShell> {
                 ]),
               ),
             ),
+          ]),
         ]),
       ),
     );
