@@ -39,7 +39,7 @@ abstract final class AppRadius {
   static const double chip = 9; // icon chip
 }
 
-/// Text styles. Inter is not bundled (no offline file), so the system font is used.
+/// Text styles. Inter is the theme font (assets/fonts).
 abstract final class AppText {
   static const _w6 = FontWeight.w600;
   static const pageTitle = TextStyle(fontSize: 28, height: 34 / 28, fontWeight: FontWeight.w700, letterSpacing: -0.56);
@@ -54,9 +54,9 @@ abstract final class AppText {
   static const button = TextStyle(fontSize: 16, fontWeight: _w6);
   static const input = TextStyle(fontSize: 16, color: AppColors.ink);
 
-  /// Big numbers. The design uses Barlow Condensed; not bundled, so tabular system digits.
+  /// Big numbers in Barlow Condensed, as in the design.
   static const stat = TextStyle(
-      fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()], color: AppColors.ink);
+      fontFamily: 'Barlow Condensed', fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()], color: AppColors.ink);
 }
 
 ShadDecoration _box(Color fill, Color line, double radius) => ShadDecoration(
@@ -79,6 +79,7 @@ ShadThemeData appTheme() {
       );
   return ShadThemeData(
     brightness: Brightness.light,
+    textTheme: ShadTextTheme(family: 'Inter'),
     radius: BorderRadius.circular(r),
     colorScheme: const ShadSlateColorScheme.light(
       background: AppColors.page,
