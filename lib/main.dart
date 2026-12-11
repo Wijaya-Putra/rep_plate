@@ -6,7 +6,6 @@ import 'database.dart';
 import 'design.dart';
 import 'screens/backup_screen.dart';
 import 'screens/delete_data_screen.dart';
-import 'screens/food_log_screen.dart';
 import 'screens/food_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/meal_slots_screen.dart';
@@ -137,18 +136,16 @@ class HomeTab extends StatelessWidget {
         future: app.profile(),
         builder: (context, snapshot) {
           final profile = snapshot.data;
+          if (snapshot.connectionState == ConnectionState.done && profile != null) return HomeBody(app: app);
           return AppPage(
             title: 'Today',
-            fab: profile == null ? null : LogFoodButton(app: app),
             body: Center(
-              child: switch (snapshot.connectionState) {
-                ConnectionState.done when profile == null => ShadButton(
-                    onPressed: () => _editProfile(context, app, null),
-                    child: const Text('Set up your profile and Goal'),
-                  ),
-                ConnectionState.done => HomeBody(app: app),
-                _ => const AppLoading(),
-              },
+              child: snapshot.connectionState == ConnectionState.done
+                  ? ShadButton(
+                      onPressed: () => _editProfile(context, app, null),
+                      child: const Text('Set up your profile and Goal'),
+                    )
+                  : const AppLoading(),
             ),
           );
         },

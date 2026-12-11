@@ -3,6 +3,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../database.dart';
+import '../design.dart';
+import 'format_home.dart';
 import 'ui.dart';
 
 /// Weight Entries with a chart of the 7-day average trend.
@@ -58,12 +60,27 @@ class WeightScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _options(BuildContext context, WeightEntry e) => showAppSheet<void>(
+        context,
+        (sheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          AppButton('Edit', kind: AppButtonKind.outline, onPressed: () {
+            Navigator.pop(sheet);
+            _edit(context, e);
+          }),
+          const SizedBox(height: 8),
+          AppButton('Delete Weight Entry', kind: AppButtonKind.destructive, onPressed: () {
+            Navigator.pop(sheet);
+            app.review.deleteWeight(e.id);
+          }),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
     final theme = ShadTheme.of(context);
     return AppPage(
-      title: 'Weight',
-      fab: ShadIconButton(icon: const Icon(LucideIcons.plus), onPressed: () => _edit(context)),
+      title: 'Measures',
+      footer: AppButton('Log weight', icon: LucideIcons.plus, onPressed: () => _edit(context)),
       body: ListenableBuilder(
         listenable: app,
         builder: (context, _) => FutureBuilder(
@@ -73,33 +90,58 @@ class WeightScreen extends StatelessWidget {
             final entries = snapshot.data![0] as List<WeightEntry>;
             final trend = snapshot.data![1] as List<TrendPoint>;
             if (entries.isEmpty) return const Center(child: Text('No Weight Entries yet'));
-            return ListView(padding: const EdgeInsets.only(bottom: 88), children: [
-              if (trend.length > 1)
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('7-day average: ${trend.last.kg.toStringAsFixed(1)} kg', style: theme.textTheme.large),
-                    const SizedBox(height: 8),
+            return ListView(padding: const EdgeInsets.all(16), children: [
+              AppCard(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('7-day average', style: AppText.label),
+                      const SizedBox(height: 2),
+                      bigNumber(trend.last.kg.toStringAsFixed(1), ' kg', size: 40, unitSize: 40),
+                    ]),
+                    Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      const Text('Latest', style: AppText.bodySmall),
+                      Text('${entries.last.kg} kg', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                    ]),
+                  ]),
+                  if (trend.length > 1) ...[
+                    const SizedBox(height: 12),
                     SizedBox(
-                      height: 180,
+                      height: 80,
                       child: CustomPaint(
                         size: Size.infinite,
                         painter: _TrendPainter(entries, trend, theme.colorScheme),
                       ),
                     ),
-                  ]),
-                ),
-              for (final e in entries.reversed)
-                AppTile(
-                  title: '${e.kg} kg',
-                  subtitle: _date(e.date),
-                  onTap: () => _edit(context, e),
-                  trailing: AppIconButton(
-                    icon: LucideIcons.trash2,
-                    tooltip: 'Delete Weight Entry',
-                    onPressed: () => app.review.deleteWeight(e.id),
+                    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                      Text(dayLabel(trend.first.date), style: const TextStyle(fontSize: 11, color: AppColors.inkMuted)),
+                      Text(dayLabel(trend.last.date), style: const TextStyle(fontSize: 11, color: AppColors.inkMuted)),
+                    ]),
+                  ],
+                ]),
+              ),
+              const SizedBox(height: 4),
+              const AppSectionLabel('Weight Entries'),
+              AppGroup(children: [
+                for (final e in entries.reversed)
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 52),
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 16, right: 4),
+                      child: Row(children: [
+                        Expanded(child: Text(dayLabel(e.date), style: const TextStyle(fontSize: 15))),
+                        Text('${e.kg} kg', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                        const SizedBox(width: 4),
+                        AppIconButton(
+                          icon: LucideIcons.ellipsis,
+                          tooltip: 'Options for ${dayLabel(e.date)}',
+                          onPressed: () => _options(context, e),
+                        ),
+                      ]),
+                    ),
                   ),
-                ),
+              ]),
             ]);
           },
         ),
@@ -124,12 +166,12 @@ class _TrendPainter extends CustomPainter {
     final lo = kgs.reduce((a, b) => a < b ? a : b) - 0.5;
     final hi = kgs.reduce((a, b) => a > b ? a : b) + 0.5;
     Offset at(DateTime d, double kg) => Offset(
-          days == 0 ? 0 : size.width * (d.difference(first).inHours / 24) / days,
-          size.height * (hi - kg) / (hi - lo),
+          days == 0 ? 10 : 10 + (size.width - 20) * (d.difference(first).inHours / 24) / days,
+          6 + (size.height - 12) * (hi - kg) / (hi - lo),
         );
-    final dot = Paint()..color = colors.mutedForeground;
+    final dot = Paint()..color = colors.primary;
     for (final e in entries) {
-      canvas.drawCircle(at(e.date, e.kg), 2.5, dot);
+      canvas.drawCircle(at(e.date, e.kg), 3.5, dot);
     }
     final path = Path()..moveTo(at(first, trend.first.kg).dx, at(first, trend.first.kg).dy);
     for (final p in trend.skip(1)) {
