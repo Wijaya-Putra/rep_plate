@@ -196,4 +196,13 @@ void main() {
     expect([for (final r in recent) r.personalRecords], [1, 0]);
     expect(recent.first.summary.volumeKg, 450);
   });
+
+  test('the Calories Burnt estimate uses the newest Weight Entry, else the profile weight', () async {
+    final bench = await exercise('Bench', ExerciseType.weightReps);
+    final w = await workout(bench, [(SetType.normal, 80, 5)]);
+    expect((await app.trainingStats.summary(w)).caloriesBurnt, closeTo(weightTrainingMet * 80, 0.01));
+    await app.review.logWeight(70, date: DateTime(2026, 12, 1));
+    await app.review.logWeight(75, date: DateTime(2026, 12, 5));
+    expect((await app.trainingStats.summary(w)).caloriesBurnt, closeTo(weightTrainingMet * 75, 0.01));
+  });
 }

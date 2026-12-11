@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import '../targets.dart';
+import '../dates.dart';
 import 'tables.dart';
 import 'workout_log.dart';
 
@@ -61,10 +61,10 @@ class RecentWorkout {
 
 /// Volume, calories burned, Personal Records and Exercise history.
 class TrainingStats {
-  TrainingStats(this._workoutLog, this._profile);
+  TrainingStats(this._workoutLog, this._weightKg);
 
   final WorkoutLog _workoutLog;
-  final Future<Profile?> Function() _profile;
+  final Future<double?> Function() _weightKg;
 
   /// Volume counts only Exercise Types with an external weight and reps.
   static bool _external(ExerciseType t) =>
@@ -85,7 +85,7 @@ class TrainingStats {
         }
       }
     }
-    final kg = (await _profile())?.weightKg;
+    final kg = await _weightKg();
     final hours = w.duration == null ? null : w.duration!.inSeconds / 3600;
     return WorkoutSummary(
       volume,
@@ -102,7 +102,7 @@ class TrainingStats {
     final monday = DateTime(now.year, now.month, now.day - (now.weekday - 1));
     final series = List.filled(weeks, 0.0);
     for (final w in await _workoutLog.pastWorkouts()) {
-      final day = DateTime(w.startedAt.year, w.startedAt.month, w.startedAt.day);
+      final day = dateOnly(w.startedAt);
       // Whole days, rounded: a DST shift makes a day 23 or 25 hours.
       final i = weeks - 1 - ((monday.difference(day).inHours / 24).round() + 6) ~/ 7;
       if (i < 0 || i >= weeks) continue;

@@ -28,31 +28,57 @@ class HomeBody extends StatefulWidget {
 class _HomeBodyState extends State<HomeBody> {
   WeekMeasure _measure = WeekMeasure.duration;
 
-  Future<List<Object?>> _load(DateTime now) => Future.wait([
-        widget.app.foodLog.dayTotals(now),
-        widget.app.targets.today(),
-        widget.app.trainingStats.caloriesBurntOn(now),
-        widget.app.trainingStats.weeklySeries(_measure, now: now),
-        widget.app.trainingStats.recent(),
-      ]);
+  late Future<List<Object?>> _base;
+  late Future<List<double>> _series;
+  late Future<List<Object?>> _data;
+  late DateTime _now;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.app.addListener(_reload);
+    _reload();
+  }
+
+  @override
+  void dispose() {
+    widget.app.removeListener(_reload);
+    super.dispose();
+  }
+
+  /// Runs on app changes. The chart toggle reloads only the series.
+  void _reload() {
+    final app = widget.app;
+    _now = widget.now ?? DateTime.now();
+    _base = Future.wait([
+      app.foodLog.dayTotals(_now),
+      app.targets.today(),
+      app.trainingStats.caloriesBurntOn(_now),
+      app.trainingStats.recent(),
+    ]);
+    _loadSeries();
+    if (mounted) setState(() {});
+  }
+
+  void _loadSeries() {
+    _series = widget.app.trainingStats.weeklySeries(_measure, now: _now);
+    _data = Future.wait([_base, _series]).then((r) => [...r[0], r[1]]);
+  }
 
   @override
   Widget build(BuildContext context) {
     final app = widget.app;
     final theme = ShadTheme.of(context);
-    final now = widget.now ?? DateTime.now();
-    return ListenableBuilder(
-      listenable: app,
-      builder: (context, _) => FutureBuilder<List<Object?>>(
-        future: _load(now),
+    return FutureBuilder<List<Object?>>(
+        future: _data,
         builder: (context, snapshot) {
           final d = snapshot.data;
           if (d == null) return const AppLoading();
           final totals = d[0] as Map<Nutrient, NutrientTotal>;
           final t = d[1] as DailyTargets?;
           final burnt = d[2] as double;
-          final series = d[3] as List<double>;
-          final recent = d[4] as List<RecentWorkout>;
+          final recent = d[3] as List<RecentWorkout>;
+          final series = d[4] as List<double>;
           final eaten = totals[Nutrient.energyKcal]!.sum;
           Widget bar(String label, Nutrient n, int? target) {
             final v = totals[n]!.sum;
@@ -80,15 +106,39 @@ class _HomeBodyState extends State<HomeBody> {
             const SizedBox(height: 16),
             ShadTabs<WeekMeasure>(
               value: _measure,
-              onChanged: (m) => setState(() => _measure = m),
+              onChanged: (m) => setState(() {
+                _measure = m;
+                _loadSeries();
+              }),
               tabs: [for (final e in _captions.entries) ShadTab(value: e.key, child: Text(e.value.$1))],
             ),
             const SizedBox(height: 8),
             Text(_captions[_measure]!.$2, style: theme.textTheme.muted),
-            SizedBox(
+            if (recent.isEmpty)
+              const SizedBox(height: 160, child: Center(child: Text('No workouts yet. Finish one to see the chart.')))
+            else
+              SizedBox(
               height: 160,
               child: BarChart(BarChartData(
-                titlesData: const FlTitlesData(show: false),
+                titlesData: FlTitlesData(
+                  topTitles: const AxisTitles(),
+                  rightTitles: const AxisTitles(),
+                  leftTitles: const AxisTitles(),
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 22,
+                      getTitlesWidget: (i, _) {
+                        // Week i starts on the Monday (series.length - 1 - i) weeks before this week's Monday.
+                        final start = DateTime(_now.year, _now.month, _now.day - (_now.weekday - 1) - 7 * (series.length - 1 - i.toInt()));
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text('${start.day}/${start.month}', style: const TextStyle(fontSize: 10)),
+                        );
+                      },
+                    ),
+                  ),
+                ),
                 gridData: const FlGridData(show: false),
                 borderData: FlBorderData(show: false),
                 barGroups: [
@@ -112,7 +162,6 @@ class _HomeBodyState extends State<HomeBody> {
               ),
           ]);
         },
-      ),
     );
   }
 }

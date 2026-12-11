@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
+import '../dates.dart';
 import 'food_form_screen.dart';
 import 'food_log_screen.dart';
 import 'meal_slots_screen.dart';
@@ -78,13 +79,11 @@ class FoodDaily extends StatefulWidget {
 }
 
 class _FoodDailyState extends State<FoodDaily> {
-  late final DateTime _today = _dateOnly(widget.now ?? DateTime.now());
+  late final DateTime _today = dateOnly(widget.now ?? DateTime.now());
   late DateTime _month = DateTime(_today.year, _today.month);
 
   /// Days the user tapped; each one flips its default.
   final _flipped = <DateTime>{};
-
-  static DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
   void _move(int by) => setState(() => _month = DateTime(_month.year, _month.month + by));
 
@@ -211,6 +210,26 @@ class FoodStats extends StatefulWidget {
 
 class _FoodStatsState extends State<FoodStats> {
   FoodPeriod _period = FoodPeriod.day;
+  late DateTime _anchor = widget.now ?? DateTime.now();
+
+  void _move(int by) => setState(() => _anchor = switch (_period) {
+        FoodPeriod.day => DateTime(_anchor.year, _anchor.month, _anchor.day + by),
+        FoodPeriod.week => DateTime(_anchor.year, _anchor.month, _anchor.day + 7 * by),
+        FoodPeriod.month => DateTime(_anchor.year, _anchor.month + by, 1),
+      });
+
+  String get _label {
+    final d = _anchor;
+    String day(DateTime x) => '${x.day} ${_months[x.month - 1].substring(0, 3)} ${x.year}';
+    return switch (_period) {
+      FoodPeriod.day => day(d),
+      FoodPeriod.week => () {
+          final mon = DateTime(d.year, d.month, d.day - (d.weekday - 1));
+          return '${day(mon)} - ${day(DateTime(mon.year, mon.month, mon.day + 6))}';
+        }(),
+      FoodPeriod.month => '${_months[d.month - 1]} ${d.year}',
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -228,15 +247,22 @@ class _FoodStatsState extends State<FoodStats> {
           ],
         ),
       ),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        ShadIconButton.ghost(icon: const Icon(LucideIcons.chevronLeft), onPressed: () => _move(-1)),
+        SizedBox(width: 240, child: Text(_label, textAlign: TextAlign.center, style: theme.textTheme.large)),
+        ShadIconButton.ghost(icon: const Icon(LucideIcons.chevronRight), onPressed: () => _move(1)),
+      ]),
       Expanded(
         child: ListenableBuilder(
           listenable: app,
-          builder: (context, _) => FutureBuilder<List<(MealSlot, double)>>(
-            future: app.foodLog.kcalBySlot(_period, widget.now ?? DateTime.now()),
+          builder: (context, _) => FutureBuilder<(List<(MealSlot, double)>, int)>(
+            future: Future.wait([app.foodLog.kcalBySlot(_period, _anchor), app.foodLog.naEnergyCount(_period, _anchor)])
+                .then((r) => (r[0] as List<(MealSlot, double)>, r[1] as int)),
             builder: (context, snapshot) {
-              final rows = snapshot.data;
+              final rows = snapshot.data?.$1;
+              final na = snapshot.data?.$2 ?? 0;
               if (rows == null) return const SizedBox.shrink();
-              if (rows.isEmpty) return const Center(child: Text('Nothing logged in this period'));
+              if (rows.isEmpty) return Center(child: Text(na > 0 ? '$na N/A left out' : 'Nothing logged in this period'));
               final total = rows.fold(0.0, (s, r) => s + r.$2);
               return ListView(padding: const EdgeInsets.all(12), children: [
                 SizedBox(
@@ -265,6 +291,7 @@ class _FoodStatsState extends State<FoodStats> {
                           child: Text('${formatAmount(r.$2)} kcal', textAlign: TextAlign.end, style: theme.textTheme.p)),
                     ]),
                   ),
+                if (na > 0) Text('$na N/A left out', style: theme.textTheme.muted),
               ]);
             },
           ),

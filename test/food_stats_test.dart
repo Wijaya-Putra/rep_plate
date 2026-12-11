@@ -43,4 +43,10 @@ void main() {
     await app.foodLog.removeMealSlot(slot['Lunch']!, moveTo: slot['Breakfast']!);
     expect(await stats(FoodPeriod.month), ['Brunch: 900']);
   });
+
+  test('counts the entries with N/A energy that the stats leave out', () async {
+    expect(await app.foodLog.naEnergyCount(FoodPeriod.day, DateTime(2026, 12, 9)), 1);
+    expect(await app.foodLog.naEnergyCount(FoodPeriod.day, DateTime(2026, 12, 7)), 0);
+    expect(await app.foodLog.naEnergyCount(FoodPeriod.month, DateTime(2026, 12, 1)), 1);
+  });
 }

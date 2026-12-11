@@ -54,7 +54,7 @@ class AppLayer extends ChangeNotifier {
   late final routines = Routines(_db, notifyListeners);
   late final restTimer = RestTimer(_restNotifier, notifyListeners, _clock);
   late final workoutLog = WorkoutLog(_db, notifyListeners, _clock, restTimer);
-  late final trainingStats = TrainingStats(workoutLog, profile);
+  late final trainingStats = TrainingStats(workoutLog, currentWeightKg);
 
   /// Fires only when the profile changes (save or backup restore), so tabs can skip other updates.
   final profileChanges = ValueNotifier<int>(0);
@@ -95,6 +95,12 @@ class AppLayer extends ChangeNotifier {
       rateKgPerWeek: p.rateKgPerWeek,
     ));
     _profileChanged();
+  }
+
+  /// Newest Weight Entry, else the profile weight.
+  Future<double?> currentWeightKg() async {
+    final entries = await review.weightEntries();
+    return entries.isNotEmpty ? entries.last.kg : (await profile())?.weightKg;
   }
 
   Future<int?> calorieTarget() async => (await targets.today())?.kcal;

@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
+import '../dates.dart';
 import 'exercises_screen.dart';
 import 'ui.dart';
 import 'weight_screen.dart';
@@ -127,10 +128,9 @@ class _CalendarPageState extends State<CalendarPage> {
   late DateTime _month = DateTime((widget.initialMonth ?? DateTime.now()).year, (widget.initialMonth ?? DateTime.now()).month);
   DateTime? _selected;
 
-  static DateTime _d(DateTime t) => DateTime(t.year, t.month, t.day);
 
   Future<_DayData> _load() async => _DayData(
-        {for (final w in await widget.app.workoutLog.pastWorkouts()) _d(w.startedAt)},
+        {for (final w in await widget.app.workoutLog.pastWorkouts()) dateOnly(w.startedAt)},
         {for (final f in await widget.app.foodLog.month(_month)) f.day},
       );
 
@@ -138,7 +138,7 @@ class _CalendarPageState extends State<CalendarPage> {
     final app = widget.app;
     return [
       for (final w in await app.workoutLog.pastWorkouts())
-        if (_d(w.startedAt) == day)
+        if (dateOnly(w.startedAt) == day)
           'Workout: ${w.exercises.map((e) => e.exercise.name).join(', ')} · '
               '${_kg((await app.trainingStats.summary(w.id)).volumeKg)} Volume',
       if ((await app.foodLog.entries(day)).isNotEmpty) 'Food: ${await app.foodLog.dayLine(day)}',

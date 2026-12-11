@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../database.dart';
+import '../dates.dart';
 import '../nutrition/nutrition.dart';
 import 'accuracy.dart';
 import 'tables.dart';
@@ -155,7 +156,7 @@ class FoodLog {
     final slots = await mealSlots();
     final byDay = <DateTime, List<FoodLogEntry>>{};
     for (final e in all) {
-      byDay.putIfAbsent(DateTime(e.at.year, e.at.month, e.at.day), () => []).add(e);
+      byDay.putIfAbsent(dateOnly(e.at), () => []).add(e);
     }
     return [
       for (final d in byDay.keys.toList()..sort((a, b) => b.compareTo(a)))
@@ -166,11 +167,9 @@ class FoodLog {
     ];
   }
 
-  /// Energy per Meal Slot over the day, week (Monday to Sunday) or month of [anchor], largest first.
-  /// Entries with N/A energy add nothing, as in the day totals. Slots with no energy are left out.
-  Future<List<(MealSlot, double)>> kcalBySlot(FoodPeriod period, DateTime anchor) async {
-    final d = DateTime(anchor.year, anchor.month, anchor.day);
-    final (start, end) = switch (period) {
+  static (DateTime, DateTime) _range(FoodPeriod period, DateTime anchor) {
+    final d = dateOnly(anchor);
+    return switch (period) {
       FoodPeriod.day => (d, DateTime(d.year, d.month, d.day + 1)),
       FoodPeriod.week => (
           DateTime(d.year, d.month, d.day - (d.weekday - 1)),
@@ -178,6 +177,18 @@ class FoodLog {
         ),
       FoodPeriod.month => (DateTime(d.year, d.month), DateTime(d.year, d.month + 1)),
     };
+  }
+
+  /// How many entries in the period have N/A energy, so [kcalBySlot] left them out.
+  Future<int> naEnergyCount(FoodPeriod period, DateTime anchor) async {
+    final (start, end) = _range(period, anchor);
+    return (await _entriesIn(start, end)).where((e) => e.amount(Nutrient.energyKcal) == null).length;
+  }
+
+  /// Energy per Meal Slot over the day, week (Monday to Sunday) or month of [anchor], largest first.
+  /// Entries with N/A energy add nothing, as in the day totals. Slots with no energy are left out.
+  Future<List<(MealSlot, double)>> kcalBySlot(FoodPeriod period, DateTime anchor) async {
+    final (start, end) = _range(period, anchor);
     final entries = await _entriesIn(start, end);
     final result = [
       for (final s in await mealSlots())

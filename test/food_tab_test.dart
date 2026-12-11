@@ -79,4 +79,36 @@ void main() {
     expect(find.text('60 %'), findsOneWidget);
     expect(find.text('200 kcal'), findsOneWidget);
   });
+
+  testWidgets('Stats: previous and next move the period; N/A entries are counted', (tester) async {
+    final app = AppLayer(AppDatabase(NativeDatabase.memory()));
+    addTearDown(() => tester.runAsync(app.close));
+    await tester.runAsync(() async {
+      final lunch = (await app.foodLog.mealSlots()).first.id;
+      final rice = await app.nutrition.addFood('Rice', FoodSource.label, {Nutrient.energyKcal: 100});
+      final mystery = await app.nutrition.addFood('Mystery', FoodSource.label, {Nutrient.proteinG: 5});
+      await app.foodLog.log(rice, grams: 100, at: DateTime(2026, 12, 10, 12), slot: lunch);
+      await app.foodLog.log(mystery, grams: 100, at: DateTime(2026, 12, 10, 13), slot: lunch);
+      await app.foodLog.log(rice, grams: 200, at: DateTime(2026, 12, 9, 12), slot: lunch);
+    });
+    Future<void> settle() async {
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+    }
+
+    await tester.pumpWidget(ShadApp(home: FoodTab(app: app, now: DateTime(2026, 12, 10))));
+    await settle();
+    await tester.tap(find.text('Stats'));
+    await settle();
+    expect(find.text('100 kcal'), findsOneWidget);
+    expect(find.text('1 N/A left out'), findsOneWidget);
+    await tester.tap(find.byIcon(LucideIcons.chevronLeft));
+    await settle();
+    expect(find.text('200 kcal'), findsOneWidget);
+    expect(find.textContaining('N/A left out'), findsNothing);
+    await tester.tap(find.byIcon(LucideIcons.chevronRight));
+    await settle();
+    expect(find.text('100 kcal'), findsOneWidget);
+  });
 }

@@ -30,6 +30,7 @@ void main() {
     expect(find.textContaining('0 kcal eaten'), findsOneWidget);
     expect(find.textContaining('0 kcal burnt'), findsOneWidget);
     expect(find.text('No workouts yet'), findsOneWidget);
+    expect(find.textContaining('Finish one to see the chart'), findsOneWidget);
   });
 
   testWidgets('shows today, recent Workouts and the chart toggle', (tester) async {
@@ -56,6 +57,8 @@ void main() {
     expect(find.textContaining('400 kcal burnt'), findsOneWidget);
     expect(find.textContaining('Protein 7 /'), findsOneWidget);
     expect(find.text('Duration per week (min)'), findsOneWidget);
+    expect(find.text('7/12'), findsOneWidget); // this week's Monday
+    expect(find.text('19/10'), findsOneWidget); // 7 weeks earlier
     expect(find.textContaining('400 kg'), findsOneWidget); // recent Workout volume
     await tester.tap(find.text('Volume'));
     await tester.pump();

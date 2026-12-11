@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../database.dart';
+import '../dates.dart';
 import 'clock.dart';
 
 export 'clock.dart';
@@ -13,19 +14,17 @@ class Review {
   final void Function() _changed;
   final Clock _clock;
 
-  static DateTime _day(DateTime t) => DateTime(t.year, t.month, t.day);
-
   /// Logs a Weight Entry on [date] (default: today). Returns its id.
   Future<int> logWeight(double kg, {DateTime? date}) async {
     final id = await _db.into(_db.weightEntries).insert(
-        WeightEntriesCompanion.insert(date: _day(date ?? _clock.now()), kg: kg));
+        WeightEntriesCompanion.insert(date: dateOnly(date ?? _clock.now()), kg: kg));
     _changed();
     return id;
   }
 
   Future<void> editWeight(int id, {required double kg, required DateTime date}) async {
     await (_db.update(_db.weightEntries)..where((t) => t.id.equals(id)))
-        .write(WeightEntriesCompanion(kg: Value(kg), date: Value(_day(date))));
+        .write(WeightEntriesCompanion(kg: Value(kg), date: Value(dateOnly(date))));
     _changed();
   }
 

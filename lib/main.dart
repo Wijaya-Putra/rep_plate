@@ -177,11 +177,7 @@ class ProfileTab extends StatelessWidget {
             return ListView(padding: const EdgeInsets.all(16), children: [
               ShadCard(
                 title: const Text('Your Goal'),
-                description: Text(p == null
-                    ? 'Not set yet'
-                    : '${p.goal.name[0].toUpperCase()}${p.goal.name.substring(1)}'
-                        '${p.goal == Goal.maintain ? '' : ' ${p.rateKgPerWeek} kg per week'}'
-                        ' · ${p.calorieTarget} kcal per day'),
+                description: Text(p?.goalSummary ?? 'Not set yet'),
               ),
               const SizedBox(height: 16),
               GridView.count(
