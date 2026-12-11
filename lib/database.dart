@@ -31,12 +31,13 @@ class Profiles extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Profiles, WeightEntries, Foods, MealSlots, FoodLogEntries, Exercises, Servings, EntryServings, TargetOverrides])
+@DriftDatabase(tables: [Profiles, WeightEntries, Foods, MealSlots, FoodLogEntries, Exercises, Servings, EntryServings,
+    TargetOverrides, Workouts, WorkoutExercises, WorkoutSets])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'rep_plate'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

@@ -19,9 +19,14 @@ Future<void> fill(AppLayer app) async {
       {Nutrient.energyKcal: 180, Nutrient.proteinG: 3});
   final supper = await app.foodLog.addMealSlot('Supper');
   await app.foodLog.log(rice, grams: 150, at: lunchTime, slot: supper);
+  final workout = await app.workoutLog.startWorkout();
+  final squat = await app.workoutLog.addExercise(workout, (await app.training.exercises()).first.id);
+  await app.workoutLog.addSet(squat, weightKg: 60, reps: 5);
+  await app.workoutLog.finishWorkout(workout);
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late AppLayer source;
   late AppLayer target;
   setUp(() {
@@ -47,6 +52,7 @@ void main() {
     expect([for (final s in await target.foodLog.mealSlots()) s.name],
         ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Supper']);
     expect((await target.nutrition.foods()).single.per100g[Nutrient.energyKcal], 180);
+    expect((await target.workoutLog.pastWorkouts()).single.exercises.single.sets.single.reps, 5);
     // Every table, also ones this test does not know about.
     expect(await target.backup.export(), await source.backup.export());
   });

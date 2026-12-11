@@ -8,6 +8,7 @@ import 'screens/food_log_screen.dart';
 import 'screens/meal_slots_screen.dart';
 import 'screens/targets_screen.dart';
 import 'screens/weight_screen.dart';
+import 'screens/workout_screen.dart';
 
 void main() {
   runApp(RepPlateApp(app: AppLayer(AppDatabase())));
@@ -51,6 +52,13 @@ class TodayScreen extends StatelessWidget {
             appBar: AppBar(
               title: const Text('Today'),
               actions: [
+                IconButton(
+                  icon: const Icon(Icons.timer),
+                  tooltip: 'Workouts',
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => WorkoutsScreen(app: app),
+                  )),
+                ),
                 IconButton(
                   icon: const Icon(Icons.fitness_center),
                   tooltip: 'Exercises',

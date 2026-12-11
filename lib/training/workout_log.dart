@@ -1,0 +1,191 @@
+import 'package:drift/drift.dart';
+
+import '../database.dart';
+import '../review/clock.dart';
+import 'tables.dart';
+
+export '../database.dart' show WorkoutSet;
+export 'tables.dart' show SetType;
+
+/// A Workout with its Exercises in order. [duration] is null while it is in progress.
+class Workout {
+  const Workout(this.id, this.startedAt, this.duration, this.exercises);
+  final int id;
+  final DateTime startedAt;
+  final Duration? duration;
+  final List<LoggedExercise> exercises;
+}
+
+/// One Exercise in a Workout. [id] is the id for the add/remove/move/addSet operations.
+class LoggedExercise {
+  const LoggedExercise(this.id, this.exercise, this.sets);
+  final int id;
+  final Exercise exercise;
+  final List<WorkoutSet> sets;
+}
+
+/// Live Workouts and past Workouts.
+class WorkoutLog {
+  WorkoutLog(this._db, this._changed, this._clock);
+
+  final AppDatabase _db;
+  final void Function() _changed;
+  final Clock _clock;
+
+  /// Starts an empty Workout now. Returns its id.
+  Future<int> startWorkout() async {
+    final id = await _db.into(_db.workouts).insert(WorkoutsCompanion.insert(startedAt: _clock.now()));
+    _changed();
+    return id;
+  }
+
+  /// The Workout in progress, if any.
+  Future<Workout?> activeWorkout() async {
+    final row = await (_db.select(_db.workouts)
+          ..where((w) => w.durationSeconds.isNull())
+          ..limit(1))
+        .getSingleOrNull();
+    return row == null ? null : workout(row.id);
+  }
+
+  /// Ends the Workout now and stores its duration.
+  Future<void> finishWorkout(int id) async {
+    final row = await (_db.select(_db.workouts)..where((w) => w.id.equals(id))).getSingle();
+    await (_db.update(_db.workouts)..where((w) => w.id.equals(id))).write(
+        WorkoutsCompanion(durationSeconds: Value(_clock.now().difference(row.startedAt).inSeconds)));
+    _changed();
+  }
+
+  /// Finished Workouts, newest first.
+  Future<List<Workout>> pastWorkouts() async {
+    final rows = await (_db.select(_db.workouts)
+          ..where((w) => w.durationSeconds.isNotNull())
+          ..orderBy([(w) => OrderingTerm.desc(w.startedAt)]))
+        .get();
+    return [for (final r in rows) await workout(r.id)];
+  }
+
+  Future<Workout> workout(int id) async {
+    final row = await (_db.select(_db.workouts)..where((w) => w.id.equals(id))).getSingle();
+    final exercises = await (_db.select(_db.workoutExercises).join(
+            [innerJoin(_db.exercises, _db.exercises.id.equalsExp(_db.workoutExercises.exerciseId))])
+          ..where(_db.workoutExercises.workoutId.equals(id))
+          ..orderBy([OrderingTerm(expression: _db.workoutExercises.position)]))
+        .get();
+    return Workout(row.id, row.startedAt,
+        row.durationSeconds == null ? null : Duration(seconds: row.durationSeconds!), [
+      for (final r in exercises)
+        LoggedExercise(
+          r.readTable(_db.workoutExercises).id,
+          r.readTable(_db.exercises),
+          await (_db.select(_db.workoutSets)
+                ..where((s) => s.workoutExerciseId.equals(r.readTable(_db.workoutExercises).id))
+                ..orderBy([(s) => OrderingTerm(expression: s.id)]))
+              .get(),
+        ),
+    ]);
+  }
+
+  /// Adds [exerciseId] at the end of the Workout. Returns the logged Exercise id.
+  Future<int> addExercise(int workoutId, int exerciseId) async {
+    final count = (await (_db.select(_db.workoutExercises)..where((e) => e.workoutId.equals(workoutId))).get())
+        .length;
+    final id = await _db.into(_db.workoutExercises).insert(
+        WorkoutExercisesCompanion.insert(workoutId: workoutId, exerciseId: exerciseId, position: count));
+    _changed();
+    return id;
+  }
+
+  /// Removes the logged Exercise and its Sets.
+  Future<void> removeExercise(int loggedExerciseId) async {
+    await _db.transaction(() async {
+      final row = await (_db.select(_db.workoutExercises)..where((e) => e.id.equals(loggedExerciseId))).getSingle();
+      await (_db.delete(_db.workoutSets)..where((s) => s.workoutExerciseId.equals(loggedExerciseId))).go();
+      await (_db.delete(_db.workoutExercises)..where((e) => e.id.equals(loggedExerciseId))).go();
+      await _renumber(row.workoutId, (ids) => ids);
+    });
+    _changed();
+  }
+
+  /// Moves the logged Exercise to [index] (0 first) in its Workout.
+  Future<void> moveExercise(int loggedExerciseId, int index) async {
+    await _db.transaction(() async {
+      final row = await (_db.select(_db.workoutExercises)..where((e) => e.id.equals(loggedExerciseId))).getSingle();
+      await _renumber(row.workoutId,
+          (ids) => ids..remove(loggedExerciseId)..insert(index.clamp(0, ids.length), loggedExerciseId));
+    });
+    _changed();
+  }
+
+  /// Writes positions 0, 1, 2... in the order [reorder] returns.
+  Future<void> _renumber(int workoutId, List<int> Function(List<int> ids) reorder) async {
+    final rows = await (_db.select(_db.workoutExercises)
+          ..where((e) => e.workoutId.equals(workoutId))
+          ..orderBy([(e) => OrderingTerm(expression: e.position)]))
+        .get();
+    final ids = reorder([for (final r in rows) r.id]);
+    for (final (i, id) in ids.indexed) {
+      await (_db.update(_db.workoutExercises)..where((e) => e.id.equals(id)))
+          .write(WorkoutExercisesCompanion(position: Value(i)));
+    }
+  }
+
+  /// Adds a Set at the end of the logged Exercise. Returns the Set id.
+  Future<int> addSet(int loggedExerciseId,
+      {SetType type = SetType.normal, double? weightKg, int? reps, int? durationSeconds, double? distanceKm}) async {
+    final id = await _db.into(_db.workoutSets).insert(WorkoutSetsCompanion.insert(
+          workoutExerciseId: loggedExerciseId,
+          type: type,
+          weightKg: Value(weightKg),
+          reps: Value(reps),
+          durationSeconds: Value(durationSeconds),
+          distanceKm: Value(distanceKm),
+        ));
+    _changed();
+    return id;
+  }
+
+  /// Replaces the Set's type and fields (a null field is cleared).
+  Future<void> updateSet(int setId,
+      {required SetType type, double? weightKg, int? reps, int? durationSeconds, double? distanceKm}) async {
+    await (_db.update(_db.workoutSets)..where((s) => s.id.equals(setId))).write(WorkoutSetsCompanion(
+          type: Value(type),
+          weightKg: Value(weightKg),
+          reps: Value(reps),
+          durationSeconds: Value(durationSeconds),
+          distanceKm: Value(distanceKm),
+        ));
+    _changed();
+  }
+
+  Future<void> removeSet(int setId) async {
+    await (_db.delete(_db.workoutSets)..where((s) => s.id.equals(setId))).go();
+    _changed();
+  }
+
+  /// Corrects a past Workout's start time and duration.
+  Future<void> editWorkout(int id, {required DateTime startedAt, required Duration duration}) async {
+    await (_db.update(_db.workouts)..where((w) => w.id.equals(id))).write(
+        WorkoutsCompanion(startedAt: Value(startedAt), durationSeconds: Value(duration.inSeconds)));
+    _changed();
+  }
+
+  /// Deletes a Workout (past or in progress) with its Exercises and Sets.
+  Future<void> deleteWorkout(int id) async {
+    await _db.transaction(() async {
+      final logged = _db.selectOnly(_db.workoutExercises)
+        ..addColumns([_db.workoutExercises.id])
+        ..where(_db.workoutExercises.workoutId.equals(id));
+      await (_db.delete(_db.workoutSets)..where((s) => s.workoutExerciseId.isInQuery(logged))).go();
+      await (_db.delete(_db.workoutExercises)..where((e) => e.workoutId.equals(id))).go();
+      await (_db.delete(_db.workouts)..where((w) => w.id.equals(id))).go();
+    });
+    _changed();
+  }
+
+  Future<void> tickSet(int setId, {bool done = true}) async {
+    await (_db.update(_db.workoutSets)..where((s) => s.id.equals(setId)))
+        .write(WorkoutSetsCompanion(done: Value(done)));
+    _changed();
+  }
+}
