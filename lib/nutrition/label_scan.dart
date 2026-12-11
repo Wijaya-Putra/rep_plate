@@ -64,7 +64,11 @@ LabelScan parseLabelText(String text) {
       }
       final tail = lines[i].substring(_keys[f]!.firstMatch(lower)!.end);
       var m = _num.firstMatch(tail);
-      if (m == null && i + 1 < lines.length) m = _num.firstMatch(lines[i + 1]);
+      if (m == null && i + 1 < lines.length) {
+        final next = lines[i + 1].toLowerCase();
+        // The next line must not be another nutrient's row, else its number belongs to that nutrient.
+        if (!_keys.values.any((k) => k.hasMatch(next)) && !_skip.hasMatch(next)) m = _num.firstMatch(lines[i + 1]);
+      }
       if (m != null && RegExp(r'\d').hasMatch(m.group(0)!)) return toNumber(m.group(0)!, f);
     }
     return null;
@@ -74,10 +78,14 @@ LabelScan parseLabelText(String text) {
   for (final f in ScanField.values) {
     if (values[f] == null) hard.add(f);
   }
-  final basis = _perBasis.firstMatch(text);
-  final perG = basis == null ? null : double.tryParse(basis.group(1)!.replaceAll(',', '.'));
+  // shortcut: with several bases (serving size and per 100 g) the per 100 g one wins; a two-column label read as the serving column is not detected.
+  final bases = [for (final b in _perBasis.allMatches(text)) double.tryParse(b.group(1)!.replaceAll(',', '.'))]
+      .whereType<double>()
+      .where((v) => v > 0)
+      .toList();
+  final perG = bases.contains(100.0) ? 100.0 : (bases.isEmpty ? null : bases.first);
   return LabelScan(
-    perG: perG != null && perG > 0 ? perG : 100,
+    perG: perG ?? 100,
     energyKcal: values[ScanField.energy],
     proteinG: values[ScanField.protein],
     carbsG: values[ScanField.carbs],

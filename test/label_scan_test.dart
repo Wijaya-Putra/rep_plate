@@ -74,4 +74,17 @@ Protein 8 g''');
   test('empty text flags everything', () {
     expect(parseLabelText('').hard, ScanField.values.toSet());
   });
+
+  test('serving size listed before per 100 g uses the per 100 g basis', () {
+    final s = parseLabelText('Serving size 30 g\nPer 100 g\nEnergy 400 kcal\nProtein 10 g\nCarbohydrate 60 g\nFat 8 g');
+    expect(s.perG, 100);
+    expect(s.toPer100g()[Nutrient.energyKcal], 400);
+  });
+
+  test('next line with its own nutrient keyword is not borrowed', () {
+    final s = parseLabelText('Protein\nFat 1 g\nCarbs 2 g\nCalories 70');
+    expect(s.proteinG, isNull);
+    expect(s.fatG, 1);
+    expect(s.hard, {ScanField.protein});
+  });
 }
