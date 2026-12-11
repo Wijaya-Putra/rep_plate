@@ -3,7 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import 'food_log_screen.dart';
-import 'label_prompt_screen.dart';
+import 'scan_label_screen.dart';
 import 'meal_prompt_screen.dart';
 import 'ui.dart';
 
@@ -30,7 +30,7 @@ class FoodPickerScreen extends StatelessWidget {
           icon: LucideIcons.scanText,
           tooltip: 'Add from label photo',
           onPressed: () async {
-            final food = await pushScreen<Food>(context, LabelPromptScreen(app: app));
+            final food = await pushScreen<Food>(context, ScanLabelScreen(app: app));
             if (food != null && context.mounted) _log(context, food);
           },
         ),
