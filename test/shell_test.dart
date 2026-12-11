@@ -12,6 +12,7 @@ const profile = Profile(sex: Sex.female, ageYears: 25, heightCm: 165, weightKg: 
 AppLayer memoryApp() => AppLayer(AppDatabase(NativeDatabase.memory()));
 
 void main() {
+  activeBarTests();
   test('profile is read once, and a save or restore refreshes it', () async {
     final app = memoryApp();
     addTearDown(app.close);
@@ -75,5 +76,35 @@ void main() {
     await tester.tap(find.byType(ShadDatePicker));
     await tester.pumpAndSettle();
     expect(find.byType(ShadCalendar), findsOneWidget);
+  });
+}
+
+void activeBarTests() {
+  testWidgets('bar shows while a Workout runs, reopens it, and goes on finish', (tester) async {
+    final app = memoryApp();
+    addTearDown(() => tester.runAsync(app.close));
+    await tester.pumpWidget(RepPlateApp(app: app));
+    await tester.pump();
+    expect(find.byKey(const Key('active-workout-bar')), findsNothing);
+
+    await tester.runAsync(app.workoutLog.startWorkout);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pump();
+    final bar = find.byKey(const Key('active-workout-bar'));
+    expect(bar, findsOneWidget);
+    // The bar sits above the tab bar.
+    expect(tester.getBottomLeft(bar).dy, lessThanOrEqualTo(tester.getTopLeft(find.text('Home')).dy));
+
+    await tester.tap(bar);
+    await tester.pumpAndSettle();
+    expect(find.text('Finish'), findsOneWidget);
+    await tester.tap(find.text('Finish'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pump();
+    expect(find.byKey(const Key('active-workout-bar')), findsNothing);
   });
 }

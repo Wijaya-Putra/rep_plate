@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import 'routines_screen.dart';
@@ -96,8 +97,8 @@ class WorkoutScreen extends StatelessWidget {
       builder: (context) => AlertDialog(
         title: const Text('Delete this Workout?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
+          ShadButton.outline(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          ShadButton.destructive(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
         ],
       ),
     );
@@ -137,7 +138,7 @@ class WorkoutScreen extends StatelessWidget {
               title: Text(live ? 'Workout' : _date(w.startedAt)),
               actions: [
                 if (live)
-                  TextButton(
+                  ShadButton.ghost(
                     onPressed: () async {
                       await app.workoutLog.finishWorkout(workoutId);
                       if (context.mounted) Navigator.of(context).pop();
@@ -209,10 +210,9 @@ class _ExerciseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final log = app.workoutLog;
     final type = logged.exercise.type;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Column(
+    return ShadCard(
+      padding: const EdgeInsets.all(8),
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
@@ -251,9 +251,9 @@ class _ExerciseCard extends StatelessWidget {
                   ),
               ]),
             ),
-            TextButton.icon(
-              icon: const Icon(Icons.add),
-              label: const Text('Add Set'),
+            ShadButton.ghost(
+              leading: const Icon(LucideIcons.plus, size: 16),
+              child: const Text('Add Set'),
               // A new Set starts with the values of the last Set, so the user only changes what differs.
               onPressed: () {
                 final last = logged.sets.lastOrNull;
@@ -266,7 +266,6 @@ class _ExerciseCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 }
@@ -319,9 +318,9 @@ class _SetRowState extends State<_SetRow> {
   Widget _field(TextEditingController c, String label) => Expanded(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: TextField(
+          child: ShadInput(
             controller: c,
-            decoration: InputDecoration(labelText: label, isDense: true),
+            placeholder: Text(label),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             onChanged: (_) => _save(),
           ),
@@ -333,13 +332,17 @@ class _SetRowState extends State<_SetRow> {
     final t = widget.type;
     return Row(
       children: [
-        DropdownButton<SetType>(
-          value: _setType,
-          items: [for (final s in SetType.values) DropdownMenuItem(value: s, child: Text(s.label))],
-          onChanged: (s) {
-            setState(() => _setType = s!);
-            _save();
-          },
+        SizedBox(
+          width: 110,
+          child: ShadSelect<SetType>(
+            initialValue: _setType,
+            selectedOptionBuilder: (context, s) => Text(s.label),
+            options: [for (final s in SetType.values) ShadOption(value: s, child: Text(s.label))],
+            onChanged: (s) {
+              setState(() => _setType = s!);
+              _save();
+            },
+          ),
         ),
         if (widget.previous != null) Text(widget.previous!, style: Theme.of(context).textTheme.bodySmall),
         if (t.hasWeight)
@@ -347,9 +350,9 @@ class _SetRowState extends State<_SetRow> {
         if (t.hasReps) _field(_reps, 'Reps'),
         if (t.hasDuration) _field(_minutes, 'Min'),
         if (t.hasDistance) _field(_distance, 'km'),
-        Checkbox(
+        ShadCheckbox(
           value: widget.set.done,
-          onChanged: (v) => widget.app.workoutLog.tickSet(widget.set.id, done: v!),
+          onChanged: (v) => widget.app.workoutLog.tickSet(widget.set.id, done: v),
         ),
         IconButton(
           icon: const Icon(Icons.remove_circle_outline),
@@ -384,8 +387,8 @@ class _MinutesDialogState extends State<_MinutesDialog> {
         title: const Text('Duration (minutes)'),
         content: TextField(controller: _minutes, keyboardType: TextInputType.number, autofocus: true),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          TextButton(
+          ShadButton.outline(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          ShadButton(
             onPressed: () {
               final m = int.tryParse(_minutes.text.trim());
               if (m != null && m >= 0) Navigator.pop(context, m);
@@ -412,9 +415,9 @@ class _ExercisePickerState extends State<ExercisePicker> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: TextField(
+          title: ShadInput(
             autofocus: true,
-            decoration: const InputDecoration(hintText: 'Search Exercises'),
+            placeholder: const Text('Search Exercises'),
             onChanged: (q) => setState(() => _query = q),
           ),
         ),
@@ -467,12 +470,61 @@ class _RestBar extends StatelessWidget {
               onPressed: () => timer.setDuration(timer.duration + const Duration(seconds: 15)),
             ),
             if (left != null) ...[
-              TextButton(onPressed: () => timer.extend(const Duration(seconds: 30)), child: const Text('+30 s')),
-              TextButton(onPressed: timer.skip, child: const Text('Skip')),
+              ShadButton.ghost(onPressed: () => timer.extend(const Duration(seconds: 30)), child: const Text('+30 s')),
+              ShadButton.ghost(onPressed: timer.skip, child: const Text('Skip')),
             ],
           ],
         );
       },
     );
   }
+}
+
+String _mmss(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
+/// Shown above the tab bar while a Workout runs. Elapsed time and rest come from timestamps,
+/// so they stay right while the Workout screen is closed. Tap reopens the Workout.
+class ActiveWorkoutBar extends StatelessWidget {
+  const ActiveWorkoutBar({super.key, required this.app});
+
+  final AppLayer app;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: app,
+        builder: (context, _) => FutureBuilder<Workout?>(
+          future: app.workoutLog.activeWorkout(),
+          builder: (context, snapshot) {
+            final w = snapshot.data;
+            if (w == null) return const SizedBox.shrink();
+            final theme = ShadTheme.of(context);
+            return GestureDetector(
+              key: const Key('active-workout-bar'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => WorkoutScreen(app: app, workoutId: w.id))),
+              child: Container(
+                color: theme.colorScheme.primary,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: StreamBuilder(
+                  stream: Stream<void>.periodic(const Duration(seconds: 1)),
+                  builder: (context, _) {
+                    final rest = app.restTimer.remaining;
+                    return DefaultTextStyle(
+                      style: TextStyle(color: theme.colorScheme.primaryForeground),
+                      child: Row(children: [
+                        Icon(LucideIcons.dumbbell, size: 16, color: theme.colorScheme.primaryForeground),
+                        const SizedBox(width: 8),
+                        Text('Workout ${_mmss(DateTime.now().difference(w.startedAt))}'),
+                        const Spacer(),
+                        if (rest != null) Text(rest == Duration.zero ? 'Rest over' : 'Rest ${_mmss(rest)}'),
+                      ]),
+                    );
+                  },
+                ),
+              ),
+            );
+          },
+        ),
+      );
 }
