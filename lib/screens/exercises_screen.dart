@@ -405,17 +405,24 @@ class _ExerciseDetailScreen extends StatelessWidget {
           for (final path in e.images)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Image.asset(path),
+              child: ClipRRect(borderRadius: BorderRadius.circular(AppRadius.card), child: Image.asset(path)),
             ),
-          Text(e.type.label, style: ShadTheme.of(context).textTheme.large),
-          if (e.equipment != null) Text('Equipment: ${e.equipment}'),
-          if (e.primaryMuscles.isNotEmpty)
-            Text('Muscles: ${e.primaryMuscles.join(', ')}'),
-          if (e.secondaryMuscles.isNotEmpty)
-            Text('Also: ${e.secondaryMuscles.join(', ')}'),
-          const SizedBox(height: 16),
-          for (final (i, step) in e.instructions.indexed)
-            Text('${i + 1}. $step\n'),
+          AppGroup(children: [
+            AppTile(title: 'Type', subtitle: e.type.label),
+            if (e.equipment != null) AppTile(title: 'Equipment', subtitle: e.equipment),
+            if (e.primaryMuscles.isNotEmpty) AppTile(title: 'Muscles', subtitle: e.primaryMuscles.join(', ')),
+            if (e.secondaryMuscles.isNotEmpty) AppTile(title: 'Also', subtitle: e.secondaryMuscles.join(', ')),
+          ]),
+          if (e.instructions.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            const AppSectionLabel('Instructions'),
+            const SizedBox(height: 8),
+            AppCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+                for (final (i, step) in e.instructions.indexed) Text('${i + 1}. $step', style: AppText.body),
+              ]),
+            ),
+          ],
         ],
       ),
     );

@@ -81,6 +81,31 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     ]);
   }
 
+  /// Energy as a large number with "kcal", as in the mockup. Still editable.
+  Widget _energy() {
+    final hard = widget.scan.hard.contains(ScanField.energy) && !_fixed.contains(ScanField.energy);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(hard ? 'Energy · check this' : 'Energy',
+          style: AppText.label.copyWith(color: hard ? AppColors.warningInk : null)),
+      const SizedBox(height: 4),
+      ShadInput(
+        controller: _fields[ScanField.energy],
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        style: AppText.stat.copyWith(fontSize: 40, height: 44 / 40, color: AppColors.ink),
+        onChanged: (_) {
+          if (hard) setState(() => _fixed.add(ScanField.energy));
+        },
+        decoration: hard
+            ? ShadDecoration(
+                color: const Color(0xFFFFFBEB),
+                border: ShadBorder.all(color: AppColors.warning, width: 2, radius: BorderRadius.circular(AppRadius.input)))
+            : ShadDecoration(color: AppColors.page, border: ShadBorder.none),
+        constraints: const BoxConstraints(minHeight: 56),
+        trailing: Text('kcal', style: AppText.body.copyWith(color: AppColors.inkMuted)),
+      ),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final anyHard = widget.scan.hard.any((f) => !_fixed.contains(f));
@@ -119,7 +144,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
             unit: 'g',
             keyboardType: const TextInputType.numberWithOptions(decimal: true)),
         const SizedBox(height: 14),
-        _field(ScanField.energy, 'Energy', 'kcal'),
+        _energy(),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: _field(ScanField.protein, 'Protein', 'g')),

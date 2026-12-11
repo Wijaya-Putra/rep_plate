@@ -200,7 +200,7 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
                       if (lastOf[f.id] case final last?)
                         _row(
                             f,
-                            '${last.serving == null ? '${formatAmount(last.grams)} g' : '${formatAmount(last.serving!.count)} × ${last.serving!.name}'}'
+                            '${last.serving == null ? '${formatAmount(last.grams)} g' : '${formatAmount(last.serving!.count)} serving${last.serving!.count == 1 ? '' : 's'}'}'
                             '${f.per100g[Nutrient.energyKcal] == null ? '' : ' · ${formatAmount(f.per100g[Nutrient.energyKcal]! * last.grams / 100)} kcal'}',
                             () => _quickAdd(f, last),
                             last: i == list.length - 1)
@@ -398,8 +398,8 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
                   ]),
                 ),
               ),
-              if (editing)
-                Container(
+              // A new Food has no past entries, so the switch is shown but off and disabled.
+              Container(
                   constraints: const BoxConstraints(minHeight: 56),
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   child: Row(children: [
@@ -410,7 +410,10 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
                         Text('Update calories already logged for this food', style: AppText.bodySmall),
                       ]),
                     ),
-                    ShadSwitch(value: _applyToPastEntries, onChanged: (v) => setState(() => _applyToPastEntries = v)),
+                    ShadSwitch(
+                        enabled: editing,
+                        value: editing && _applyToPastEntries,
+                        onChanged: (v) => setState(() => _applyToPastEntries = v)),
                   ]),
                 ),
             ]),

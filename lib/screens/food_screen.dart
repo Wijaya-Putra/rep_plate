@@ -54,7 +54,7 @@ class _FoodTabState extends State<FoodTab> {
                         tooltip: 'Saved Meals',
                         onPressed: () => _push(SavedMealsScreen(app: widget.app))),
                     AppIconButton(
-                        icon: LucideIcons.slidersHorizontal,
+                        icon: LucideIcons.slidersVertical,
                         tooltip: 'Meal Slots settings',
                         onPressed: () => _push(MealSlotsScreen(app: widget.app))),
                   ]),

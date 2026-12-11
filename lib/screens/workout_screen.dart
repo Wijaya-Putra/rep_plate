@@ -965,7 +965,7 @@ class _CompleteSheetState extends State<_CompleteSheet> {
             children: [
               _stat('Duration', '${w.duration!.inMinutes} min'),
               _stat('Volume', '${s.volumeKg.round()} kg'),
-              _stat('PRs', '$prs'),
+              _stat('Personal Records', '$prs'),
             ],
           ),
           const SizedBox(height: 14),
@@ -1040,34 +1040,7 @@ class _CaloriesBurnt extends StatelessWidget {
   final int workoutId;
 
   Future<void> _edit(BuildContext context, WorkoutSummary s) async {
-    final field = TextEditingController(
-      text: s.caloriesBurntIsEstimate ? '' : '${s.caloriesBurnt?.round()}',
-    );
-    final result = await showShadDialog<({double? kcal})>(
-      context: context,
-      builder: (context) => ShadDialog(
-        title: const Text('Calories Burnt (kcal)'),
-        actions: [
-          ShadButton.outline(
-            onPressed: () => Navigator.pop(context, (kcal: null)),
-            child: const Text('Use estimate'),
-          ),
-          ShadButton(
-            onPressed: () {
-              final k = double.tryParse(field.text.trim());
-              if (k != null && k >= 0) Navigator.pop(context, (kcal: k));
-            },
-            child: const Text('Save'),
-          ),
-        ],
-        child: ShadInput(
-          controller: field,
-          keyboardType: TextInputType.number,
-          autofocus: true,
-        ),
-      ),
-    );
-    field.dispose();
+    final result = await showAppSheet<({double? kcal})>(context, (_) => _KcalSheet(summary: s));
     if (result != null) {
       await app.workoutLog.setCaloriesBurnt(workoutId, result.kcal);
     }
@@ -1307,4 +1280,52 @@ class ActiveWorkoutBar extends StatelessWidget {
       );
     },
   );
+}
+
+/// Edit Calories Burnt of a finished Workout, laid out like the Workout complete sheet.
+/// Pops with the typed kcal, or null kcal for "Use estimate".
+class _KcalSheet extends StatefulWidget {
+  const _KcalSheet({required this.summary});
+
+  final WorkoutSummary summary;
+
+  @override
+  State<_KcalSheet> createState() => _KcalSheetState();
+}
+
+class _KcalSheetState extends State<_KcalSheet> {
+  late final _kcal = TextEditingController(
+    text: widget.summary.caloriesBurntIsEstimate ? '' : '${widget.summary.caloriesBurnt?.round()}',
+  );
+
+  @override
+  void dispose() {
+    _kcal.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final estimate = widget.summary.caloriesBurntIsEstimate ? widget.summary.caloriesBurnt?.round() : null;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      const Text('Calories Burnt', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 14),
+      AppField(label: 'Calories Burnt', controller: _kcal, unit: 'kcal', keyboardType: TextInputType.number),
+      if (estimate != null) ...[
+        const SizedBox(height: 14),
+        Row(children: [
+          const Icon(LucideIcons.flame, size: 16, color: Color(0xFFB45309)),
+          const SizedBox(width: 8),
+          Expanded(child: Text('Estimate from duration and your weight: ~$estimate kcal', style: AppText.bodySmall)),
+        ]),
+      ],
+      const SizedBox(height: 14),
+      AppButton('Save', onPressed: () {
+        final k = double.tryParse(_kcal.text.trim());
+        if (k != null && k >= 0) Navigator.pop(context, (kcal: k));
+      }),
+      const SizedBox(height: 8),
+      AppButton('Use estimate', kind: AppButtonKind.text, onPressed: () => Navigator.pop(context, (kcal: null))),
+    ]);
+  }
 }

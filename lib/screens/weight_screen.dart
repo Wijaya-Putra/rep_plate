@@ -62,7 +62,28 @@ class WeightScreen extends StatelessWidget {
             if (!snapshot.hasData) return const AppLoading();
             final entries = snapshot.data![0] as List<WeightEntry>;
             final trend = snapshot.data![1] as List<TrendPoint>;
-            if (entries.isEmpty) return const Center(child: Text('No Weight Entries yet'));
+            if (entries.isEmpty) {
+              return ListView(padding: const EdgeInsets.all(16), children: [
+                AppCard(
+                  padding: const EdgeInsets.fromLTRB(18, 22, 18, 22),
+                  child: Column(children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(16)),
+                      child: const Icon(LucideIcons.scale, size: 28, color: AppColors.primary),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text('No Weight Entries yet',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
+                    const SizedBox(height: 8),
+                    const Text('Log your weight to see the 7-day average and your progress toward your Goal.',
+                        style: TextStyle(fontSize: 14, height: 20 / 14, color: AppColors.inkMuted),
+                        textAlign: TextAlign.center),
+                  ]),
+                ),
+              ]);
+            }
             return ListView(padding: const EdgeInsets.all(16), children: [
               AppCard(
                 padding: const EdgeInsets.all(16),
