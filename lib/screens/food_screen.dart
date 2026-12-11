@@ -1,5 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
@@ -7,6 +7,7 @@ import 'food_form_screen.dart';
 import 'food_log_screen.dart';
 import 'meal_slots_screen.dart';
 import 'saved_meals_screen.dart';
+import 'ui.dart';
 
 /// Food tab: a Daily / Stats toggle over a month of days. Add a view by adding an entry to [_views].
 class FoodTab extends StatefulWidget {
@@ -29,12 +30,12 @@ class _FoodTabState extends State<FoodTab> {
     'stats': ('Stats', () => FoodStats(app: widget.app, now: widget.now)),
   };
 
-  void _push(Widget screen) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+  void _push(Widget screen) => pushScreen<void>(context, screen);
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Food'), actions: [
+  Widget build(BuildContext context) => AppPage(
+        title: 'Food',
+        actions: [
           ShadIconButton.ghost(
               icon: const Icon(LucideIcons.settings2),
               onPressed: () => _push(MealSlotsScreen(app: widget.app))),
@@ -44,7 +45,7 @@ class _FoodTabState extends State<FoodTab> {
           ShadIconButton.ghost(
               icon: const Icon(LucideIcons.plus),
               onPressed: () => _push(FoodPickerScreen(app: widget.app))),
-        ]),
+        ],
         body: Column(children: [
           Padding(
             padding: const EdgeInsets.all(8),
@@ -140,7 +141,8 @@ class _DayCard extends StatelessWidget {
       child: ShadCard(
         padding: EdgeInsets.zero,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          InkWell(
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: onToggle,
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -165,16 +167,16 @@ class _DayCard extends StatelessWidget {
                 child: Text(slot.name, style: theme.textTheme.small),
               ),
               for (final e in entries)
-                InkWell(
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => EntryScreen(app: app, foodName: e.foodName, entry: e))),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => pushScreen<void>(context, EntryScreen(app: app, foodName: e.foodName, entry: e)),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     child: Row(children: [
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(e.foodName),
-                          Text('${e.amountText} · ${TimeOfDay.fromDateTime(e.at).format(context)}',
+                          Text('${e.amountText} · ${formatTime(e.at)}',
                               style: theme.textTheme.muted),
                         ]),
                       ),

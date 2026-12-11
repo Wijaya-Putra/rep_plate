@@ -1,6 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
+import 'ui.dart';
 
 const _labels = {
   Target.kcal: 'Calorie Target (kcal)',
@@ -15,35 +17,6 @@ int _value(DailyTargets t, Target k) => switch (k) {
       Target.fatG => t.fatG,
       Target.carbsG => t.carbsG,
     };
-
-/// Shows the Calorie Target and macro targets on the Today screen. Tap to edit.
-class TargetsSummary extends StatelessWidget {
-  const TargetsSummary({super.key, required this.app});
-
-  final AppLayer app;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return FutureBuilder<DailyTargets?>(
-      future: app.targets.today(),
-      builder: (context, snapshot) {
-        final t = snapshot.data;
-        if (t == null) return const SizedBox.shrink();
-        return InkWell(
-          onTap: () => Navigator.of(context)
-              .push(MaterialPageRoute<void>(builder: (_) => TargetsScreen(app: app))),
-          child: Column(children: [
-            Text('Calorie Target', style: text.titleMedium),
-            Text('${t.kcal} kcal', style: text.displayMedium),
-            Text('Protein ${t.proteinG} g · Fat ${t.fatG} g · Carbohydrates ${t.carbsG} g',
-                textAlign: TextAlign.center, style: text.bodyLarge),
-          ]),
-        );
-      },
-    );
-  }
-}
 
 /// Edit each target. An empty field or the reset button uses the default.
 class TargetsScreen extends StatefulWidget {
@@ -106,33 +79,31 @@ class _TargetsScreenState extends State<TargetsScreen> {
   @override
   Widget build(BuildContext context) {
     final t = _current;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Targets')),
+    return AppPage(
+      title: 'Targets',
       body: t == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 for (final k in Target.values)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 16),
-                    child: TextField(
+                    child: ShadInputFormField(
                       controller: _fields[k],
                       keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: _labels[k],
-                        helperText: t.overridden.contains(k) ? 'Set by hand' : 'Default',
-                        suffixIcon: t.overridden.contains(k)
-                            ? IconButton(
-                                icon: const Icon(Icons.restart_alt),
-                                tooltip: 'Reset to default',
-                                onPressed: () => _reset(k),
-                              )
-                            : null,
-                      ),
+                      label: Text(_labels[k]!),
+                      description: Text(t.overridden.contains(k) ? 'Set by hand' : 'Default'),
+                      trailing: t.overridden.contains(k)
+                          ? AppIconButton(
+                              icon: LucideIcons.rotateCcw,
+                              tooltip: 'Reset to default',
+                              onPressed: () => _reset(k),
+                            )
+                          : null,
                     ),
                   ),
-                FilledButton(onPressed: _save, child: const Text('Save')),
+                ShadButton(onPressed: _save, child: const Text('Save')),
               ],
             ),
     );

@@ -1,15 +1,15 @@
 import 'dart:math';
 
 import 'package:fl_chart/fl_chart.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import 'routines_screen.dart';
+import 'ui.dart';
 import 'workout_screen.dart';
 
-void _push(BuildContext context, Widget screen) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+void _push(BuildContext context, Widget screen) => pushScreen<void>(context, screen);
 
 /// Resumes the Workout in progress, or starts one (from a Routine if [routineId] is set), then opens it.
 Future<void> _start(
@@ -75,8 +75,9 @@ class WorkoutTab extends StatelessWidget {
         future: app.routines.all(),
         builder: (context, snapshot) {
           final routines = snapshot.data;
-          return Scaffold(
-            body: SafeArea(
+          return ColoredBox(
+            color: theme.colorScheme.background,
+            child: SafeArea(
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
@@ -95,7 +96,7 @@ class WorkoutTab extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   if (routines == null)
-                    const Center(child: CircularProgressIndicator())
+                    const AppLoading()
                   else if (routines.isEmpty)
                     Center(
                       child: Text(
@@ -187,12 +188,10 @@ class RoutineDetailScreen extends StatelessWidget {
       builder: (context, snapshot) {
         final r = snapshot.data;
         if (r == null) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
+          return const AppLoading();
         }
-        return Scaffold(
-          appBar: AppBar(title: Text(r.name)),
+        return AppPage(
+          title: r.name,
           body: ListView(
             padding: const EdgeInsets.all(16),
             children: [

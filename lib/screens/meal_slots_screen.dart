@@ -1,6 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
+import 'ui.dart';
 
 /// Rename, add, remove and reorder Meal Slots.
 class MealSlotsScreen extends StatelessWidget {
@@ -9,7 +11,7 @@ class MealSlotsScreen extends StatelessWidget {
   final AppLayer app;
 
   Future<void> _add(BuildContext context) async {
-    final name = await showDialog<String>(
+    final name = await showShadDialog<String>(
       context: context,
       builder: (_) => const _NameDialog(title: 'Add Meal Slot'),
     );
@@ -17,7 +19,7 @@ class MealSlotsScreen extends StatelessWidget {
   }
 
   Future<void> _rename(BuildContext context, MealSlot slot) async {
-    final name = await showDialog<String>(
+    final name = await showShadDialog<String>(
       context: context,
       builder: (_) => _NameDialog(title: 'Rename Meal Slot', initial: slot.name),
     );
@@ -29,15 +31,15 @@ class MealSlotsScreen extends StatelessWidget {
     int? moveTo;
     if (await app.foodLog.hasEntries(slot.id)) {
       if (!context.mounted) return;
-      moveTo = await showDialog<int>(
+      moveTo = await showShadDialog<int>(
         context: context,
-        builder: (context) => SimpleDialog(
+        builder: (context) => ShadDialog(
           title: Text('Move the entries of ${slot.name} to'),
-          children: [
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
             for (final s in slots)
               if (s.id != slot.id)
-                SimpleDialogOption(onPressed: () => Navigator.pop(context, s.id), child: Text(s.name)),
-          ],
+                ShadButton.ghost(onPressed: () => Navigator.pop(context, s.id), child: Text(s.name)),
+          ]),
         ),
       );
       if (moveTo == null) return;
@@ -46,12 +48,11 @@ class MealSlotsScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Meal Slots')),
-    floatingActionButton: FloatingActionButton(
-      tooltip: 'Add Meal Slot',
+  Widget build(BuildContext context) => AppPage(
+    title: 'Meal Slots',
+    fab: ShadIconButton(
+      icon: const Icon(LucideIcons.plus),
       onPressed: () => _add(context),
-      child: const Icon(Icons.add),
     ),
     body: ListenableBuilder(
       listenable: app,
@@ -60,29 +61,33 @@ class MealSlotsScreen extends StatelessWidget {
         builder: (context, snapshot) {
           final slots = snapshot.data;
           if (slots == null) return const SizedBox.shrink();
-          return ReorderableListView(
+          return ReorderableList(
             padding: const EdgeInsets.only(bottom: 88),
+            itemCount: slots.length,
             onReorderItem: (from, to) {
               final ids = [for (final s in slots) s.id];
               final moved = ids.removeAt(from);
               ids.insert(to, moved);
               app.foodLog.reorderMealSlots(ids);
             },
-            children: [
-              for (final s in slots)
-                ListTile(
-                  key: ValueKey(s.id),
-                  title: Text(s.name),
+            itemBuilder: (context, i) {
+              final s = slots[i];
+              return ReorderableDelayedDragStartListener(
+                key: ValueKey(s.id),
+                index: i,
+                child: AppTile(
+                  title: s.name,
                   onTap: () => _rename(context, s),
                   trailing: slots.length > 1
-                      ? IconButton(
-                          icon: const Icon(Icons.delete),
+                      ? AppIconButton(
+                          icon: LucideIcons.trash2,
                           tooltip: 'Remove ${s.name}',
                           onPressed: () => _remove(context, s, slots),
                         )
                       : null,
                 ),
-            ],
+              );
+            },
           );
         },
       ),
@@ -116,17 +121,17 @@ class _NameDialogState extends State<_NameDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => ShadDialog(
     title: Text(widget.title),
-    content: TextField(
+    actions: [
+      ShadButton.outline(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      ShadButton(onPressed: _done, child: const Text('Save')),
+    ],
+    child: ShadInput(
       controller: _name,
       autofocus: true,
-      decoration: const InputDecoration(labelText: 'Name'),
+      placeholder: const Text('Name'),
       onSubmitted: (_) => _done(),
     ),
-    actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-      FilledButton(onPressed: _done, child: const Text('Save')),
-    ],
   );
 }

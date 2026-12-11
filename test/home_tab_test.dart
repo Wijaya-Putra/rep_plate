@@ -1,6 +1,5 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
 import 'package:rep_plate/screens/home_screen.dart';
@@ -26,7 +25,7 @@ void main() {
     final app = AppLayer(AppDatabase(NativeDatabase.memory()), clock: _Clock());
     addTearDown(() => tester.runAsync(app.close));
     await tester.runAsync(() => app.saveProfile(_profile));
-    await tester.pumpWidget(ShadApp(home: Scaffold(body: HomeBody(app: app, now: DateTime(2026, 12, 10)))));
+    await tester.pumpWidget(ShadApp(home: HomeBody(app: app, now: DateTime(2026, 12, 10))));
     await settle(tester);
     expect(find.textContaining('0 kcal eaten'), findsOneWidget);
     expect(find.textContaining('0 kcal burnt'), findsOneWidget);
@@ -50,7 +49,7 @@ void main() {
       clock.time = clock.time.add(const Duration(hours: 1));
       await app.workoutLog.finishWorkout(w);
     });
-    await tester.pumpWidget(ShadApp(home: Scaffold(body: HomeBody(app: app, now: DateTime(2026, 12, 10)))));
+    await tester.pumpWidget(ShadApp(home: HomeBody(app: app, now: DateTime(2026, 12, 10))));
     await settle(tester);
 
     expect(find.textContaining('300 kcal eaten'), findsOneWidget);

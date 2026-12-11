@@ -1,5 +1,6 @@
 import 'dart:ui' show Size;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
 import 'package:rep_plate/main.dart';
@@ -54,7 +55,7 @@ void main() {
       await tester.tap(find.text(e.key));
       await tester.pumpAndSettle();
       expect(find.byType(e.value), findsOneWidget, reason: e.key);
-      await tester.pageBack();
+      await tester.tap(find.byIcon(LucideIcons.arrowLeft));
       await tester.pumpAndSettle();
     }
     await tester.tap(find.text('Profile and Goal'));
@@ -76,7 +77,7 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(e.value), findsOneWidget, reason: e.key);
-      await tester.pageBack();
+      await tester.tap(find.byIcon(LucideIcons.arrowLeft));
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
     }

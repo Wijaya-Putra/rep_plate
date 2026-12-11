@@ -1,6 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
+import 'ui.dart';
 
 /// Exercise library: search, filter by muscle and equipment, and add custom Exercises.
 class ExercisesScreen extends StatefulWidget {
@@ -19,28 +21,30 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
   late final _filters =
       Future.wait([widget.app.training.muscles(), widget.app.training.equipment()]);
 
+  /// An empty string means Any.
   Widget _dropdown(String label, List<String> values, String? selected, ValueChanged<String?> onChanged) =>
       Expanded(
-        child: DropdownButtonFormField<String?>(
-          initialValue: selected,
-          isExpanded: true,
-          decoration: InputDecoration(labelText: label),
-          items: [
-            const DropdownMenuItem(value: null, child: Text('Any')),
-            for (final v in values) DropdownMenuItem(value: v, child: Text(v)),
+        child: ShadSelect<String>(
+          key: ValueKey((label, values.length)),
+          initialValue: selected ?? '',
+          placeholder: Text(label),
+          selectedOptionBuilder: (context, v) => Text(v.isEmpty ? '$label: Any' : v),
+          options: [
+            const ShadOption(value: '', child: Text('Any')),
+            for (final v in values) ShadOption(value: v, child: Text(v)),
           ],
-          onChanged: onChanged,
+          onChanged: (v) => onChanged(v == null || v.isEmpty ? null : v),
         ),
       );
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Exercises')),
-      floatingActionButton: FloatingActionButton.extended(
-        icon: const Icon(Icons.add),
-        label: const Text('Custom Exercise'),
-        onPressed: () => showDialog<void>(
+    return AppPage(
+      title: 'Exercises',
+      fab: ShadButton(
+        leading: const Icon(LucideIcons.plus),
+        child: const Text('Custom Exercise'),
+        onPressed: () => showShadDialog<void>(
           context: context,
           builder: (_) => _CustomExerciseDialog(app: widget.app),
         ),
@@ -48,9 +52,10 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: TextField(
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search by name'),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: ShadInput(
+              leading: const Icon(LucideIcons.search),
+              placeholder: const Text('Search by name'),
               onChanged: (q) => setState(() => _query = q),
             ),
           ),
@@ -77,7 +82,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                     .exercises(query: _query, muscle: _muscle, equipment: _equipment),
                 builder: (context, snapshot) {
                   final list = snapshot.data;
-                  if (list == null) return const Center(child: CircularProgressIndicator());
+                  if (list == null) return const AppLoading();
                   return ListView.builder(
                     itemCount: list.length + 1,
                     itemBuilder: (context, i) {
@@ -89,18 +94,16 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                         );
                       }
                       final e = list[i];
-                      return ListTile(
-                        leading: SizedBox.square(
+                      return ShadItem(
+                        media: SizedBox.square(
                           dimension: 48,
                           child: e.images.isEmpty
-                              ? const Icon(Icons.fitness_center)
+                              ? const Icon(LucideIcons.dumbbell)
                               : Image.asset(e.images.first, fit: BoxFit.cover, cacheWidth: 96),
                         ),
                         title: Text(e.name),
-                        subtitle: Text([e.type.label, ?e.equipment, ...e.primaryMuscles].join(' · ')),
-                        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                          builder: (_) => _ExerciseDetailScreen(exercise: e),
-                        )),
+                        description: Text([e.type.label, ?e.equipment, ...e.primaryMuscles].join(' · ')),
+                        onPressed: () => pushScreen<void>(context, _ExerciseDetailScreen(exercise: e)),
                       );
                     },
                   );
@@ -122,14 +125,14 @@ class _ExerciseDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final e = exercise;
-    return Scaffold(
-      appBar: AppBar(title: Text(e.name)),
+    return AppPage(
+      title: e.name,
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           for (final path in e.images)
             Padding(padding: const EdgeInsets.only(bottom: 8), child: Image.asset(path)),
-          Text(e.type.label, style: Theme.of(context).textTheme.titleMedium),
+          Text(e.type.label, style: ShadTheme.of(context).textTheme.large),
           if (e.equipment != null) Text('Equipment: ${e.equipment}'),
           if (e.primaryMuscles.isNotEmpty) Text('Muscles: ${e.primaryMuscles.join(', ')}'),
           if (e.secondaryMuscles.isNotEmpty) Text('Also: ${e.secondaryMuscles.join(', ')}'),
@@ -179,30 +182,28 @@ class _CustomExerciseDialogState extends State<_CustomExerciseDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return ShadDialog(
       title: const Text('Custom Exercise'),
-      content: Column(
+      actions: [
+        ShadButton.outline(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        ShadButton(onPressed: _save, child: const Text('Save')),
+      ],
+      child: Column(
         mainAxisSize: MainAxisSize.min,
+        spacing: 8,
         children: [
-          TextField(controller: _name, decoration: const InputDecoration(labelText: 'Name')),
-          DropdownButtonFormField<ExerciseType>(
+          ShadInput(controller: _name, placeholder: const Text('Name')),
+          ShadSelect<ExerciseType>(
             initialValue: _type,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Exercise Type'),
-            items: [
-              for (final t in ExerciseType.values) DropdownMenuItem(value: t, child: Text(t.label)),
-            ],
+            placeholder: const Text('Exercise Type'),
+            selectedOptionBuilder: (context, t) => Text(t.label),
+            options: [for (final t in ExerciseType.values) ShadOption(value: t, child: Text(t.label))],
             onChanged: (t) => setState(() => _type = t!),
           ),
-          TextField(
-              controller: _equipment, decoration: const InputDecoration(labelText: 'Equipment (optional)')),
-          TextField(controller: _muscle, decoration: const InputDecoration(labelText: 'Muscle (optional)')),
+          ShadInput(controller: _equipment, placeholder: const Text('Equipment (optional)')),
+          ShadInput(controller: _muscle, placeholder: const Text('Muscle (optional)')),
         ],
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-        FilledButton(onPressed: _save, child: const Text('Save')),
-      ],
     );
   }
 }

@@ -1,7 +1,9 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../database.dart';
+import 'ui.dart';
 
 /// Weight Entries with a chart of the 7-day average trend.
 class WeightScreen extends StatelessWidget {
@@ -15,32 +17,33 @@ class WeightScreen extends StatelessWidget {
   Future<void> _edit(BuildContext context, [WeightEntry? entry]) async {
     final kg = TextEditingController(text: entry?.kg.toString());
     var date = entry?.date ?? DateTime.now();
-    final saved = await showDialog<bool>(
+    final saved = await showShadDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
+        builder: (context, setState) => ShadDialog(
           title: Text(entry == null ? 'Log weight' : 'Edit Weight Entry'),
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(
+          actions: [
+            ShadButton.outline(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+            ShadButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save')),
+          ],
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ShadInput(
               controller: kg,
               autofocus: true,
-              decoration: const InputDecoration(labelText: 'Weight (kg)'),
+              placeholder: const Text('Weight (kg)'),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
             ),
-            TextButton.icon(
-              icon: const Icon(Icons.calendar_today),
-              label: Text(_date(date)),
+            const SizedBox(height: 8),
+            ShadButton.ghost(
+              leading: const Icon(LucideIcons.calendar),
+              child: Text(_date(date)),
               onPressed: () async {
-                final picked = await showDatePicker(
-                    context: context, initialDate: date, firstDate: DateTime(2000), lastDate: DateTime.now());
+                final picked = await pickDate(context,
+                    title: 'Date', initial: date, first: DateTime(2000), last: DateTime.now());
                 if (picked != null) setState(() => date = picked);
               },
             ),
           ]),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save')),
-          ],
         ),
       ),
     );
@@ -57,46 +60,42 @@ class WeightScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Weight')),
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Log weight',
-        onPressed: () => _edit(context),
-        child: const Icon(Icons.add),
-      ),
+    final theme = ShadTheme.of(context);
+    return AppPage(
+      title: 'Weight',
+      fab: ShadIconButton(icon: const Icon(LucideIcons.plus), onPressed: () => _edit(context)),
       body: ListenableBuilder(
         listenable: app,
         builder: (context, _) => FutureBuilder(
           future: Future.wait([app.review.weightEntries(), app.review.weightTrend()]),
           builder: (context, snapshot) {
-            if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+            if (!snapshot.hasData) return const AppLoading();
             final entries = snapshot.data![0] as List<WeightEntry>;
             final trend = snapshot.data![1] as List<TrendPoint>;
             if (entries.isEmpty) return const Center(child: Text('No Weight Entries yet'));
-            return ListView(children: [
+            return ListView(padding: const EdgeInsets.only(bottom: 88), children: [
               if (trend.length > 1)
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('7-day average: ${trend.last.kg.toStringAsFixed(1)} kg',
-                        style: Theme.of(context).textTheme.titleMedium),
+                    Text('7-day average: ${trend.last.kg.toStringAsFixed(1)} kg', style: theme.textTheme.large),
                     const SizedBox(height: 8),
                     SizedBox(
                       height: 180,
                       child: CustomPaint(
                         size: Size.infinite,
-                        painter: _TrendPainter(entries, trend, Theme.of(context).colorScheme),
+                        painter: _TrendPainter(entries, trend, theme.colorScheme),
                       ),
                     ),
                   ]),
                 ),
               for (final e in entries.reversed)
-                ListTile(
-                  title: Text('${e.kg} kg'),
-                  subtitle: Text(_date(e.date)),
+                AppTile(
+                  title: '${e.kg} kg',
+                  subtitle: _date(e.date),
                   onTap: () => _edit(context, e),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.delete_outline),
+                  trailing: AppIconButton(
+                    icon: LucideIcons.trash2,
                     tooltip: 'Delete Weight Entry',
                     onPressed: () => app.review.deleteWeight(e.id),
                   ),
@@ -115,7 +114,7 @@ class _TrendPainter extends CustomPainter {
 
   final List<WeightEntry> entries;
   final List<TrendPoint> trend;
-  final ColorScheme colors;
+  final ShadColorScheme colors;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -128,7 +127,7 @@ class _TrendPainter extends CustomPainter {
           days == 0 ? 0 : size.width * (d.difference(first).inHours / 24) / days,
           size.height * (hi - kg) / (hi - lo),
         );
-    final dot = Paint()..color = colors.outline;
+    final dot = Paint()..color = colors.mutedForeground;
     for (final e in entries) {
       canvas.drawCircle(at(e.date, e.kg), 2.5, dot);
     }

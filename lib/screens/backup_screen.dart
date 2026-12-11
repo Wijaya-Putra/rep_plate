@@ -1,10 +1,12 @@
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../app_layer.dart';
+import 'ui.dart';
 
 class BackupScreen extends StatelessWidget {
   const BackupScreen({super.key, required this.app});
@@ -21,47 +23,40 @@ class BackupScreen extends StatelessWidget {
   }
 
   Future<void> _import(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
     final file = await FilePicker.pickFile();
     if (file == null || !context.mounted) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Replace all data?'),
-        content: Text('All data on this phone will be replaced with the data in ${file.name}. '
-            'You cannot undo this.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Replace')),
-        ],
-      ),
+    final ok = await confirmDialog(
+      context,
+      title: 'Replace all data?',
+      body: 'All data on this phone will be replaced with the data in ${file.name}. You cannot undo this.',
+      confirm: 'Replace',
     );
-    if (ok != true) return;
+    if (!ok || !context.mounted) return;
     try {
       await app.backup.import(utf8.decode(await file.readAsBytes()));
-      messenger.showSnackBar(const SnackBar(content: Text('Backup imported.')));
+      if (context.mounted) showToast(context, 'Backup imported.');
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Import failed, nothing changed: $e')));
+      if (context.mounted) showToast(context, 'Import failed, nothing changed: $e');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Backup')),
+    return AppPage(
+      title: 'Backup',
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          FilledButton.icon(
+          ShadButton(
             onPressed: _export,
-            icon: const Icon(Icons.upload),
-            label: const Text('Export backup'),
+            leading: const Icon(LucideIcons.upload),
+            child: const Text('Export backup'),
           ),
           const SizedBox(height: 16),
-          OutlinedButton.icon(
+          ShadButton.outline(
             onPressed: () => _import(context),
-            icon: const Icon(Icons.download),
-            label: const Text('Import backup'),
+            leading: const Icon(LucideIcons.download),
+            child: const Text('Import backup'),
           ),
         ],
       ),

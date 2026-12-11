@@ -1,8 +1,9 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
+import 'ui.dart';
 import 'workout_screen.dart';
 
 const _captions = {
@@ -46,7 +47,7 @@ class _HomeBodyState extends State<HomeBody> {
         future: _load(now),
         builder: (context, snapshot) {
           final d = snapshot.data;
-          if (d == null) return const Center(child: CircularProgressIndicator());
+          if (d == null) return const AppLoading();
           final totals = d[0] as Map<Nutrient, NutrientTotal>;
           final t = d[1] as DailyTargets?;
           final burnt = d[2] as double;
@@ -102,14 +103,12 @@ class _HomeBodyState extends State<HomeBody> {
             Text('Recent Workouts', style: theme.textTheme.large),
             if (recent.isEmpty) const Padding(padding: EdgeInsets.only(top: 8), child: Text('No workouts yet')),
             for (final r in recent)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('${TimeOfDay.fromDateTime(r.workout.startedAt).format(context)}'
-                    ' · ${r.workout.startedAt.day}/${r.workout.startedAt.month}'),
-                subtitle: Text('${formatAmount(r.summary.volumeKg)} kg'
-                    '${r.personalRecords > 0 ? ' · ${r.personalRecords} PR' : ''}'),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => WorkoutScreen(app: app, workoutId: r.workout.id))),
+              AppTile(
+                title: '${formatTime(r.workout.startedAt)}'
+                    ' · ${r.workout.startedAt.day}/${r.workout.startedAt.month}',
+                subtitle: '${formatAmount(r.summary.volumeKg)} kg'
+                    '${r.personalRecords > 0 ? ' · ${r.personalRecords} PR' : ''}',
+                onTap: () => pushScreen<void>(context, WorkoutScreen(app: app, workoutId: r.workout.id)),
               ),
           ]);
         },

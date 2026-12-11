@@ -1,9 +1,10 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import 'exercises_screen.dart';
+import 'ui.dart';
 import 'weight_screen.dart';
 
 /// The Exercise library (search, filters, custom Exercises).
@@ -58,15 +59,15 @@ class StatisticsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = ShadTheme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Statistics')),
+    return AppPage(
+      title: 'Statistics',
       body: ListenableBuilder(
         listenable: app,
         builder: (context, _) => FutureBuilder<_Stats>(
           future: _load(),
           builder: (context, snapshot) {
             final s = snapshot.data;
-            if (s == null) return const Center(child: CircularProgressIndicator());
+            if (s == null) return const AppLoading();
             if (s.volumes.isEmpty) return const Center(child: Text('No finished Workouts yet'));
             return ListView(padding: const EdgeInsets.all(16), children: [
               ShadCard(
@@ -149,8 +150,8 @@ class _CalendarPageState extends State<CalendarPage> {
     final theme = ShadTheme.of(context);
     final lead = DateTime(_month.year, _month.month).weekday - 1; // Monday first
     final count = DateTime(_month.year, _month.month + 1, 0).day;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Calendar')),
+    return AppPage(
+      title: 'Calendar',
       body: ListenableBuilder(
         listenable: widget.app,
         builder: (context, _) => FutureBuilder<_DayData>(

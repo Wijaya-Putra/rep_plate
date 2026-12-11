@@ -1,8 +1,10 @@
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import 'food_form_screen.dart';
+import 'ui.dart';
 
 /// Copy the label-photo AI Prompt, paste the reply, see it checked, then edit and save. Pops with the new Food.
 class LabelPromptScreen extends StatefulWidget {
@@ -29,41 +31,36 @@ class _LabelPromptScreenState extends State<LabelPromptScreen> {
     if (r.food == null) return setState(() => _errors = r.errors);
     setState(() => _errors = []);
     final draft = Food(0, r.food!.name, FoodSource.label, r.food!.per100g);
-    final food = await Navigator.of(context)
-        .push<Food>(MaterialPageRoute(builder: (_) => FoodFormScreen(app: widget.app, draft: draft)));
+    final food = await pushScreen<Food>(context, FoodFormScreen(app: widget.app, draft: draft));
     if (food != null && mounted) Navigator.of(context).pop(food);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Label photo')),
+    final theme = ShadTheme.of(context);
+    return AppPage(
+      title: 'Label photo',
       body: ListView(padding: const EdgeInsets.all(16), children: [
         const Text('1. Copy the prompt. 2. Paste it into your AI chat with a photo of the label. '
             '3. Paste the reply here.'),
         const SizedBox(height: 8),
-        OutlinedButton.icon(
-          icon: const Icon(Icons.copy),
-          label: const Text('Copy prompt'),
+        ShadButton.outline(
+          leading: const Icon(LucideIcons.copy),
+          child: const Text('Copy prompt'),
           onPressed: () async {
             await Clipboard.setData(ClipboardData(text: labelPrompt));
-            if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Prompt copied')));
-            }
+            if (context.mounted) showToast(context, 'Prompt copied');
           },
         ),
         const SizedBox(height: 16),
-        TextField(
-          controller: _reply,
-          maxLines: 8,
-          decoration: const InputDecoration(labelText: 'AI reply', border: OutlineInputBorder()),
-        ),
+        const Text('AI reply'),
+        const SizedBox(height: 4),
+        ShadTextarea(controller: _reply, minHeight: 160),
         const SizedBox(height: 8),
-        FilledButton(onPressed: _check, child: const Text('Check reply')),
+        ShadButton(onPressed: _check, child: const Text('Check reply')),
         if (_errors.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Text('The reply is not valid. Nothing was saved.',
-              style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          Text('The reply is not valid. Nothing was saved.', style: TextStyle(color: theme.colorScheme.destructive)),
           for (final e in _errors) Text('• $e'),
         ],
       ]),

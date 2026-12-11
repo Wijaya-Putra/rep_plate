@@ -1,7 +1,9 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import 'food_log_screen.dart';
+import 'ui.dart';
 
 /// Adds a Serving to [food], such as "1 potong = 25 g". Pops with the new Serving.
 class ServingFormScreen extends StatefulWidget {
@@ -15,7 +17,7 @@ class ServingFormScreen extends StatefulWidget {
 }
 
 class _ServingFormScreenState extends State<ServingFormScreen> {
-  final _form = GlobalKey<FormState>();
+  final _form = GlobalKey<ShadFormState>();
   final _name = TextEditingController();
   final _grams = TextEditingController();
   bool _weighed = true;
@@ -37,23 +39,24 @@ class _ServingFormScreenState extends State<ServingFormScreen> {
   @override
   Widget build(BuildContext context) {
     const gap = SizedBox(height: 16);
-    return Scaffold(
-      appBar: AppBar(title: Text('New Serving of ${widget.food.name}')),
-      body: Form(
+    return AppPage(
+      title: 'New Serving of ${widget.food.name}',
+      body: ShadForm(
         key: _form,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            TextFormField(
+            ShadInputFormField(
               controller: _name,
               autofocus: true,
-              decoration: const InputDecoration(labelText: 'Name', hintText: '1 potong'),
-              validator: (s) => (s ?? '').trim().isEmpty ? 'Enter a name' : null,
+              label: const Text('Name'),
+              placeholder: const Text('1 potong'),
+              validator: (s) => s.trim().isEmpty ? 'Enter a name' : null,
             ),
             gap,
-            TextFormField(
+            ShadInputFormField(
               controller: _grams,
-              decoration: const InputDecoration(labelText: 'Weight (g)'),
+              label: const Text('Weight (g)'),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               validator: (s) {
                 final v = parseNumber(s);
@@ -61,16 +64,16 @@ class _ServingFormScreenState extends State<ServingFormScreen> {
               },
             ),
             gap,
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: true, label: Text('I weighed it')),
-                ButtonSegment(value: false, label: Text('I guessed it')),
+            ShadTabs<bool>(
+              value: _weighed,
+              onChanged: (v) => setState(() => _weighed = v),
+              tabs: const [
+                ShadTab(value: true, child: Text('I weighed it')),
+                ShadTab(value: false, child: Text('I guessed it')),
               ],
-              selected: {_weighed},
-              onSelectionChanged: (s) => setState(() => _weighed = s.first),
             ),
             gap,
-            FilledButton(onPressed: _save, child: const Text('Save')),
+            ShadButton(onPressed: _save, child: const Text('Save')),
           ],
         ),
       ),

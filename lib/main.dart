@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'app_layer.dart';
@@ -11,6 +11,7 @@ import 'screens/meal_slots_screen.dart';
 import 'screens/profile_shortcuts.dart';
 import 'screens/saved_meals_screen.dart';
 import 'screens/targets_screen.dart';
+import 'screens/ui.dart';
 import 'training/android_rest_notifier.dart';
 import 'screens/workout_screen.dart';
 import 'screens/workout_tab.dart';
@@ -62,19 +63,27 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final app = widget.app;
-    return Scaffold(
-      // HeroMode: hidden tabs each have a FAB with the default Hero tag, which breaks page pushes.
-      body: IndexedStack(index: _index, children: [
-        for (final (i, tab) in [
-          HomeTab(app: app),
-          FoodTab(app: app),
-          WorkoutTab(app: app),
-          ProfileTab(app: app),
-        ].indexed)
-          HeroMode(enabled: i == _index, child: tab),
-      ]),
-      bottomNavigationBar: SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+    return ColoredBox(
+      color: ShadTheme.of(context).colorScheme.background,
+      child: Column(children: [
+        // The bottom bar handles the bottom inset, so the pages do not.
+        Expanded(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeBottom: true,
+            child: IndexedStack(index: _index, children: [
+              for (final (i, tab) in [
+                HomeTab(app: app),
+                FoodTab(app: app),
+                WorkoutTab(app: app),
+                ProfileTab(app: app),
+              ].indexed)
+                HeroMode(enabled: i == _index, child: tab),
+            ]),
+          ),
+        ),
+        SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
           ActiveWorkoutBar(app: app),
           Row(children: [
           for (final (i, (label, icon)) in _tabs.indexed)
@@ -91,13 +100,13 @@ class _AppShellState extends State<AppShell> {
             ),
           ]),
         ]),
-      ),
+        ),
+      ]),
     );
   }
 }
 
-void _push(BuildContext context, Widget screen) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+void _push(BuildContext context, Widget screen) => pushScreen<void>(context, screen);
 
 void _editProfile(BuildContext context, AppLayer app, Profile? current) =>
     _push(context, ProfileScreen(app: app, initial: current));
@@ -116,17 +125,17 @@ class HomeTab extends StatelessWidget {
         future: app.profile(),
         builder: (context, snapshot) {
           final profile = snapshot.data;
-          return Scaffold(
-            appBar: AppBar(title: const Text('Today')),
-            floatingActionButton: profile == null ? null : LogFoodButton(app: app),
+          return AppPage(
+            title: 'Today',
+            fab: profile == null ? null : LogFoodButton(app: app),
             body: Center(
               child: switch (snapshot.connectionState) {
-                ConnectionState.done when profile == null => FilledButton(
+                ConnectionState.done when profile == null => ShadButton(
                     onPressed: () => _editProfile(context, app, null),
                     child: const Text('Set up your profile and Goal'),
                   ),
                 ConnectionState.done => HomeBody(app: app),
-                _ => const CircularProgressIndicator(),
+                _ => const AppLoading(),
               },
             ),
           );
@@ -157,8 +166,8 @@ class ProfileTab extends StatelessWidget {
       ('Saved Meals', LucideIcons.bookmark, () => SavedMealsScreen(app: app)),
       ('Backup', LucideIcons.archive, () => BackupScreen(app: app)),
     ];
-    return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
+    return AppPage(
+      title: 'Profile',
       body: ValueListenableBuilder<int>(
         valueListenable: app.profileChanges,
         builder: (context, _, _) => FutureBuilder<Profile?>(
@@ -196,11 +205,11 @@ class ProfileTab extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               for (final (label, icon, screen) in settings)
-                ListTile(
-                  leading: Icon(icon),
+                ShadItem(
+                  media: Icon(icon),
                   title: Text(label),
-                  trailing: const Icon(LucideIcons.chevronRight),
-                  onTap: () => _push(context, screen()),
+                  actions: const Icon(LucideIcons.chevronRight),
+                  onPressed: () => _push(context, screen()),
                 ),
             ]);
           },
@@ -221,7 +230,7 @@ class _ProfileLoader extends StatelessWidget {
         future: app.profile(),
         builder: (context, s) => s.connectionState == ConnectionState.done
             ? ProfileScreen(app: app, initial: s.data)
-            : const Scaffold(body: Center(child: CircularProgressIndicator())),
+            : const AppLoading(),
       );
 }
 
@@ -236,7 +245,7 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  final _form = GlobalKey<FormState>();
+  final _form = GlobalKey<ShadFormState>();
   late Sex _sex = widget.initial?.sex ?? Sex.male;
   late ActivityLevel _activity = widget.initial?.activity ?? ActivityLevel.moderate;
   late Goal _goal = widget.initial?.goal ?? Goal.lose;
@@ -251,7 +260,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   static double? _parse(String? s) => double.tryParse((s ?? '').trim().replaceAll(',', '.'));
 
   /// Accepts a number in [min, max]. The form is the only input path for now; the app layer does not re-check.
-  static FormFieldValidator<String> _range(double min, double max) => (s) {
+  static String? Function(String) _range(double min, double max) => (s) {
         final v = _parse(s);
         return v == null || v < min || v > max ? 'Enter a number from $min to $max' : null;
       };
@@ -281,74 +290,73 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     const gap = SizedBox(height: 16);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Profile and Goal')),
-      body: Form(
+    return AppPage(
+      title: 'Profile and Goal',
+      body: ShadForm(
         key: _form,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            SegmentedButton<Sex>(
-              segments: const [
-                ButtonSegment(value: Sex.male, label: Text('Male')),
-                ButtonSegment(value: Sex.female, label: Text('Female')),
+            ShadTabs<Sex>(
+              value: _sex,
+              onChanged: (s) => setState(() => _sex = s),
+              tabs: const [
+                ShadTab(value: Sex.male, child: Text('Male')),
+                ShadTab(value: Sex.female, child: Text('Female')),
               ],
-              selected: {_sex},
-              onSelectionChanged: (s) => setState(() => _sex = s.first),
             ),
             gap,
-            TextFormField(
+            ShadInputFormField(
               controller: _age,
-              decoration: const InputDecoration(labelText: 'Age (years)'),
+              label: const Text('Age (years)'),
               keyboardType: TextInputType.number,
               validator: _range(10, 120),
             ),
             gap,
-            TextFormField(
+            ShadInputFormField(
               controller: _height,
-              decoration: const InputDecoration(labelText: 'Height (cm)'),
+              label: const Text('Height (cm)'),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               validator: _range(100, 250),
             ),
             gap,
-            TextFormField(
+            ShadInputFormField(
               controller: _weight,
-              decoration: const InputDecoration(labelText: 'Weight (kg)'),
+              label: const Text('Weight (kg)'),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               validator: _range(30, 300),
             ),
             gap,
-            DropdownButtonFormField<ActivityLevel>(
+            const Text('Activity level'),
+            const SizedBox(height: 4),
+            ShadSelect<ActivityLevel>(
               initialValue: _activity,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Activity level'),
-              items: [
-                for (final a in ActivityLevel.values)
-                  DropdownMenuItem(value: a, child: Text(a.label)),
-              ],
+              minWidth: 200,
+              selectedOptionBuilder: (context, a) => Text(a.label),
+              options: [for (final a in ActivityLevel.values) ShadOption(value: a, child: Text(a.label))],
               onChanged: (a) => setState(() => _activity = a!),
             ),
             gap,
-            SegmentedButton<Goal>(
-              segments: const [
-                ButtonSegment(value: Goal.lose, label: Text('Lose')),
-                ButtonSegment(value: Goal.maintain, label: Text('Maintain')),
-                ButtonSegment(value: Goal.gain, label: Text('Gain')),
+            ShadTabs<Goal>(
+              value: _goal,
+              onChanged: (g) => setState(() => _goal = g),
+              tabs: const [
+                ShadTab(value: Goal.lose, child: Text('Lose')),
+                ShadTab(value: Goal.maintain, child: Text('Maintain')),
+                ShadTab(value: Goal.gain, child: Text('Gain')),
               ],
-              selected: {_goal},
-              onSelectionChanged: (s) => setState(() => _goal = s.first),
             ),
             if (_goal != Goal.maintain) ...[
               gap,
-              TextFormField(
+              ShadInputFormField(
                 controller: _rate,
-                decoration: const InputDecoration(labelText: 'Rate (kg per week)'),
+                label: const Text('Rate (kg per week)'),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 validator: _range(0.05, 1.5),
               ),
             ],
             gap,
-            FilledButton(onPressed: _save, child: const Text('Save')),
+            ShadButton(onPressed: _save, child: const Text('Save')),
           ],
         ),
       ),
