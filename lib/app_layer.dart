@@ -11,6 +11,7 @@ import 'targets/targets.dart';
 import 'training/training.dart';
 import 'training/workout_log.dart';
 
+export 'ai_prompts/label.dart';
 export 'backup/backup.dart';
 export 'food_log/food_log.dart';
 export 'nutrition/nutrition.dart';
