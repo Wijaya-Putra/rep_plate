@@ -17,11 +17,11 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.pumpWidget(ShadApp(home: FoodFormScreen(app: app)));
-    await t.tap(find.text('Save'));
+    await t.tap(find.text('Save food'));
     await t.pumpAndSettle();
     expect(find.text('Enter a name'), findsOneWidget);
     await t.enterText(find.byType(EditableText).first, 'Rice');
-    await t.tap(find.text('Save'));
+    await t.tap(find.text('Save food'));
     await t.pumpAndSettle();
     expect((await app.nutrition.foods()).map((f) => f.name), ['Rice']);
   });
@@ -31,7 +31,7 @@ void main() {
     await t.pumpWidget(ShadApp(home: EntryScreen(app: app, foodName: food.name, food: food)));
     await t.pumpAndSettle();
     await t.enterText(find.byType(EditableText).first, '200');
-    await t.tap(find.text('Save'));
+    await t.tap(find.textContaining('Add to'));
     await t.pumpAndSettle();
     expect((await app.foodLog.entries(DateTime.now())).single.grams, 200);
   });

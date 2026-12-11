@@ -27,10 +27,14 @@ class Targets {
   final void Function() _changed;
   final Future<Profile?> Function() _profile;
 
-  Future<DailyTargets?> today() async {
+  Future<DailyTargets?> today() async => _compute(await _db.select(_db.targetOverrides).getSingleOrNull());
+
+  /// The defaults from the profile and Goal, ignoring every override.
+  Future<DailyTargets?> suggested() => _compute(null);
+
+  Future<DailyTargets?> _compute(TargetOverrideRow? o) async {
     final p = await _profile();
     if (p == null) return null;
-    final o = await _db.select(_db.targetOverrides).getSingleOrNull();
     final kcal = o?.kcal ?? p.calorieTarget;
     final protein = o?.proteinG ?? 2.0 * p.weightKg;
     final fat = o?.fatG ?? kcal * 0.25 / 9;

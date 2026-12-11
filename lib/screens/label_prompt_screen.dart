@@ -1,9 +1,9 @@
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
+import '../design.dart';
 import 'food_form_screen.dart';
+import 'prompt_steps.dart';
 import 'ui.dart';
 
 /// Copy the label-photo AI Prompt, paste the reply, see it checked, then edit and save. Pops with the new Food.
@@ -37,31 +37,19 @@ class _LabelPromptScreenState extends State<LabelPromptScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = ShadTheme.of(context);
     return AppPage(
       title: 'Label photo',
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        const Text('1. Copy the prompt. 2. Paste it into your AI chat with a photo of the label. '
-            '3. Paste the reply here.'),
-        const SizedBox(height: 8),
-        ShadButton.outline(
-          leading: const Icon(LucideIcons.copy),
-          child: const Text('Copy prompt'),
-          onPressed: () async {
-            await Clipboard.setData(ClipboardData(text: labelPrompt));
-            if (context.mounted) showToast(context, 'Prompt copied');
-          },
+        PromptCard(
+          prompt: labelPrompt,
+          askText: 'Paste the prompt and a photo of the label into your AI app.',
+          reply: _reply,
+          onCheck: _check,
         ),
-        const SizedBox(height: 16),
-        const Text('AI reply'),
-        const SizedBox(height: 4),
-        ShadTextarea(controller: _reply, minHeight: 160),
-        const SizedBox(height: 8),
-        ShadButton(onPressed: _check, child: const Text('Check reply')),
         if (_errors.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Text('The reply is not valid. Nothing was saved.', style: TextStyle(color: theme.colorScheme.destructive)),
-          for (final e in _errors) Text('• $e'),
+          Text('The reply is not valid. Nothing was saved.', style: const TextStyle(color: AppColors.destructive)),
+          for (final e in _errors) Text('• $e', style: AppText.bodySmall),
         ],
       ]),
     );

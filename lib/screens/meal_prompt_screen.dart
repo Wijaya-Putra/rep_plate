@@ -1,8 +1,9 @@
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
+import '../design.dart';
+import 'prompt_steps.dart';
 import 'ui.dart';
 
 /// Copy the meal-photo AI Prompt, paste the reply, edit the items, save them.
@@ -46,33 +47,37 @@ class _MealPromptScreenState extends State<MealPromptScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final destructive = ShadTheme.of(context).colorScheme.destructive;
     return AppPage(
-      title: 'Meal photo AI Prompt',
+      title: 'Meal photo',
+      footer: _items.isEmpty ? null : AppButton('Save as Low accuracy entries', onPressed: _save),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        ShadButton.outline(
-          leading: const Icon(LucideIcons.copy),
-          child: const Text('Copy prompt'),
-          onPressed: () async {
-            await Clipboard.setData(ClipboardData(text: widget.app.mealPrompt.text));
-            if (context.mounted) showToast(context, 'Prompt copied');
-          },
+        PromptCard(
+          prompt: widget.app.mealPrompt.text,
+          askText: 'Paste the prompt and your meal photo into your AI app.',
+          reply: _reply,
+          onCheck: _check,
         ),
-        const SizedBox(height: 16),
-        const Text('Paste the AI reply'),
-        const SizedBox(height: 4),
-        ShadTextarea(controller: _reply, minHeight: 120),
-        ShadButton(onPressed: _check, child: const Text('Check reply')),
-        for (final e in _errors) Text(e, style: TextStyle(color: destructive)),
-        for (final (name, grams, _) in _items) ...[
-          ShadInput(controller: name, placeholder: const Text('Food')),
-          ShadInput(
-            controller: grams,
-            placeholder: const Text('Grams'),
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        for (final e in _errors) Padding(padding: const EdgeInsets.only(top: 8), child: Text(e, style: const TextStyle(color: AppColors.destructive))),
+        if (_items.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          const AppSectionLabel('Found in the reply'),
+          const SizedBox(height: 8),
+          AppCard(
+            child: Column(children: [
+              for (final (name, grams, _) in _items) ...[
+                ShadInput(controller: name, placeholder: const Text('Food')),
+                const SizedBox(height: 8),
+                ShadInput(
+                  controller: grams,
+                  placeholder: const Text('Grams'),
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  trailing: const Text('g'),
+                ),
+                const SizedBox(height: 12),
+              ],
+            ]),
           ),
         ],
-        if (_items.isNotEmpty) ShadButton(onPressed: _save, child: const Text('Save as Low accuracy entries')),
       ]),
     );
   }

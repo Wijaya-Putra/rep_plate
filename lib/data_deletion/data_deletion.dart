@@ -1,0 +1,84 @@
+import 'package:drift/drift.dart';
+
+import '../database.dart';
+import '../dates.dart';
+import '../nutrition/nutrients.dart';
+
+/// What the user can delete. The profile, Goal, targets, Meal Slots and Exercises are never deleted.
+enum DeleteCategory {
+  foodEntries,
+  workouts,
+  weightEntries,
+  routines,
+
+  /// Foods the user added (not the built-in TKPI ones) and all Saved Meals.
+  foodsAndMeals,
+}
+
+/// Inclusive days. Only Food entries, Workouts and Weight Entries have dates; other categories ignore it.
+typedef DeleteRange = ({DateTime from, DateTime to});
+
+class DataDeletion {
+  DataDeletion(this._db, this._changed);
+
+  final AppDatabase _db;
+  final void Function() _changed;
+
+  Future<void> deleteAll() => delete(DeleteCategory.values.toSet());
+
+  /// Deletes in one transaction, children before parents. Listeners are told once.
+  Future<void> delete(Set<DeleteCategory> categories, {DeleteRange? range}) async {
+    if (categories.isEmpty) return;
+    final start = range == null ? null : dateOnly(range.from);
+    // Next midnight, built from the calendar day so a daylight-saving day is not 23 or 25 hours.
+    final end = range == null ? null : DateTime(range.to.year, range.to.month, range.to.day + 1);
+    Expression<bool> within(Expression<DateTime> column) =>
+        start == null ? const Constant(true) : column.isBiggerOrEqualValue(start) & column.isSmallerThanValue(end!);
+
+    await _db.transaction(() async {
+      if (categories.contains(DeleteCategory.foodEntries)) {
+        final ids = _db.selectOnly(_db.foodLogEntries)
+          ..addColumns([_db.foodLogEntries.id])
+          ..where(within(_db.foodLogEntries.eatenAt));
+        await (_db.delete(_db.entryServings)..where((s) => s.entryId.isInQuery(ids))).go();
+        await (_db.delete(_db.foodLogEntries)..where((e) => within(e.eatenAt))).go();
+      }
+      if (categories.contains(DeleteCategory.workouts)) {
+        final workouts = _db.selectOnly(_db.workouts)
+          ..addColumns([_db.workouts.id])
+          ..where(within(_db.workouts.startedAt));
+        final exercises = _db.selectOnly(_db.workoutExercises)
+          ..addColumns([_db.workoutExercises.id])
+          ..where(_db.workoutExercises.workoutId.isInQuery(workouts));
+        await (_db.delete(_db.workoutSets)..where((s) => s.workoutExerciseId.isInQuery(exercises))).go();
+        await (_db.delete(_db.workoutExercises)..where((e) => e.workoutId.isInQuery(workouts))).go();
+        await (_db.delete(_db.workouts)..where((w) => within(w.startedAt))).go();
+      }
+      if (categories.contains(DeleteCategory.weightEntries)) {
+        await (_db.delete(_db.weightEntries)..where((w) => within(w.date))).go();
+      }
+      if (categories.contains(DeleteCategory.routines)) {
+        await _db.delete(_db.routineSets).go();
+        await _db.delete(_db.routineExercises).go();
+        await _db.delete(_db.routines).go();
+      }
+      if (categories.contains(DeleteCategory.foodsAndMeals)) {
+        await _db.delete(_db.savedMealItems).go();
+        await _db.delete(_db.savedMeals).go();
+        final mine = _db.selectOnly(_db.foods)
+          ..addColumns([_db.foods.id])
+          ..where(_db.foods.source.equalsValue(FoodSource.tkpi).not());
+        // Entries keep their name and nutrient copy; only the link goes.
+        await (_db.update(_db.foodLogEntries)..where((e) => e.foodId.isInQuery(mine)))
+            .write(const FoodLogEntriesCompanion(foodId: Value(null)));
+        await (_db.delete(_db.servings)..where((s) => s.foodId.isInQuery(mine))).go();
+        await (_db.delete(_db.recipeIngredients)
+              ..where((r) => r.recipeId.isInQuery(mine) | r.ingredientId.isInQuery(mine)))
+            .go();
+        await (_db.delete(_db.recipes)..where((r) => r.foodId.isInQuery(mine))).go();
+        await (_db.delete(_db.foods)..where((f) => f.source.equalsValue(FoodSource.tkpi).not())).go();
+      }
+    });
+    _changed();
+  }
+}
