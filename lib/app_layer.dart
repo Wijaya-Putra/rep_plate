@@ -7,6 +7,7 @@ import 'database.dart';
 import 'food_log/food_log.dart';
 import 'nutrition/nutrition.dart';
 import 'review/review.dart';
+import 'saved_meals/saved_meals.dart';
 import 'targets.dart';
 import 'targets/targets.dart';
 import 'training/stats.dart';
@@ -19,6 +20,7 @@ export 'backup/backup.dart';
 export 'food_log/food_log.dart';
 export 'nutrition/nutrition.dart';
 export 'review/review.dart';
+export 'saved_meals/saved_meals.dart';
 export 'targets.dart';
 export 'targets/targets.dart';
 export 'training/stats.dart';
@@ -36,6 +38,7 @@ class AppLayer extends ChangeNotifier {
   late final nutrition = Nutrition(_db, notifyListeners);
   late final foodLog = FoodLog(_db, notifyListeners);
   late final mealPrompt = MealPrompt(_db, nutrition, foodLog);
+  late final savedMeals = SavedMeals(_db, notifyListeners, foodLog);
 
   late final training = Training(_db, notifyListeners);
   late final targets = Targets(_db, notifyListeners, profile);
