@@ -224,7 +224,7 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
                   mainAxisExtent: 64,
                   children: [
                     _shortcut('Scan label', LucideIcons.scanText, _scanLabel, blue: true),
-                    _shortcut('Meal photo', LucideIcons.camera,
+                    _shortcut('Food photo', LucideIcons.camera,
                         () => pushScreen<void>(context, MealPromptScreen(app: app, day: widget.day, slot: _slot, now: widget.now)),
                         blue: true),
                     _shortcut('Saved Meals', LucideIcons.bookmark, () => pushScreen<void>(context, SavedMealsScreen(app: app))),

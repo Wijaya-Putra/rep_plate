@@ -5,7 +5,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../design.dart';
 import 'ui.dart';
 
-/// One numbered step in the AI Prompt card (design "Meal photo" screen).
+/// One numbered step in the AI Prompt card (design "Food photo" screen).
 class PromptStep extends StatelessWidget {
   const PromptStep(this.number, this.title, {super.key, required this.children});
 

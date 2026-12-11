@@ -16,7 +16,7 @@ const _rows = [
   (DeleteCategory.workouts, 'Workouts', 'Logged workouts and their Sets'),
   (DeleteCategory.weightEntries, 'Weight Entries', 'Everything in Measures'),
   (DeleteCategory.routines, 'Routines', 'Your saved Routines'),
-  (DeleteCategory.foodsAndMeals, 'My foods and Saved Meals', 'Foods and meals you created'),
+  (DeleteCategory.foodsAndMeals, 'My foods and Saved Meals', 'Foods and Saved Meals you created'),
 ];
 
 const _dated = {DeleteCategory.foodEntries, DeleteCategory.workouts, DeleteCategory.weightEntries};

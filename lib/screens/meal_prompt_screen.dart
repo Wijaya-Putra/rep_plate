@@ -62,12 +62,12 @@ class _MealPromptScreenState extends State<MealPromptScreen> {
   @override
   Widget build(BuildContext context) {
     return AppPage(
-      title: 'Meal photo',
+      title: 'Food photo',
       footer: _items.isEmpty ? null : AppButton('Save entry', onPressed: _save),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         PromptCard(
           prompt: widget.app.mealPrompt.text,
-          askText: 'Paste the prompt and your meal photo into your AI app.',
+          askText: 'Paste the prompt and your food photo into your AI app.',
           reply: _reply,
           onCheck: _check,
         ),

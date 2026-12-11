@@ -118,7 +118,7 @@ class _HomeBodyState extends State<HomeBody> {
                 color: const Color(0xFFFFFFFF), track: AppColors.primaryBarTrack, height: 8),
             const SizedBox(height: 12),
             if (firstDay)
-              const Text('Your Calorie Target for today. Log a meal to start counting down.',
+              const Text('Your Calorie Target for today. Log a food to start counting down.',
                   style: TextStyle(fontSize: 14))
             else
               Row(children: [
@@ -144,7 +144,7 @@ class _HomeBodyState extends State<HomeBody> {
             AppGroup(children: [
               AppTile(
                 icon: LucideIcons.utensils,
-                title: 'Log your first meal',
+                title: 'Log your first food',
                 subtitle: 'Search, scan a label or snap a photo',
                 onTap: () => pushScreen<void>(context, FoodPickerScreen(app: app)),
               ),
