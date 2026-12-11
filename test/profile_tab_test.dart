@@ -1,11 +1,12 @@
 import 'dart:ui' show Size;
+import 'package:flutter/widgets.dart' show EditableText;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
 import 'package:rep_plate/main.dart';
 import 'package:rep_plate/screens/backup_screen.dart';
-import 'package:rep_plate/screens/exercises_screen.dart';
+import 'package:rep_plate/screens/delete_data_screen.dart';
 import 'package:rep_plate/screens/meal_slots_screen.dart';
 import 'package:rep_plate/screens/profile_shortcuts.dart';
 import 'package:rep_plate/screens/weight_screen.dart';
@@ -32,13 +33,13 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('shows Goal summary, 2x2 grid and settings list', (tester) async {
+  testWidgets('shows Goal card and the settings groups', (tester) async {
     await openProfile(tester);
     expect(find.textContaining('Gain'), findsWidgets);
-    for (final t in ['Statistics', 'Exercises', 'Measures', 'Calendar']) {
+    for (final t in ['Statistics', 'Measures', 'Calendar']) {
       expect(find.text(t), findsOneWidget);
     }
-    for (final t in ['Profile and Goal', 'Calorie Target', 'Meal Slots', 'Saved Meals', 'Backup']) {
+    for (final t in ['Profile and Goal', 'Calorie Target', 'Meal Slots', 'Saved Meals', 'Backup', 'Delete data']) {
       expect(find.text(t), findsOneWidget);
     }
   });
@@ -50,6 +51,7 @@ void main() {
       'Meal Slots': MealSlotsScreen,
       'Saved Meals': SavedMealsScreen,
       'Backup': BackupScreen,
+      'Delete data': DeleteDataScreen,
     };
     for (final e in screens.entries) {
       await tester.tap(find.text(e.key));
@@ -67,7 +69,6 @@ void main() {
     await openProfile(tester);
     final pages = {
       'Statistics': StatisticsPage,
-      'Exercises': ExercisesScreen,
       'Measures': WeightScreen,
       'Calendar': CalendarPage,
     };
@@ -94,5 +95,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Lose'), findsOneWidget);
     expect((await tester.runAsync(app.profile))!.goal, Goal.lose);
+  });
+
+  testWidgets('Delete data deletes the chosen category after typing DELETE', (tester) async {
+    await openProfile(tester);
+    await tester.runAsync(() => app.review.logWeight(70, date: DateTime(2026, 12, 10)));
+    await tester.tap(find.text('Delete data'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Weight Entries'));
+    await tester.pump();
+    await tester.tap(find.text('Delete selected'));
+    await tester.pumpAndSettle();
+    expect(find.text('Type DELETE to confirm'), findsOneWidget);
+    await tester.tap(find.text('Delete selected').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Type DELETE to confirm'), findsOneWidget, reason: 'disabled until DELETE is typed');
+    await tester.enterText(find.byType(EditableText), 'DELETE');
+    await tester.pump();
+    await tester.tap(find.text('Delete selected').last);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    expect(await tester.runAsync(app.review.weightEntries), isEmpty);
+    expect((await tester.runAsync(app.profile)), isNotNull);
   });
 }
