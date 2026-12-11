@@ -48,6 +48,17 @@ class ExerciseSession {
   final List<WorkoutSet> sets;
 }
 
+enum WeekMeasure { duration, volume, reps }
+
+/// A finished Workout for the Home list. [personalRecords] counts Exercises where this Workout
+/// lifted more than every earlier Workout did.
+class RecentWorkout {
+  const RecentWorkout(this.workout, this.summary, this.personalRecords);
+  final Workout workout;
+  final WorkoutSummary summary;
+  final int personalRecords;
+}
+
 /// Volume, calories burned, Personal Records and Exercise history.
 class TrainingStats {
   TrainingStats(this._workoutLog, this._profile);
@@ -83,6 +94,53 @@ class TrainingStats {
           (kg == null || hours == null ? null : weightTrainingMet * kg * hours),
       w.caloriesBurntOverride == null,
     );
+  }
+
+  /// Per-week totals of finished Workouts, oldest first, ending with the week of [now].
+  /// Weeks start on Monday. Duration is in minutes, Volume in kg.
+  Future<List<double>> weeklySeries(WeekMeasure m, {required DateTime now, int weeks = 8}) async {
+    final monday = DateTime(now.year, now.month, now.day - (now.weekday - 1));
+    final series = List.filled(weeks, 0.0);
+    for (final w in await _workoutLog.pastWorkouts()) {
+      final day = DateTime(w.startedAt.year, w.startedAt.month, w.startedAt.day);
+      // Whole days, rounded: a DST shift makes a day 23 or 25 hours.
+      final i = weeks - 1 - ((monday.difference(day).inHours / 24).round() + 6) ~/ 7;
+      if (i < 0 || i >= weeks) continue;
+      series[i] += switch (m) {
+        WeekMeasure.duration => w.duration!.inSeconds / 60,
+        WeekMeasure.volume => (await summary(w.id)).volumeKg,
+        WeekMeasure.reps => (await summary(w.id)).totalReps,
+      };
+    }
+    return series;
+  }
+
+  /// Calories Burnt over the Workouts that started on [day]. Workouts without a value add 0.
+  Future<double> caloriesBurntOn(DateTime day) async {
+    var sum = 0.0;
+    for (final w in await _workoutLog.pastWorkouts()) {
+      final t = w.startedAt;
+      if (t.year == day.year && t.month == day.month && t.day == day.day) {
+        sum += (await summary(w.id)).caloriesBurnt ?? 0;
+      }
+    }
+    return sum;
+  }
+
+  /// The newest finished Workouts with their totals and Personal Record count.
+  Future<List<RecentWorkout>> recent({int limit = 5}) async {
+    final all = await _workoutLog.pastWorkouts(); // newest first
+    double top(LoggedExercise e) => _working(e).fold(0.0, (m, s) => max(m, s.weightKg ?? 0));
+    return [
+      for (final (i, w) in all.take(limit).indexed)
+        RecentWorkout(w, await summary(w.id), [
+          for (final e in w.exercises.where((e) => _external(e.exercise.type)))
+            if (top(e) > 0 &&
+                all.skip(i + 1).any((o) => o.exercises.any((x) => x.exercise.id == e.exercise.id)) &&
+                all.skip(i + 1).every((o) => o.exercises.where((x) => x.exercise.id == e.exercise.id).every((x) => top(x) < top(e))))
+              e,
+        ].length),
+    ];
   }
 
   /// Finished Workouts with Sets of the Exercise, newest first.

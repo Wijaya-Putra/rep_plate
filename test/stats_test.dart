@@ -167,4 +167,33 @@ void main() {
     ]);
     expect((await app.trainingStats.records(assisted)).bestWeightKg, 20);
   });
+
+  test('weekly series: Duration, Volume and Reps per Monday-start week, oldest first', () async {
+    final bench = await exercise('Bench', ExerciseType.weightReps);
+    // Mon 7 Dec 2026 is "now". Last week: Mon 30 Nov.
+    clock.time = DateTime(2026, 12, 2, 10);
+    await workout(bench, [(SetType.normal, 100, 3), (SetType.warmUp, 20, 10)], hours: 0.5);
+    clock.time = DateTime(2026, 12, 7, 9);
+    await workout(bench, [(SetType.normal, 80, 5)], hours: 1);
+    await workout(bench, [(SetType.normal, 60, 10)], hours: 1);
+    final now = DateTime(2026, 12, 7, 18);
+    final stats = app.trainingStats;
+    expect(await stats.weeklySeries(WeekMeasure.volume, now: now, weeks: 3), [0, 300, 1000]);
+    expect(await stats.weeklySeries(WeekMeasure.reps, now: now, weeks: 3), [0, 3, 15]);
+    expect(await stats.weeklySeries(WeekMeasure.duration, now: now, weeks: 3), [0, 30, 120]);
+  });
+
+  test('caloriesBurntOn adds the Workouts of one day; recent marks Personal Records', () async {
+    final bench = await exercise('Bench', ExerciseType.weightReps);
+    clock.time = DateTime(2026, 12, 1, 9);
+    await workout(bench, [(SetType.normal, 80, 5)]);
+    clock.time = DateTime(2026, 12, 7, 9);
+    await workout(bench, [(SetType.normal, 90, 5)]);
+    final stats = app.trainingStats;
+    expect(await stats.caloriesBurntOn(DateTime(2026, 12, 7)), 5.0 * 80 * 1);
+    expect(await stats.caloriesBurntOn(DateTime(2026, 12, 5)), 0);
+    final recent = await stats.recent(limit: 5);
+    expect([for (final r in recent) r.personalRecords], [1, 0]);
+    expect(recent.first.summary.volumeKg, 450);
+  });
 }

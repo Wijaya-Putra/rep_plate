@@ -6,6 +6,7 @@ import 'database.dart';
 import 'screens/backup_screen.dart';
 import 'screens/food_log_screen.dart';
 import 'screens/food_screen.dart';
+import 'screens/home_screen.dart';
 import 'screens/meal_slots_screen.dart';
 import 'screens/profile_shortcuts.dart';
 import 'screens/saved_meals_screen.dart';
@@ -98,7 +99,7 @@ void _push(BuildContext context, Widget screen) =>
 void _editProfile(BuildContext context, AppLayer app, Profile? current) =>
     _push(context, ProfileScreen(app: app, initial: current));
 
-/// Today's targets and food. Rebuilds on profile changes, not on every data change.
+/// Today, weekly chart and recent Workouts. Rebuilds on profile changes, not on every data change.
 class HomeTab extends StatelessWidget {
   const HomeTab({super.key, required this.app});
 
@@ -121,17 +122,7 @@ class HomeTab extends StatelessWidget {
                     onPressed: () => _editProfile(context, app, null),
                     child: const Text('Set up your profile and Goal'),
                   ),
-                ConnectionState.done => ListenableBuilder(
-                    listenable: app,
-                    builder: (context, _) => ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-                      children: [
-                        TargetsSummary(app: app),
-                        const SizedBox(height: 24),
-                        TodayFoodSection(app: app),
-                      ],
-                    ),
-                  ),
+                ConnectionState.done => HomeBody(app: app),
                 _ => const CircularProgressIndicator(),
               },
             ),
