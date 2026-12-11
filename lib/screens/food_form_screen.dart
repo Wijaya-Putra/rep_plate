@@ -4,7 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../app_layer.dart';
 import '../design.dart';
 import 'food_log_screen.dart';
-import 'label_prompt_screen.dart';
+import 'scan_label_screen.dart';
 import 'meal_prompt_screen.dart';
 import 'saved_meals_screen.dart';
 import 'ui.dart';
@@ -93,7 +93,7 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
   }
 
   Future<void> _scanLabel() async {
-    final food = await pushScreen<Food>(context, LabelPromptScreen(app: app));
+    final food = await pushScreen<Food>(context, ScanLabelScreen(app: app));
     if (food != null && mounted) _log(food);
   }
 
@@ -320,7 +320,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
       );
 
   Future<void> _fromLabel() async {
-    final food = await pushScreen<Food>(context, LabelPromptScreen(app: widget.app));
+    final food = await pushScreen<Food>(context, ScanLabelScreen(app: widget.app));
     if (food != null && mounted) Navigator.of(context).pop(food);
   }
 

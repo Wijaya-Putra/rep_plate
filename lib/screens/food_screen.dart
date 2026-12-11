@@ -6,7 +6,7 @@ import '../dates.dart';
 import '../design.dart';
 import 'food_form_screen.dart';
 import 'food_log_screen.dart';
-import 'label_prompt_screen.dart';
+import 'scan_label_screen.dart';
 import 'meal_slots_screen.dart';
 import 'saved_meals_screen.dart';
 import 'ui.dart';
@@ -212,7 +212,7 @@ class _FoodDailyState extends State<FoodDaily> {
       pushScreen<void>(context, FoodPickerScreen(app: app, day: _day, slot: slot, now: widget.now));
 
   Future<void> _scan() async {
-    final food = await pushScreen<Food>(context, LabelPromptScreen(app: app));
+    final food = await pushScreen<Food>(context, ScanLabelScreen(app: app));
     if (food != null && mounted) {
       await pushScreen<void>(context, EntryScreen(app: app, foodName: food.name, food: food, day: _day, now: widget.now));
     }
