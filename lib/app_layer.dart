@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import 'ai_prompts/meal_prompt.dart';
 import 'backup/backup.dart';
+import 'barcode/barcode.dart';
 import 'database.dart';
 import 'food_log/food_log.dart';
 import 'nutrition/nutrition.dart';
@@ -20,6 +21,7 @@ import 'training/workout_log.dart';
 export 'ai_prompts/label.dart';
 export 'ai_prompts/meal_prompt.dart';
 export 'backup/backup.dart';
+export 'barcode/barcode.dart';
 export 'food_log/food_log.dart';
 export 'nutrition/nutrition.dart';
 export 'nutrition/recipe.dart';
@@ -35,14 +37,16 @@ export 'training/workout_log.dart';
 
 /// The only thing screens talk to. Owns the database.
 class AppLayer extends ChangeNotifier {
-  AppLayer(this._db, {this._clock = const SystemClock(), this._restNotifier = const NoRestNotifier()});
+  AppLayer(this._db, {this._clock = const SystemClock(), this._off = const NoOffClient(), this._restNotifier = const NoRestNotifier()});
 
   final AppDatabase _db;
   final Clock _clock;
+  final OffClient _off;
   final RestNotifier _restNotifier;
 
   late final review = Review(_db, notifyListeners, _clock);
   late final nutrition = Nutrition(_db, notifyListeners);
+  late final barcodes = Barcodes(_db, nutrition, _off);
   late final recipes = Recipes(_db, notifyListeners);
   late final foodLog = FoodLog(_db, notifyListeners);
   late final mealPrompt = MealPrompt(_db, nutrition, foodLog);

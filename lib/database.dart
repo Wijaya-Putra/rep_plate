@@ -40,7 +40,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'rep_plate'));
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -48,6 +48,7 @@ class AppDatabase extends _$AppDatabase {
           for (final t in allTables) {
             await m.createTable(t);
           }
+          if (from < 8 && from > 0) await m.addColumn(foods, foods.barcode);
         },
         beforeOpen: (_) => seedMealSlots(this),
       );

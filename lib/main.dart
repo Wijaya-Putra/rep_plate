@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_layer.dart';
 import 'database.dart';
+import 'screens/about_screen.dart';
 import 'screens/backup_screen.dart';
 import 'screens/exercises_screen.dart';
 import 'screens/food_log_screen.dart';
@@ -14,7 +15,7 @@ import 'training/android_rest_notifier.dart';
 import 'screens/workout_screen.dart';
 
 void main() {
-  runApp(RepPlateApp(app: AppLayer(AppDatabase(), restNotifier: AndroidRestNotifier())));
+  runApp(RepPlateApp(app: AppLayer(AppDatabase(), off: HttpOffClient(), restNotifier: AndroidRestNotifier())));
 }
 
 class RepPlateApp extends StatelessWidget {
@@ -98,6 +99,12 @@ class TodayScreen extends StatelessWidget {
                   tooltip: 'Backup',
                   onPressed: () => Navigator.of(context)
                       .push(MaterialPageRoute<void>(builder: (_) => BackupScreen(app: app))),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.info_outline),
+                  tooltip: 'About',
+                  onPressed: () => Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => const AboutScreen())),
                 ),
                 if (profile != null)
                   IconButton(

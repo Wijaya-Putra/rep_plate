@@ -997,6 +997,17 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, FoodRow> {
         type: DriftSqlType.int,
         requiredDuringInsert: true,
       ).withConverter<FoodSource>($FoodsTable.$convertersource);
+  static const VerificationMeta _barcodeMeta = const VerificationMeta(
+    'barcode',
+  );
+  @override
+  late final GeneratedColumn<String> barcode = GeneratedColumn<String>(
+    'barcode',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     energyKcal,
@@ -1022,6 +1033,7 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, FoodRow> {
     id,
     name,
     source,
+    barcode,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1190,6 +1202,12 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, FoodRow> {
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
+    if (data.containsKey('barcode')) {
+      context.handle(
+        _barcodeMeta,
+        barcode.isAcceptableOrUnknown(data['barcode']!, _barcodeMeta),
+      );
+    }
     return context;
   }
 
@@ -1293,6 +1311,10 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, FoodRow> {
           data['${effectivePrefix}source'],
         )!,
       ),
+      barcode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}barcode'],
+      ),
     );
   }
 
@@ -1329,6 +1351,7 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
   final int id;
   final String name;
   final FoodSource source;
+  final String? barcode;
   const FoodRow({
     this.energyKcal,
     this.proteinG,
@@ -1353,6 +1376,7 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
     required this.id,
     required this.name,
     required this.source,
+    this.barcode,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1422,6 +1446,9 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
     {
       map['source'] = Variable<int>($FoodsTable.$convertersource.toSql(source));
     }
+    if (!nullToAbsent || barcode != null) {
+      map['barcode'] = Variable<String>(barcode);
+    }
     return map;
   }
 
@@ -1488,6 +1515,9 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
       id: Value(id),
       name: Value(name),
       source: Value(source),
+      barcode: barcode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(barcode),
     );
   }
 
@@ -1522,6 +1552,7 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
       source: $FoodsTable.$convertersource.fromJson(
         serializer.fromJson<int>(json['source']),
       ),
+      barcode: serializer.fromJson<String?>(json['barcode']),
     );
   }
   @override
@@ -1553,6 +1584,7 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
       'source': serializer.toJson<int>(
         $FoodsTable.$convertersource.toJson(source),
       ),
+      'barcode': serializer.toJson<String?>(barcode),
     };
   }
 
@@ -1580,6 +1612,7 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
     int? id,
     String? name,
     FoodSource? source,
+    Value<String?> barcode = const Value.absent(),
   }) => FoodRow(
     energyKcal: energyKcal.present ? energyKcal.value : this.energyKcal,
     proteinG: proteinG.present ? proteinG.value : this.proteinG,
@@ -1610,6 +1643,7 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
     id: id ?? this.id,
     name: name ?? this.name,
     source: source ?? this.source,
+    barcode: barcode.present ? barcode.value : this.barcode,
   );
   FoodRow copyWithCompanion(FoodsCompanion data) {
     return FoodRow(
@@ -1654,6 +1688,7 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       source: data.source.present ? data.source.value : this.source,
+      barcode: data.barcode.present ? data.barcode.value : this.barcode,
     );
   }
 
@@ -1682,7 +1717,8 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
           ..write('vitaminCMg: $vitaminCMg, ')
           ..write('id: $id, ')
           ..write('name: $name, ')
-          ..write('source: $source')
+          ..write('source: $source, ')
+          ..write('barcode: $barcode')
           ..write(')'))
         .toString();
   }
@@ -1712,6 +1748,7 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
     id,
     name,
     source,
+    barcode,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -1739,7 +1776,8 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
           other.vitaminCMg == this.vitaminCMg &&
           other.id == this.id &&
           other.name == this.name &&
-          other.source == this.source);
+          other.source == this.source &&
+          other.barcode == this.barcode);
 }
 
 class FoodsCompanion extends UpdateCompanion<FoodRow> {
@@ -1766,6 +1804,7 @@ class FoodsCompanion extends UpdateCompanion<FoodRow> {
   final Value<int> id;
   final Value<String> name;
   final Value<FoodSource> source;
+  final Value<String?> barcode;
   const FoodsCompanion({
     this.energyKcal = const Value.absent(),
     this.proteinG = const Value.absent(),
@@ -1790,6 +1829,7 @@ class FoodsCompanion extends UpdateCompanion<FoodRow> {
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.source = const Value.absent(),
+    this.barcode = const Value.absent(),
   });
   FoodsCompanion.insert({
     this.energyKcal = const Value.absent(),
@@ -1815,6 +1855,7 @@ class FoodsCompanion extends UpdateCompanion<FoodRow> {
     this.id = const Value.absent(),
     required String name,
     required FoodSource source,
+    this.barcode = const Value.absent(),
   }) : name = Value(name),
        source = Value(source);
   static Insertable<FoodRow> custom({
@@ -1841,6 +1882,7 @@ class FoodsCompanion extends UpdateCompanion<FoodRow> {
     Expression<int>? id,
     Expression<String>? name,
     Expression<int>? source,
+    Expression<String>? barcode,
   }) {
     return RawValuesInsertable({
       if (energyKcal != null) 'energy_kcal': energyKcal,
@@ -1866,6 +1908,7 @@ class FoodsCompanion extends UpdateCompanion<FoodRow> {
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (source != null) 'source': source,
+      if (barcode != null) 'barcode': barcode,
     });
   }
 
@@ -1893,6 +1936,7 @@ class FoodsCompanion extends UpdateCompanion<FoodRow> {
     Value<int>? id,
     Value<String>? name,
     Value<FoodSource>? source,
+    Value<String?>? barcode,
   }) {
     return FoodsCompanion(
       energyKcal: energyKcal ?? this.energyKcal,
@@ -1918,6 +1962,7 @@ class FoodsCompanion extends UpdateCompanion<FoodRow> {
       id: id ?? this.id,
       name: name ?? this.name,
       source: source ?? this.source,
+      barcode: barcode ?? this.barcode,
     );
   }
 
@@ -1995,6 +2040,9 @@ class FoodsCompanion extends UpdateCompanion<FoodRow> {
         $FoodsTable.$convertersource.toSql(source.value),
       );
     }
+    if (barcode.present) {
+      map['barcode'] = Variable<String>(barcode.value);
+    }
     return map;
   }
 
@@ -2023,7 +2071,8 @@ class FoodsCompanion extends UpdateCompanion<FoodRow> {
           ..write('vitaminCMg: $vitaminCMg, ')
           ..write('id: $id, ')
           ..write('name: $name, ')
-          ..write('source: $source')
+          ..write('source: $source, ')
+          ..write('barcode: $barcode')
           ..write(')'))
         .toString();
   }
@@ -8929,6 +8978,7 @@ typedef $$FoodsTableCreateCompanionBuilder = FoodsCompanion Function({
   Value<int> id,
   required String name,
   required FoodSource source,
+  Value<String?> barcode,
 });
 typedef $$FoodsTableUpdateCompanionBuilder = FoodsCompanion Function({
   Value<double?> energyKcal,
@@ -8954,6 +9004,7 @@ typedef $$FoodsTableUpdateCompanionBuilder = FoodsCompanion Function({
   Value<int> id,
   Value<String> name,
   Value<FoodSource> source,
+  Value<String?> barcode,
 });
 
 final class $$FoodsTableReferences
@@ -9157,6 +9208,11 @@ class $$FoodsTableFilterComposer extends Composer<_$AppDatabase, $FoodsTable> {
         column: $table.source,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
+
+  ColumnFilters<String> get barcode => $composableBuilder(
+    column: $table.barcode,
+    builder: (column) => ColumnFilters(column),
+  );
 
   Expression<bool> foodLogEntriesRefs(
     Expression<bool> Function($$FoodLogEntriesTableFilterComposer f) f,
@@ -9382,6 +9438,11 @@ class $$FoodsTableOrderingComposer
     column: $table.source,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get barcode => $composableBuilder(
+    column: $table.barcode,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$FoodsTableAnnotationComposer
@@ -9479,6 +9540,9 @@ class $$FoodsTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<FoodSource, int> get source =>
       $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get barcode =>
+      $composableBuilder(column: $table.barcode, builder: (column) => column);
 
   Expression<T> foodLogEntriesRefs<T extends Object>(
     Expression<T> Function($$FoodLogEntriesTableAnnotationComposer a) f,
@@ -9637,6 +9701,7 @@ class $$FoodsTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<FoodSource> source = const Value.absent(),
+                Value<String?> barcode = const Value.absent(),
               }) => FoodsCompanion(
                 energyKcal: energyKcal,
                 proteinG: proteinG,
@@ -9661,6 +9726,7 @@ class $$FoodsTableTableManager
                 id: id,
                 name: name,
                 source: source,
+                barcode: barcode,
               ),
           createCompanionCallback:
               ({
@@ -9687,6 +9753,7 @@ class $$FoodsTableTableManager
                 Value<int> id = const Value.absent(),
                 required String name,
                 required FoodSource source,
+                Value<String?> barcode = const Value.absent(),
               }) => FoodsCompanion.insert(
                 energyKcal: energyKcal,
                 proteinG: proteinG,
@@ -9711,6 +9778,7 @@ class $$FoodsTableTableManager
                 id: id,
                 name: name,
                 source: source,
+                barcode: barcode,
               ),
           withReferenceMapper: (p0) => p0
               .map(
