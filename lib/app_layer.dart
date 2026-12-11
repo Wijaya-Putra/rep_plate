@@ -7,6 +7,7 @@ import 'database.dart';
 import 'food_log/food_log.dart';
 import 'nutrition/nutrition.dart';
 import 'nutrition/recipe.dart';
+import 'review/adaptive_target.dart';
 import 'review/review.dart';
 import 'review/weekly_review.dart';
 import 'saved_meals/saved_meals.dart';
@@ -24,6 +25,7 @@ export 'backup/backup.dart';
 export 'food_log/food_log.dart';
 export 'nutrition/nutrition.dart';
 export 'nutrition/recipe.dart';
+export 'review/adaptive_target.dart';
 export 'review/review.dart';
 export 'review/weekly_review.dart';
 export 'saved_meals/saved_meals.dart';
@@ -61,6 +63,8 @@ class AppLayer extends ChangeNotifier {
   late final trainingStats = TrainingStats(workoutLog, profile);
   late final weeklyReview =
       WeeklyReview(_db, _clock, _reviewNotifier, review, foodLog, workoutLog, trainingStats, targets);
+
+  late final adaptiveTarget = AdaptiveTarget(_clock, review, foodLog, targets, profile);
 
   Future<Profile?> profile() async {
     final row = await _db.select(_db.profiles).getSingleOrNull();
