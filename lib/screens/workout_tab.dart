@@ -61,8 +61,9 @@ class WorkoutTab extends StatelessWidget {
     final name = await _askName(context);
     if (name == null) return;
     final id = await app.routines.create(name);
-    if (context.mounted)
+    if (context.mounted) {
       _push(context, RoutineDetailScreen(app: app, routineId: id));
+    }
   }
 
   @override
@@ -185,10 +186,11 @@ class RoutineDetailScreen extends StatelessWidget {
       future: app.routines.routine(routineId),
       builder: (context, snapshot) {
         final r = snapshot.data;
-        if (r == null)
+        if (r == null) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
+        }
         return Scaffold(
           appBar: AppBar(title: Text(r.name)),
           body: ListView(
