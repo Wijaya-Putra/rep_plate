@@ -45,10 +45,13 @@ class AppDatabase extends _$AppDatabase {
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onUpgrade: (m, from, to) async {
+          // An old Foods table can lack the barcode column.
+          final cols = await customSelect("PRAGMA table_info('foods')").get();
+          final needsBarcode = cols.isNotEmpty && !cols.any((c) => c.read<String>('name') == 'barcode');
           for (final t in allTables) {
             await m.createTable(t);
           }
-          if (from < 8 && from > 0) await m.addColumn(foods, foods.barcode);
+          if (needsBarcode) await m.addColumn(foods, foods.barcode);
         },
         beforeOpen: (_) => seedMealSlots(this),
       );
