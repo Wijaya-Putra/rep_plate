@@ -1,3 +1,4 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -25,8 +26,7 @@ class _FoodTabState extends State<FoodTab> {
 
   late final _views = <String, (String, Widget Function())>{
     'daily': ('Daily', () => FoodDaily(app: widget.app, now: widget.now)),
-    // #58 replaces this placeholder with the Stats view.
-    'stats': ('Stats', () => const Center(child: Text('Stats'))),
+    'stats': ('Stats', () => FoodStats(app: widget.app, now: widget.now)),
   };
 
   void _push(Widget screen) =>
@@ -188,5 +188,86 @@ class _DayCard extends StatelessWidget {
         ]),
       ),
     );
+  }
+}
+
+const _sliceColors = [
+  Color(0xFF2563EB), Color(0xFF16A34A), Color(0xFFF59E0B), Color(0xFFDC2626),
+  Color(0xFF9333EA), Color(0xFF0891B2), Color(0xFFDB2777), Color(0xFF65A30D), //
+];
+
+/// Pie chart and ranked list of kcal per Meal Slot for a day, week or month.
+class FoodStats extends StatefulWidget {
+  const FoodStats({super.key, required this.app, this.now});
+
+  final AppLayer app;
+  final DateTime? now;
+
+  @override
+  State<FoodStats> createState() => _FoodStatsState();
+}
+
+class _FoodStatsState extends State<FoodStats> {
+  FoodPeriod _period = FoodPeriod.day;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = widget.app;
+    final theme = ShadTheme.of(context);
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: ShadTabs<FoodPeriod>(
+          value: _period,
+          onChanged: (v) => setState(() => _period = v),
+          tabs: [
+            for (final p in FoodPeriod.values)
+              ShadTab(value: p, child: Text('${p.name[0].toUpperCase()}${p.name.substring(1)}')),
+          ],
+        ),
+      ),
+      Expanded(
+        child: ListenableBuilder(
+          listenable: app,
+          builder: (context, _) => FutureBuilder<List<(MealSlot, double)>>(
+            future: app.foodLog.kcalBySlot(_period, widget.now ?? DateTime.now()),
+            builder: (context, snapshot) {
+              final rows = snapshot.data;
+              if (rows == null) return const SizedBox.shrink();
+              if (rows.isEmpty) return const Center(child: Text('Nothing logged in this period'));
+              final total = rows.fold(0.0, (s, r) => s + r.$2);
+              return ListView(padding: const EdgeInsets.all(12), children: [
+                SizedBox(
+                  height: 200,
+                  child: PieChart(PieChartData(
+                    sectionsSpace: 2,
+                    centerSpaceRadius: 40,
+                    sections: [
+                      for (final (i, r) in rows.indexed)
+                        PieChartSectionData(
+                            value: r.$2, color: _sliceColors[i % _sliceColors.length], title: '', radius: 50),
+                    ],
+                  )),
+                ),
+                const SizedBox(height: 12),
+                for (final (i, r) in rows.indexed)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(children: [
+                      Container(width: 12, height: 12, color: _sliceColors[i % _sliceColors.length]),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(r.$1.name, style: theme.textTheme.p)),
+                      Text('${(r.$2 / total * 100).round()} %', style: theme.textTheme.muted),
+                      SizedBox(
+                          width: 90,
+                          child: Text('${formatAmount(r.$2)} kcal', textAlign: TextAlign.end, style: theme.textTheme.p)),
+                    ]),
+                  ),
+              ]);
+            },
+          ),
+        ),
+      ),
+    ]);
   }
 }

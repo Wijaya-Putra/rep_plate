@@ -48,4 +48,35 @@ void main() {
     await settle();
     expect(find.text('400 kcal'), findsOneWidget); // today total updated without reopening
   });
+
+  testWidgets('Stats: ranked Meal Slots with percent and kcal; period picker changes range', (tester) async {
+    final app = AppLayer(AppDatabase(NativeDatabase.memory()));
+    addTearDown(() => tester.runAsync(app.close));
+    await tester.runAsync(() async {
+      final slots = {for (final s in await app.foodLog.mealSlots()) s.name: s.id};
+      final rice = await app.nutrition.addFood('Rice', FoodSource.label, {Nutrient.energyKcal: 100});
+      await app.foodLog.log(rice, grams: 300, at: DateTime(2026, 12, 10, 8), slot: slots['Breakfast']!);
+      await app.foodLog.log(rice, grams: 100, at: DateTime(2026, 12, 10, 12), slot: slots['Lunch']!);
+      await app.foodLog.log(rice, grams: 100, at: DateTime(2026, 12, 3, 12), slot: slots['Lunch']!);
+    });
+    Future<void> settle() async {
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+    }
+
+    await tester.pumpWidget(ShadApp(home: FoodTab(app: app, now: DateTime(2026, 12, 10))));
+    await settle();
+    await tester.tap(find.text('Stats'));
+    await settle();
+    expect(find.text('Breakfast'), findsOneWidget);
+    expect(find.text('75 %'), findsOneWidget);
+    expect(find.text('300 kcal'), findsOneWidget);
+    expect(find.text('25 %'), findsOneWidget);
+
+    await tester.tap(find.text('Month'));
+    await settle();
+    expect(find.text('60 %'), findsOneWidget);
+    expect(find.text('200 kcal'), findsOneWidget);
+  });
 }
