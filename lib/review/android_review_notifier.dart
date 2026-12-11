@@ -26,6 +26,12 @@ class AndroidReviewNotifier implements ReviewNotifier {
         await android?.requestExactAlarmsPermission();
       }();
 
+  /// True when a tap on the notification started the app.
+  Future<bool> launchedByNotification() async {
+    await _init();
+    return (await _plugin.getNotificationAppLaunchDetails())?.didNotificationLaunchApp ?? false;
+  }
+
   @override
   Future<void> schedule(DateTime at) async {
     await _init();

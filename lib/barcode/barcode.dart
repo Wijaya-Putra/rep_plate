@@ -58,6 +58,11 @@ class HttpOffClient implements OffClient {
   }
 }
 
+/// Open Food Facts could not be reached or failed. This is not the same as "not found".
+class LookupFailed implements Exception {
+  const LookupFailed();
+}
+
 /// Barcode scan: own Foods first, then Open Food Facts.
 class Barcodes {
   Barcodes(this._db, this._nutrition, this._off);
@@ -67,6 +72,7 @@ class Barcodes {
   final OffClient _off;
 
   /// The Food for [barcode], or null when it is unknown (offer the label-photo AI Prompt or manual entry).
+  /// Throws [LookupFailed] when Open Food Facts cannot be reached; the user can still add the product by hand.
   /// An Open Food Facts hit is saved with its barcode, so the next scan works offline.
   Future<Food?> scan(String barcode) async {
     final row = await (_db.select(_db.foods)..where((f) => f.barcode.equals(barcode))..limit(1)).getSingleOrNull();
@@ -75,7 +81,7 @@ class Barcodes {
     try {
       product = await _off.lookup(barcode);
     } catch (_) {
-      return null; // offline or server error: the user can still add the product by hand
+      throw const LookupFailed();
     }
     if (product == null) return null;
     final food = await _nutrition.addFood(product.name, FoodSource.barcode, product.per100g);

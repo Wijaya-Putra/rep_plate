@@ -21,13 +21,20 @@ class _BarcodeScreenState extends State<BarcodeScreen> {
   Future<void> _onCode(String code) async {
     if (_busy) return;
     _busy = true;
-    var food = await widget.app.barcodes.scan(code);
+    Food? food;
+    var failed = false;
+    try {
+      food = await widget.app.barcodes.scan(code);
+    } on LookupFailed {
+      failed = true;
+    }
     if (food == null && mounted) {
       final label = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: const Text('Product not found'),
-          content: const Text('Add it from a label photo with an AI Prompt, or enter the values by hand.'),
+          title: Text(failed ? 'Lookup failed' : 'Product not found'),
+          content: Text('${failed ? 'Open Food Facts could not be reached. Scan again later, or add' : 'Add'} '
+              'it from a label photo with an AI Prompt, or enter the values by hand.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Enter by hand')),
             TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Label photo')),

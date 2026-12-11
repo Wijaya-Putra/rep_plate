@@ -45,10 +45,13 @@ void main() {
     expect((await app.nutrition.foods()).length, 1);
   });
 
-  test('a barcode that nobody knows returns null, also when offline', () async {
+  test('a barcode that nobody knows returns null', () async {
     expect(await app.barcodes.scan('0000'), isNull);
+  });
+
+  test('a network failure is not "not found"', () async {
     off.offline = true;
-    expect(await app.barcodes.scan('0000'), isNull);
+    expect(app.barcodes.scan('0000'), throwsA(isA<LookupFailed>()));
   });
 
   test('a manual or label Food gets its barcode, and the next scan finds it', () async {
