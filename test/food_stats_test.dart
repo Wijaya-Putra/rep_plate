@@ -49,4 +49,11 @@ void main() {
     expect(await app.foodLog.naEnergyCount(FoodPeriod.day, DateTime(2026, 12, 7)), 0);
     expect(await app.foodLog.naEnergyCount(FoodPeriod.month, DateTime(2026, 12, 1)), 1);
   });
+
+  test('kcal per day: one value for each day of the period, N/A left out', () async {
+    final week = await app.foodLog.kcalByDay(FoodPeriod.week, DateTime(2026, 12, 9));
+    expect([for (final (d, k) in week) '${d.day}:${k.round()}'], ['7:400', '8:0', '9:300', '10:0', '11:0', '12:0', '13:0']);
+    expect(await app.foodLog.kcalByDay(FoodPeriod.day, DateTime(2026, 12, 9)), [(DateTime(2026, 12, 9), 300.0)]);
+    expect((await app.foodLog.kcalByDay(FoodPeriod.month, DateTime(2026, 12, 9))).length, 31);
+  });
 }
