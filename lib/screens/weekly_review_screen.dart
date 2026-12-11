@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_layer.dart';
@@ -45,6 +46,14 @@ class _WeeklyReviewScreenState extends State<WeeklyReviewScreen> {
               ListTile(title: const Text('Average protein'), trailing: Text(protein)),
               ListTile(title: const Text('Weight trend change'), trailing: Text(_kg(r.trendChangeKg))),
               ListTile(title: const Text('Energy from High-accuracy entries'), trailing: Text(high)),
+              const Divider(),
+              OutlinedButton(
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: await widget.app.coachPrompt.text()));
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Prompt copied')));
+                },
+                child: const Text('Copy prompt for AI coach'),
+              ),
               const Divider(),
               DropdownButtonFormField<int>(
                 initialValue: s.weekStartDay,
