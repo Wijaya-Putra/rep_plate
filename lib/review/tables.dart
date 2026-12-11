@@ -20,3 +20,14 @@ class ReviewSettingsRows extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// One row only (id 1): the automatic backup folder and the review moment of the last backup.
+@DataClassName('AutoBackupRow')
+class AutoBackupRows extends Table {
+  IntColumn get id => integer().withDefault(const Constant(1))();
+  TextColumn get folder => text().nullable()();
+  DateTimeColumn get lastReview => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

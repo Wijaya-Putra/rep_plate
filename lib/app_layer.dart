@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import 'ai_prompts/coach_prompt.dart';
 import 'ai_prompts/meal_prompt.dart';
+import 'backup/auto_backup.dart';
 import 'backup/backup.dart';
 import 'barcode/barcode.dart';
 import 'database.dart';
@@ -24,6 +25,7 @@ import 'training/workout_log.dart';
 export 'ai_prompts/coach_prompt.dart';
 export 'ai_prompts/label.dart';
 export 'ai_prompts/meal_prompt.dart';
+export 'backup/auto_backup.dart';
 export 'backup/backup.dart';
 export 'barcode/barcode.dart';
 export 'food_log/food_log.dart';
@@ -70,6 +72,7 @@ class AppLayer extends ChangeNotifier {
   late final weeklyReview =
       WeeklyReview(_db, _clock, _reviewNotifier, review, foodLog, workoutLog, trainingStats, targets);
 
+  late final autoBackup = AutoBackup(_db, backup, weeklyReview);
   late final coachPrompt = CoachPrompt(profile, weeklyReview);
   late final adaptiveTarget = AdaptiveTarget(_clock, review, foodLog, targets, profile);
 

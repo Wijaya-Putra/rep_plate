@@ -45,6 +45,15 @@ class BackupScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _chooseFolder(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final path = await FilePicker.getDirectoryPath();
+    if (path == null) return;
+    await app.autoBackup.setFolder(path);
+    final warning = await app.autoBackup.runIfDue();
+    messenger.showSnackBar(SnackBar(content: Text(warning ?? 'Automatic backup folder set.')));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -62,6 +71,12 @@ class BackupScreen extends StatelessWidget {
             onPressed: () => _import(context),
             icon: const Icon(Icons.download),
             label: const Text('Import backup'),
+          ),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: () => _chooseFolder(context),
+            icon: const Icon(Icons.folder),
+            label: const Text('Automatic backup folder'),
           ),
         ],
       ),

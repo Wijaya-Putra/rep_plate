@@ -35,7 +35,7 @@ class Profiles extends Table {
 
 @DriftDatabase(tables: [Profiles, WeightEntries, Foods, MealSlots, FoodLogEntries, Exercises, Servings, EntryServings,
     TargetOverrides, Workouts, WorkoutExercises, WorkoutSets, SavedMeals, SavedMealItems, Recipes, RecipeIngredients,
-    Routines, RoutineExercises, RoutineSets, ReviewSettingsRows])
+    Routines, RoutineExercises, RoutineSets, ReviewSettingsRows, AutoBackupRows])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'rep_plate'));
 

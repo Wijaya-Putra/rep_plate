@@ -17,6 +17,7 @@ import 'training/android_rest_notifier.dart';
 import 'screens/workout_screen.dart';
 
 final _navigator = GlobalKey<NavigatorState>();
+final _messenger = GlobalKey<ScaffoldMessengerState>();
 
 void main() {
   late final AppLayer app;
@@ -26,6 +27,9 @@ void main() {
       reviewNotifier: AndroidReviewNotifier(() => _navigator.currentState
           ?.push(MaterialPageRoute<void>(builder: (_) => WeeklyReviewScreen(app: app)))));
   app.weeklyReview.scheduleNext();
+  app.autoBackup.runIfDue().then((warning) {
+    if (warning != null) _messenger.currentState?.showSnackBar(SnackBar(content: Text(warning)));
+  });
   runApp(RepPlateApp(app: app));
 }
 
@@ -38,6 +42,7 @@ class RepPlateApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       navigatorKey: _navigator,
+      scaffoldMessengerKey: _messenger,
       title: 'Rep & Plate',
       theme: ThemeData(colorSchemeSeed: Colors.teal),
       home: TodayScreen(app: app),
