@@ -65,6 +65,35 @@ class WorkoutSets extends Table {
   BoolColumn get done => boolean().withDefault(const Constant(false))();
 }
 
+/// A saved plan of Exercises with target Sets.
+@DataClassName('RoutineRow')
+class Routines extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  IntColumn get position => integer()();
+}
+
+/// One Exercise in a Routine, at [position] (0 first).
+@DataClassName('RoutineExerciseRow')
+class RoutineExercises extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get routineId => integer().references(Routines, #id)();
+  IntColumn get exerciseId => integer().references(Exercises, #id)();
+  IntColumn get position => integer()();
+}
+
+/// A target Set, in id order within its Exercise. Same fields as [WorkoutSets], never done.
+@DataClassName('RoutineSet')
+class RoutineSets extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get routineExerciseId => integer().references(RoutineExercises, #id)();
+  IntColumn get type => intEnum<SetType>()();
+  RealColumn get weightKg => real().nullable()();
+  IntColumn get reps => integer().nullable()();
+  IntColumn get durationSeconds => integer().nullable()();
+  RealColumn get distanceKm => real().nullable()();
+}
+
 /// Built-in (from free-exercise-db, [sourceId] set) and custom ([sourceId] null) Exercises.
 @DataClassName('Exercise')
 class Exercises extends Table {

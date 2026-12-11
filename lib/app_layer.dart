@@ -11,6 +11,7 @@ import 'review/review.dart';
 import 'saved_meals/saved_meals.dart';
 import 'targets.dart';
 import 'targets/targets.dart';
+import 'training/routines.dart';
 import 'training/stats.dart';
 import 'training/training.dart';
 import 'training/workout_log.dart';
@@ -25,6 +26,7 @@ export 'review/review.dart';
 export 'saved_meals/saved_meals.dart';
 export 'targets.dart';
 export 'targets/targets.dart';
+export 'training/routines.dart';
 export 'training/stats.dart';
 export 'training/training.dart';
 export 'training/workout_log.dart';
@@ -46,6 +48,7 @@ class AppLayer extends ChangeNotifier {
   late final training = Training(_db, notifyListeners);
   late final targets = Targets(_db, notifyListeners, profile);
   late final backup = Backup(_db, notifyListeners);
+  late final routines = Routines(_db, notifyListeners);
   late final workoutLog = WorkoutLog(_db, notifyListeners, _clock);
   late final trainingStats = TrainingStats(workoutLog, profile);
 
