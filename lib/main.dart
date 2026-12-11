@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_layer.dart';
 import 'database.dart';
+import 'screens/backup_screen.dart';
 import 'screens/exercises_screen.dart';
 import 'screens/food_log_screen.dart';
 import 'screens/weight_screen.dart';
@@ -60,6 +61,12 @@ class TodayScreen extends StatelessWidget {
                   tooltip: 'Weight',
                   onPressed: () => Navigator.of(context)
                       .push(MaterialPageRoute<void>(builder: (_) => WeightScreen(app: app))),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.backup),
+                  tooltip: 'Backup',
+                  onPressed: () => Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => BackupScreen(app: app))),
                 ),
                 if (profile != null)
                   IconButton(
