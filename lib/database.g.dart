@@ -8779,6 +8779,256 @@ class ReviewSettingsRowsCompanion extends UpdateCompanion<ReviewSettingsRow> {
   }
 }
 
+class $AutoBackupRowsTable extends AutoBackupRows
+    with TableInfo<$AutoBackupRowsTable, AutoBackupRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AutoBackupRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _folderMeta = const VerificationMeta('folder');
+  @override
+  late final GeneratedColumn<String> folder = GeneratedColumn<String>(
+    'folder',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastReviewMeta = const VerificationMeta(
+    'lastReview',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastReview = GeneratedColumn<DateTime>(
+    'last_review',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, folder, lastReview];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'auto_backup_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AutoBackupRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('folder')) {
+      context.handle(
+        _folderMeta,
+        folder.isAcceptableOrUnknown(data['folder']!, _folderMeta),
+      );
+    }
+    if (data.containsKey('last_review')) {
+      context.handle(
+        _lastReviewMeta,
+        lastReview.isAcceptableOrUnknown(data['last_review']!, _lastReviewMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AutoBackupRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AutoBackupRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      folder: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}folder'],
+      ),
+      lastReview: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_review'],
+      ),
+    );
+  }
+
+  @override
+  $AutoBackupRowsTable createAlias(String alias) {
+    return $AutoBackupRowsTable(attachedDatabase, alias);
+  }
+}
+
+class AutoBackupRow extends DataClass implements Insertable<AutoBackupRow> {
+  final int id;
+  final String? folder;
+  final DateTime? lastReview;
+  const AutoBackupRow({required this.id, this.folder, this.lastReview});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || folder != null) {
+      map['folder'] = Variable<String>(folder);
+    }
+    if (!nullToAbsent || lastReview != null) {
+      map['last_review'] = Variable<DateTime>(lastReview);
+    }
+    return map;
+  }
+
+  AutoBackupRowsCompanion toCompanion(bool nullToAbsent) {
+    return AutoBackupRowsCompanion(
+      id: Value(id),
+      folder: folder == null && nullToAbsent
+          ? const Value.absent()
+          : Value(folder),
+      lastReview: lastReview == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastReview),
+    );
+  }
+
+  factory AutoBackupRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AutoBackupRow(
+      id: serializer.fromJson<int>(json['id']),
+      folder: serializer.fromJson<String?>(json['folder']),
+      lastReview: serializer.fromJson<DateTime?>(json['lastReview']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'folder': serializer.toJson<String?>(folder),
+      'lastReview': serializer.toJson<DateTime?>(lastReview),
+    };
+  }
+
+  AutoBackupRow copyWith({
+    int? id,
+    Value<String?> folder = const Value.absent(),
+    Value<DateTime?> lastReview = const Value.absent(),
+  }) => AutoBackupRow(
+    id: id ?? this.id,
+    folder: folder.present ? folder.value : this.folder,
+    lastReview: lastReview.present ? lastReview.value : this.lastReview,
+  );
+  AutoBackupRow copyWithCompanion(AutoBackupRowsCompanion data) {
+    return AutoBackupRow(
+      id: data.id.present ? data.id.value : this.id,
+      folder: data.folder.present ? data.folder.value : this.folder,
+      lastReview: data.lastReview.present
+          ? data.lastReview.value
+          : this.lastReview,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AutoBackupRow(')
+          ..write('id: $id, ')
+          ..write('folder: $folder, ')
+          ..write('lastReview: $lastReview')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, folder, lastReview);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AutoBackupRow &&
+          other.id == this.id &&
+          other.folder == this.folder &&
+          other.lastReview == this.lastReview);
+}
+
+class AutoBackupRowsCompanion extends UpdateCompanion<AutoBackupRow> {
+  final Value<int> id;
+  final Value<String?> folder;
+  final Value<DateTime?> lastReview;
+  const AutoBackupRowsCompanion({
+    this.id = const Value.absent(),
+    this.folder = const Value.absent(),
+    this.lastReview = const Value.absent(),
+  });
+  AutoBackupRowsCompanion.insert({
+    this.id = const Value.absent(),
+    this.folder = const Value.absent(),
+    this.lastReview = const Value.absent(),
+  });
+  static Insertable<AutoBackupRow> custom({
+    Expression<int>? id,
+    Expression<String>? folder,
+    Expression<DateTime>? lastReview,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (folder != null) 'folder': folder,
+      if (lastReview != null) 'last_review': lastReview,
+    });
+  }
+
+  AutoBackupRowsCompanion copyWith({
+    Value<int>? id,
+    Value<String?>? folder,
+    Value<DateTime?>? lastReview,
+  }) {
+    return AutoBackupRowsCompanion(
+      id: id ?? this.id,
+      folder: folder ?? this.folder,
+      lastReview: lastReview ?? this.lastReview,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (folder.present) {
+      map['folder'] = Variable<String>(folder.value);
+    }
+    if (lastReview.present) {
+      map['last_review'] = Variable<DateTime>(lastReview.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AutoBackupRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('folder: $folder, ')
+          ..write('lastReview: $lastReview')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -8810,6 +9060,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $RoutineSetsTable routineSets = $RoutineSetsTable(this);
   late final $ReviewSettingsRowsTable reviewSettingsRows =
       $ReviewSettingsRowsTable(this);
+  late final $AutoBackupRowsTable autoBackupRows = $AutoBackupRowsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -8835,6 +9086,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     routineExercises,
     routineSets,
     reviewSettingsRows,
+    autoBackupRows,
   ];
 }
 
@@ -16364,6 +16616,175 @@ typedef $$ReviewSettingsRowsTableProcessedTableManager =
       ReviewSettingsRow,
       PrefetchHooks Function()
     >;
+typedef $$AutoBackupRowsTableCreateCompanionBuilder =
+    AutoBackupRowsCompanion Function({
+      Value<int> id,
+      Value<String?> folder,
+      Value<DateTime?> lastReview,
+    });
+typedef $$AutoBackupRowsTableUpdateCompanionBuilder =
+    AutoBackupRowsCompanion Function({
+      Value<int> id,
+      Value<String?> folder,
+      Value<DateTime?> lastReview,
+    });
+
+class $$AutoBackupRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $AutoBackupRowsTable> {
+  $$AutoBackupRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get folder => $composableBuilder(
+    column: $table.folder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastReview => $composableBuilder(
+    column: $table.lastReview,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AutoBackupRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AutoBackupRowsTable> {
+  $$AutoBackupRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get folder => $composableBuilder(
+    column: $table.folder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastReview => $composableBuilder(
+    column: $table.lastReview,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AutoBackupRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AutoBackupRowsTable> {
+  $$AutoBackupRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get folder =>
+      $composableBuilder(column: $table.folder, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastReview => $composableBuilder(
+    column: $table.lastReview,
+    builder: (column) => column,
+  );
+}
+
+class $$AutoBackupRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AutoBackupRowsTable,
+          AutoBackupRow,
+          $$AutoBackupRowsTableFilterComposer,
+          $$AutoBackupRowsTableOrderingComposer,
+          $$AutoBackupRowsTableAnnotationComposer,
+          $$AutoBackupRowsTableCreateCompanionBuilder,
+          $$AutoBackupRowsTableUpdateCompanionBuilder,
+          (
+            AutoBackupRow,
+            BaseReferences<_$AppDatabase, $AutoBackupRowsTable, AutoBackupRow>,
+          ),
+          AutoBackupRow,
+          PrefetchHooks Function()
+        > {
+  $$AutoBackupRowsTableTableManager(
+    _$AppDatabase db,
+    $AutoBackupRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AutoBackupRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AutoBackupRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AutoBackupRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String?> folder = const Value.absent(),
+                Value<DateTime?> lastReview = const Value.absent(),
+              }) => AutoBackupRowsCompanion(
+                id: id,
+                folder: folder,
+                lastReview: lastReview,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String?> folder = const Value.absent(),
+                Value<DateTime?> lastReview = const Value.absent(),
+              }) => AutoBackupRowsCompanion.insert(
+                id: id,
+                folder: folder,
+                lastReview: lastReview,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AutoBackupRowsTable, AutoBackupRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $AutoBackupRowsTable,
+                    AutoBackupRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AutoBackupRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AutoBackupRowsTable,
+      AutoBackupRow,
+      $$AutoBackupRowsTableFilterComposer,
+      $$AutoBackupRowsTableOrderingComposer,
+      $$AutoBackupRowsTableAnnotationComposer,
+      $$AutoBackupRowsTableCreateCompanionBuilder,
+      $$AutoBackupRowsTableUpdateCompanionBuilder,
+      (
+        AutoBackupRow,
+        BaseReferences<_$AppDatabase, $AutoBackupRowsTable, AutoBackupRow>,
+      ),
+      AutoBackupRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -16408,4 +16829,6 @@ class $AppDatabaseManager {
       $$RoutineSetsTableTableManager(_db, _db.routineSets);
   $$ReviewSettingsRowsTableTableManager get reviewSettingsRows =>
       $$ReviewSettingsRowsTableTableManager(_db, _db.reviewSettingsRows);
+  $$AutoBackupRowsTableTableManager get autoBackupRows =>
+      $$AutoBackupRowsTableTableManager(_db, _db.autoBackupRows);
 }

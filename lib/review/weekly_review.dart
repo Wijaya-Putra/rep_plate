@@ -98,6 +98,9 @@ class WeeklyReview {
   Future<void> scheduleNext() async => _notifier.schedule(_latest(await settings()).add(const Duration(days: 7)));
 
   /// The most recent review moment at or before now.
+  Future<DateTime> latestReview() async => _latest(await settings());
+
+  /// Same, for a given settings value.
   DateTime _latest(ReviewSettings s) {
     final now = _clock.now();
     var d = DateTime(now.year, now.month, now.day, s.hour, s.minute);
