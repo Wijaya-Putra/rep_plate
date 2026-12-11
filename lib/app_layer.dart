@@ -8,6 +8,7 @@ import 'food_log/food_log.dart';
 import 'nutrition/nutrition.dart';
 import 'nutrition/recipe.dart';
 import 'review/review.dart';
+import 'review/weekly_review.dart';
 import 'saved_meals/saved_meals.dart';
 import 'targets.dart';
 import 'targets/targets.dart';
@@ -24,6 +25,7 @@ export 'food_log/food_log.dart';
 export 'nutrition/nutrition.dart';
 export 'nutrition/recipe.dart';
 export 'review/review.dart';
+export 'review/weekly_review.dart';
 export 'saved_meals/saved_meals.dart';
 export 'targets.dart';
 export 'targets/targets.dart';
@@ -35,11 +37,13 @@ export 'training/workout_log.dart';
 
 /// The only thing screens talk to. Owns the database.
 class AppLayer extends ChangeNotifier {
-  AppLayer(this._db, {this._clock = const SystemClock(), this._restNotifier = const NoRestNotifier()});
+  AppLayer(this._db, {this._clock = const SystemClock(), this._restNotifier = const NoRestNotifier(),
+      this._reviewNotifier = const NoReviewNotifier()});
 
   final AppDatabase _db;
   final Clock _clock;
   final RestNotifier _restNotifier;
+  final ReviewNotifier _reviewNotifier;
 
   late final review = Review(_db, notifyListeners, _clock);
   late final nutrition = Nutrition(_db, notifyListeners);
@@ -55,6 +59,8 @@ class AppLayer extends ChangeNotifier {
   late final restTimer = RestTimer(_restNotifier, notifyListeners, _clock);
   late final workoutLog = WorkoutLog(_db, notifyListeners, _clock, restTimer);
   late final trainingStats = TrainingStats(workoutLog, profile);
+  late final weeklyReview =
+      WeeklyReview(_db, _clock, _reviewNotifier, review, foodLog, workoutLog, trainingStats, targets);
 
   Future<Profile?> profile() async {
     final row = await _db.select(_db.profiles).getSingleOrNull();

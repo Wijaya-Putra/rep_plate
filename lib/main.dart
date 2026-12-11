@@ -9,12 +9,22 @@ import 'screens/meal_prompt_screen.dart';
 import 'screens/meal_slots_screen.dart';
 import 'screens/saved_meals_screen.dart';
 import 'screens/targets_screen.dart';
+import 'screens/weekly_review_screen.dart';
 import 'screens/weight_screen.dart';
+import 'review/android_review_notifier.dart';
 import 'training/android_rest_notifier.dart';
 import 'screens/workout_screen.dart';
 
+final _navigator = GlobalKey<NavigatorState>();
+
 void main() {
-  runApp(RepPlateApp(app: AppLayer(AppDatabase(), restNotifier: AndroidRestNotifier())));
+  late final AppLayer app;
+  app = AppLayer(AppDatabase(),
+      restNotifier: AndroidRestNotifier(),
+      reviewNotifier: AndroidReviewNotifier(() => _navigator.currentState
+          ?.push(MaterialPageRoute<void>(builder: (_) => WeeklyReviewScreen(app: app)))));
+  app.weeklyReview.scheduleNext();
+  runApp(RepPlateApp(app: app));
 }
 
 class RepPlateApp extends StatelessWidget {
@@ -25,6 +35,7 @@ class RepPlateApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _navigator,
       title: 'Rep & Plate',
       theme: ThemeData(colorSchemeSeed: Colors.teal),
       home: TodayScreen(app: app),
@@ -92,6 +103,12 @@ class TodayScreen extends StatelessWidget {
                   tooltip: 'Weight',
                   onPressed: () => Navigator.of(context)
                       .push(MaterialPageRoute<void>(builder: (_) => WeightScreen(app: app))),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.event_note),
+                  tooltip: 'Weekly Review',
+                  onPressed: () => Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => WeeklyReviewScreen(app: app))),
                 ),
                 IconButton(
                   icon: const Icon(Icons.backup),
