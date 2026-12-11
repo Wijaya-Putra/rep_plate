@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'app_layer.dart';
 import 'database.dart';
+import 'design.dart';
 import 'screens/backup_screen.dart';
 import 'screens/food_log_screen.dart';
 import 'screens/food_screen.dart';
@@ -31,10 +32,7 @@ class RepPlateApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return ShadApp(
       title: 'Rep & Plate',
-      theme: ShadThemeData(
-        brightness: Brightness.light,
-        colorScheme: const ShadBlueColorScheme.light(),
-      ),
+      theme: appTheme(),
       home: AppShell(app: app),
     );
   }
@@ -84,22 +82,35 @@ class _AppShellState extends State<AppShell> {
         ),
         SafeArea(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ActiveWorkoutBar(app: app),
-          Row(children: [
-          for (final (i, (label, icon)) in _tabs.indexed)
-            Expanded(
-              child: ShadButton.ghost(
-                height: 56,
-                onPressed: () => setState(() => _index = i),
-                foregroundColor: i == _index ? ShadTheme.of(context).colorScheme.primary : null,
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(icon, size: 20),
-                  Text(label),
-                ]),
-              ),
+            ActiveWorkoutBar(app: app),
+            Container(
+              height: 64,
+              decoration: const BoxDecoration(
+                  color: AppColors.card, border: Border(top: BorderSide(color: AppColors.border))),
+              child: Row(children: [
+                for (final (i, (label, icon)) in _tabs.indexed)
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      selected: i == _index,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => setState(() => _index = i),
+                        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          Icon(icon, size: 22, color: i == _index ? AppColors.primary : AppColors.inkMuted),
+                          const SizedBox(height: 3),
+                          Text(label,
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: i == _index ? AppColors.primary : AppColors.inkMuted)),
+                        ]),
+                      ),
+                    ),
+                  ),
+              ]),
             ),
           ]),
-        ]),
         ),
       ]),
     );

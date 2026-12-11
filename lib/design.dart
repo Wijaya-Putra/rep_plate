@@ -1,0 +1,132 @@
+import 'package:flutter/widgets.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+
+/// Design tokens taken from the design canvas. See docs/design-tokens.md.
+abstract final class AppColors {
+  static const primary = Color(0xFF2B4CFF);
+  static const primaryDark = Color(0xFF1F3BD6); // links, active workout accents
+  static const primaryTint = Color(0xFFE3E8FF); // icon chips
+  static const primaryBarTrack = Color(0xFF6B83FF); // track on a primary card
+  static const primaryBarSoft = Color(0xFFD5DCFF); // past chart bars
+  static const ink = Color(0xFF0F172A); // text, dark button
+  static const inkMuted = Color(0xFF475569); // secondary text
+  static const inkFaint = Color(0xFF64748B); // chevrons
+  static const placeholder = Color(0xFF94A3B8); // placeholder, disabled
+  static const page = Color(0xFFEEF0F4); // page background, bar track
+  static const card = Color(0xFFFFFFFF);
+  static const border = Color(0xFFE2E8F0); // bars, inputs, header rule
+  static const divider = Color(0xFFF1F5F9); // rows inside a card
+  static const segmentTrack = Color(0xFFE2E6EE);
+  static const destructive = Color(0xFFDC2626);
+  static const destructiveTint = Color(0xFFFEE2E2);
+  static const destructiveDisabled = Color(0xFFFCA5A5);
+  static const success = Color(0xFF16A34A);
+  static const successTint = Color(0xFFDCFCE7);
+  static const warning = Color(0xFFF59E0B);
+  static const warningTint = Color(0xFFFEF3C7);
+  static const warningInk = Color(0xFF92400E);
+  static const sky = Color(0xFF0EA5E9); // Carbs bar
+  static const scrim = Color(0x730F172A); // 45% ink
+}
+
+abstract final class AppRadius {
+  static const double input = 12;
+  static const double button = 12;
+  static const double buttonSmall = 10;
+  static const double card = 18;
+  static const double hero = 22; // hero card, dialog
+  static const double stat = 16; // small stat card
+  static const double chip = 9; // icon chip
+}
+
+/// Text styles. Inter is not bundled (no offline file), so the system font is used.
+abstract final class AppText {
+  static const _w6 = FontWeight.w600;
+  static const pageTitle = TextStyle(fontSize: 28, height: 34 / 28, fontWeight: FontWeight.w700, letterSpacing: -0.56);
+  static const homeTitle = TextStyle(fontSize: 30, height: 34 / 30, fontWeight: FontWeight.w800, letterSpacing: -0.9);
+  static const barTitle = TextStyle(fontSize: 18, fontWeight: _w6);
+  static const sectionTitle = TextStyle(fontSize: 17, fontWeight: FontWeight.w700);
+  static const cardTitle = TextStyle(fontSize: 15, fontWeight: _w6);
+  static const body = TextStyle(fontSize: 15, fontWeight: FontWeight.w500);
+  static const bodySmall = TextStyle(fontSize: 13, color: AppColors.inkMuted);
+  static const label = TextStyle(fontSize: 13, fontWeight: _w6, color: AppColors.inkMuted);
+  static const caption = TextStyle(fontSize: 12, color: AppColors.inkMuted);
+  static const button = TextStyle(fontSize: 16, fontWeight: _w6);
+  static const input = TextStyle(fontSize: 16, color: AppColors.ink);
+
+  /// Big numbers. The design uses Barlow Condensed; not bundled, so tabular system digits.
+  static const stat = TextStyle(
+      fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()], color: AppColors.ink);
+}
+
+ShadDecoration _box(Color fill, Color line, double radius) => ShadDecoration(
+      color: fill,
+      border: ShadBorder.all(color: line, width: 1, radius: BorderRadius.circular(radius)),
+    );
+
+ShadThemeData appTheme() {
+  const r = AppRadius.button;
+  final buttonRadius = BorderRadius.circular(r);
+  final base = ShadDecoration(border: ShadBorder.all(radius: buttonRadius));
+  ShadButtonTheme button(Color bg, Color fg, {Color? line}) => ShadButtonTheme(
+        height: 52,
+        backgroundColor: bg,
+        foregroundColor: fg,
+        textStyle: AppText.button,
+        decoration: ShadDecoration(
+          border: ShadBorder.all(color: line ?? const Color(0x00000000), width: line == null ? 0 : 1, radius: buttonRadius),
+        ),
+      );
+  return ShadThemeData(
+    brightness: Brightness.light,
+    radius: BorderRadius.circular(r),
+    colorScheme: const ShadSlateColorScheme.light(
+      background: AppColors.page,
+      foreground: AppColors.ink,
+      card: AppColors.card,
+      cardForeground: AppColors.ink,
+      popover: AppColors.card,
+      popoverForeground: AppColors.ink,
+      primary: AppColors.primary,
+      primaryForeground: Color(0xFFFFFFFF),
+      secondary: AppColors.ink,
+      secondaryForeground: Color(0xFFFFFFFF),
+      muted: AppColors.page,
+      mutedForeground: AppColors.inkMuted,
+      accent: AppColors.primaryTint,
+      accentForeground: AppColors.ink,
+      destructive: AppColors.destructive,
+      destructiveForeground: Color(0xFFFFFFFF),
+      border: AppColors.border,
+      input: AppColors.border,
+      ring: AppColors.primary,
+    ),
+    primaryButtonTheme: button(AppColors.primary, const Color(0xFFFFFFFF)),
+    secondaryButtonTheme: button(AppColors.ink, const Color(0xFFFFFFFF)),
+    destructiveButtonTheme: button(AppColors.destructive, const Color(0xFFFFFFFF)),
+    outlineButtonTheme: button(AppColors.card, AppColors.ink, line: AppColors.border),
+    ghostButtonTheme: ShadButtonTheme(height: 44, textStyle: AppText.cardTitle, decoration: base),
+    cardTheme: const ShadCardTheme(
+      backgroundColor: AppColors.card,
+      radius: BorderRadius.all(Radius.circular(AppRadius.card)),
+      border: ShadBorder.none,
+      shadows: [],
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    ),
+    inputTheme: ShadInputTheme(
+      style: AppText.input,
+      placeholderStyle: AppText.input.copyWith(color: AppColors.placeholder),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      constraints: const BoxConstraints(minHeight: 48),
+      decoration: _box(AppColors.card, AppColors.border, AppRadius.input),
+    ),
+    primaryDialogTheme: const ShadDialogTheme(
+      radius: BorderRadius.all(Radius.circular(AppRadius.hero)),
+      backgroundColor: AppColors.card,
+    ),
+    alertDialogTheme: const ShadDialogTheme(
+      radius: BorderRadius.all(Radius.circular(AppRadius.hero)),
+      backgroundColor: AppColors.card,
+    ),
+  );
+}

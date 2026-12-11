@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../design.dart';
+
 /// A page route without Material. Replaces MaterialPageRoute.
 Route<T> appRoute<T>(Widget screen) => PageRouteBuilder<T>(
       pageBuilder: (_, _, _) => screen,
@@ -11,39 +13,67 @@ Route<T> appRoute<T>(Widget screen) => PageRouteBuilder<T>(
 Future<T?> pushScreen<T>(BuildContext context, Widget screen) =>
     Navigator.of(context).push<T>(appRoute<T>(screen));
 
-/// A page: title bar with back button and [actions], [body], and a floating [fab].
+/// A page. Tab roots (cannot pop) get the large title on the page background.
+/// Pushed screens get the white bar with back button, [title] and [actions].
+/// [subtitle] shows above a large title. [footer] pins a bar (for example a Save button) at the bottom.
 class AppPage extends StatelessWidget {
-  const AppPage({super.key, this.title, this.titleWidget, this.actions = const [], required this.body, this.fab})
+  const AppPage(
+      {super.key,
+      this.title,
+      this.titleWidget,
+      this.subtitle,
+      this.actions = const [],
+      required this.body,
+      this.fab,
+      this.footer})
       : assert((title == null) != (titleWidget == null));
 
   final String? title;
   final Widget? titleWidget;
+  final String? subtitle;
   final List<Widget> actions;
   final Widget body;
   final Widget? fab;
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
-    final theme = ShadTheme.of(context);
-    return ColoredBox(
-      color: theme.colorScheme.background,
-      child: SafeArea(
-        child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    final canPop = Navigator.of(context).canPop();
+    final header = canPop
+        ? Container(
+            height: 56,
+            padding: const EdgeInsets.only(left: 4, right: 6),
+            decoration: const BoxDecoration(
+                color: AppColors.card, border: Border(bottom: BorderSide(color: AppColors.border))),
             child: Row(children: [
-              if (Navigator.of(context).canPop())
-                AppIconButton(
-                    icon: LucideIcons.arrowLeft, tooltip: 'Back', onPressed: () => Navigator.of(context).maybePop()),
+              AppIconButton(
+                  icon: LucideIcons.arrowLeft, tooltip: 'Back', onPressed: () => Navigator.of(context).maybePop()),
+              const SizedBox(width: 4),
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: titleWidget ?? Text(title!, style: theme.textTheme.h4, overflow: TextOverflow.ellipsis),
-                ),
+                child: titleWidget ??
+                    Text(title!, style: AppText.barTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
               ...actions,
             ]),
-          ),
+          )
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 6, 8),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (subtitle != null)
+                    Text(subtitle!, style: AppText.label.copyWith(color: AppColors.inkMuted)),
+                  titleWidget ?? Text(title!, style: AppText.pageTitle),
+                ]),
+              ),
+              ...actions,
+            ]),
+          );
+    return ColoredBox(
+      color: AppColors.page,
+      child: SafeArea(
+        child: Column(children: [
+          header,
           Expanded(
             child: Padding(
               padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -53,24 +83,43 @@ class AppPage extends StatelessWidget {
               ]),
             ),
           ),
+          if (footer != null) AppBottomBar(child: footer!),
         ]),
       ),
     );
   }
 }
 
+/// White bar pinned at the bottom of a page, with a top rule.
+class AppBottomBar extends StatelessWidget {
+  const AppBottomBar({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        decoration: const BoxDecoration(
+            color: AppColors.card, border: Border(top: BorderSide(color: AppColors.border))),
+        child: child,
+      );
+}
+
 /// A ghost icon button with an accessibility label.
 class AppIconButton extends StatelessWidget {
-  const AppIconButton({super.key, required this.icon, required this.tooltip, this.onPressed});
+  const AppIconButton({super.key, required this.icon, required this.tooltip, this.onPressed, this.color});
 
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Semantics(
         label: tooltip,
-        child: ShadIconButton.ghost(icon: Icon(icon), onPressed: onPressed),
+        child: ShadIconButton.ghost(
+            width: 44, height: 44, icon: Icon(icon, size: 22, color: color ?? AppColors.ink), onPressed: onPressed),
       );
 }
 
@@ -87,7 +136,7 @@ void showToast(BuildContext context, String message) =>
 
 /// Asks for confirmation; true when the user taps [confirm].
 Future<bool> confirmDialog(BuildContext context,
-    {required String title, required String body, required String confirm}) async {
+    {required String title, required String body, required String confirm, bool destructive = false}) async {
   final ok = await showShadDialog<bool>(
     context: context,
     builder: (context) => ShadDialog.alert(
@@ -95,30 +144,392 @@ Future<bool> confirmDialog(BuildContext context,
       description: Text(body),
       actions: [
         ShadButton.outline(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-        ShadButton(onPressed: () => Navigator.pop(context, true), child: Text(confirm)),
+        destructive
+            ? ShadButton.destructive(onPressed: () => Navigator.pop(context, true), child: Text(confirm))
+            : ShadButton(onPressed: () => Navigator.pop(context, true), child: Text(confirm)),
       ],
     ),
   );
   return ok == true;
 }
 
-/// A tappable list row.
+/// A list row, 48 high (56 with [subtitle]). Put rows in an [AppGroup].
+/// A row with [onTap] and no [trailing] shows a chevron. [icon] shows an icon chip.
 class AppTile extends StatelessWidget {
-  const AppTile({super.key, required this.title, this.subtitle, this.trailing, this.onTap});
+  const AppTile(
+      {super.key, required this.title, this.subtitle, this.trailing, this.onTap, this.icon, this.destructive = false});
 
   final String title;
   final String? subtitle;
   final Widget? trailing;
   final VoidCallback? onTap;
+  final IconData? icon;
+  final bool destructive;
 
   @override
-  Widget build(BuildContext context) => ShadItem(
-        title: Text(title),
-        description: subtitle == null ? null : Text(subtitle!),
-        actions: trailing,
-        onPressed: onTap,
+  Widget build(BuildContext context) {
+    final end = trailing ??
+        (onTap == null ? null : const Icon(LucideIcons.chevronRight, size: 18, color: AppColors.inkFaint));
+    final row = ConstrainedBox(
+      constraints: BoxConstraints(minHeight: subtitle == null ? 48 : 56),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+        child: Row(children: [
+          if (icon != null) ...[AppIconChip(icon!, destructive: destructive), const SizedBox(width: 12)],
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: AppText.body.copyWith(color: destructive ? AppColors.destructive : AppColors.ink)),
+              if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(subtitle!, style: AppText.bodySmall)),
+            ]),
+          ),
+          if (end != null) ...[const SizedBox(width: 8), end],
+        ]),
+      ),
+    );
+    if (onTap == null) return row;
+    return Semantics(button: true, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: row));
+  }
+}
+
+/// 32 px rounded icon chip used on list rows.
+class AppIconChip extends StatelessWidget {
+  const AppIconChip(this.icon, {super.key, this.destructive = false, this.dark = false, this.size = 32});
+
+  final IconData icon;
+  final bool destructive;
+  final bool dark; // 36 px ink chip with a white icon, as on the Home "Last workout" row
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: dark ? AppColors.ink : (destructive ? AppColors.destructiveTint : AppColors.primaryTint),
+          borderRadius: BorderRadius.circular(dark ? 10 : AppRadius.chip),
+        ),
+        child: Icon(icon,
+            size: size / 2 + 2,
+            color: dark ? const Color(0xFFFFFFFF) : (destructive ? AppColors.destructive : AppColors.primary)),
       );
 }
+
+/// White rounded group. Children are separated by a 1 px divider.
+class AppGroup extends StatelessWidget {
+  const AppGroup({super.key, required this.children, this.padding});
+
+  final List<Widget> children;
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        clipBehavior: Clip.antiAlias,
+        padding: padding,
+        decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppRadius.card)),
+        child: Column(children: [
+          for (final (i, c) in children.indexed) ...[
+            if (i > 0) const ColoredBox(color: AppColors.divider, child: SizedBox(height: 1, width: double.infinity)),
+            c,
+          ],
+        ]),
+      );
+}
+
+/// White rounded card with padding. For a group of rows use [AppGroup].
+class AppCard extends StatelessWidget {
+  const AppCard({super.key, required this.child, this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 14)});
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: padding,
+        decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppRadius.card)),
+        child: child,
+      );
+}
+
+/// Blue hero card (Home "Calories left", Profile "Your Goal"). Text inside is white.
+class AppHeroCard extends StatelessWidget {
+  const AppHeroCard({super.key, required this.child, this.onTap});
+
+  final Widget child;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final card = Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(AppRadius.hero)),
+      child: DefaultTextStyle.merge(style: const TextStyle(color: Color(0xFFFFFFFF)), child: child),
+    );
+    return onTap == null ? card : GestureDetector(onTap: onTap, child: card);
+  }
+}
+
+/// Small grey section heading above a group.
+class AppSectionLabel extends StatelessWidget {
+  const AppSectionLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      Padding(padding: const EdgeInsets.only(top: 4, bottom: 4), child: Text(text, style: AppText.label));
+}
+
+/// Horizontal progress bar. [fraction] is clamped to 0..1.
+class AppProgressBar extends StatelessWidget {
+  const AppProgressBar(this.fraction,
+      {super.key, this.color = AppColors.primary, this.track = AppColors.page, this.height = 6});
+
+  final double fraction;
+  final Color color;
+  final Color track;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(height / 2),
+        child: Container(
+          height: height,
+          color: track,
+          alignment: Alignment.centerLeft,
+          child: FractionallySizedBox(widthFactor: fraction.clamp(0, 1).toDouble(), child: ColoredBox(color: color, child: SizedBox(height: height))),
+        ),
+      );
+}
+
+/// Macro / stat card: small [label], big [value] with [unit], optional [caption] and bar.
+class AppStatCard extends StatelessWidget {
+  const AppStatCard(
+      {super.key, required this.label, required this.value, this.unit, this.caption, this.fraction, this.color = AppColors.primary});
+
+  final String label;
+  final String value;
+  final String? unit;
+  final String? caption;
+  final double? fraction;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+        decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppRadius.stat)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Text(label, style: AppText.label.copyWith(fontSize: 12)),
+          const SizedBox(height: 4),
+          AppStat(value, unit: unit, size: 30),
+          if (caption != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(caption!, style: AppText.caption)),
+          if (fraction != null) Padding(padding: const EdgeInsets.only(top: 8), child: AppProgressBar(fraction!, color: color)),
+        ]),
+      );
+}
+
+/// Big bold number with a smaller [unit] (design: Barlow Condensed numbers).
+class AppStat extends StatelessWidget {
+  const AppStat(this.value, {super.key, this.unit, this.size = 26, this.color});
+
+  final String value;
+  final String? unit;
+  final double size;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+        TextSpan(
+          style: AppText.stat.copyWith(fontSize: size, height: 1.05, color: color ?? AppColors.ink),
+          children: [
+            TextSpan(text: value),
+            if (unit != null)
+              TextSpan(
+                  text: ' $unit',
+                  style: TextStyle(fontSize: size * 0.55, fontWeight: FontWeight.w600, color: color ?? AppColors.inkMuted)),
+          ],
+        ),
+      );
+}
+
+/// Button kinds from the design: primary (blue), dark (ink), outline, destructive (red), text (no fill).
+enum AppButtonKind { primary, dark, outline, destructive, text }
+
+/// Full-width 52 px button by default. [small] makes it 44 px high (inline).
+class AppButton extends StatelessWidget {
+  const AppButton(this.label,
+      {super.key, this.onPressed, this.kind = AppButtonKind.primary, this.icon, this.small = false, this.expand = true});
+
+  final String label;
+  final VoidCallback? onPressed;
+  final AppButtonKind kind;
+  final IconData? icon;
+  final bool small;
+  final bool expand;
+
+  @override
+  Widget build(BuildContext context) {
+    final leading = icon == null ? null : Icon(icon, size: 20);
+    final text = Text(label);
+    final height = small ? 44.0 : null;
+    final w = switch (kind) {
+      AppButtonKind.primary => ShadButton(onPressed: onPressed, leading: leading, height: height, child: text),
+      AppButtonKind.dark => ShadButton.secondary(onPressed: onPressed, leading: leading, height: height, child: text),
+      AppButtonKind.outline => ShadButton.outline(onPressed: onPressed, leading: leading, height: height, child: text),
+      AppButtonKind.destructive =>
+        ShadButton.destructive(onPressed: onPressed, leading: leading, height: height, child: text),
+      AppButtonKind.text => ShadButton.ghost(onPressed: onPressed, leading: leading, child: text),
+    };
+    return expand ? SizedBox(width: double.infinity, child: w) : w;
+  }
+}
+
+/// Segmented control (design "Sex" / "Goal" toggles). Equal-width 44 px options.
+class AppSegmented<T> extends StatelessWidget {
+  const AppSegmented({super.key, required this.value, required this.options, required this.onChanged, this.semanticLabel});
+
+  final T value;
+  final List<(T, String)> options;
+  final ValueChanged<T> onChanged;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: semanticLabel,
+        container: true,
+        child: Container(
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(color: AppColors.segmentTrack, borderRadius: BorderRadius.circular(AppRadius.input)),
+          child: Row(children: [
+            for (final (v, label) in options)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: v == value,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onChanged(v),
+                    child: Container(
+                      height: 44,
+                      alignment: Alignment.center,
+                      decoration: v == value
+                          ? BoxDecoration(
+                              color: AppColors.card,
+                              borderRadius: BorderRadius.circular(9),
+                              boxShadow: const [BoxShadow(color: Color(0x1F0F172A), blurRadius: 2, offset: Offset(0, 1))])
+                          : null,
+                      child: Text(label,
+                          style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: v == value ? AppColors.ink : AppColors.inkMuted)),
+                    ),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      );
+}
+
+/// Underline tabs under the header (Food: Diary / Stats). 44 px high, blue underline on the active tab.
+class AppUnderlineTabs<T> extends StatelessWidget {
+  const AppUnderlineTabs({super.key, required this.value, required this.options, required this.onChanged});
+
+  final T value;
+  final List<(T, String)> options;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.border))),
+        child: Row(children: [
+          for (final (v, label) in options)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onChanged(v),
+              child: Container(
+                height: 44,
+                margin: const EdgeInsets.only(right: 24),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                    border: Border(bottom: BorderSide(width: 2, color: v == value ? AppColors.primary : const Color(0x00000000)))),
+                child: Text(label,
+                    style: AppText.cardTitle.copyWith(color: v == value ? AppColors.ink : AppColors.inkMuted)),
+              ),
+            ),
+        ]),
+      );
+}
+
+/// Text input with a 13 px label above, 48 px white box, 12 px radius and an optional [unit] at the end.
+class AppField extends StatelessWidget {
+  const AppField(
+      {super.key,
+      required this.label,
+      this.controller,
+      this.placeholder,
+      this.unit,
+      this.keyboardType,
+      this.onChanged,
+      this.readOnly = false});
+
+  final String label;
+  final TextEditingController? controller;
+  final String? placeholder;
+  final String? unit;
+  final TextInputType? keyboardType;
+  final ValueChanged<String>? onChanged;
+  final bool readOnly;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: AppText.label),
+        const SizedBox(height: 6),
+        ShadInput(
+          controller: controller,
+          placeholder: placeholder == null ? null : Text(placeholder!),
+          keyboardType: keyboardType,
+          onChanged: onChanged,
+          readOnly: readOnly,
+          trailing: unit == null ? null : Text(unit!, style: AppText.body.copyWith(fontSize: 14, color: AppColors.inkMuted, fontWeight: FontWeight.w400)),
+        ),
+      ]);
+}
+
+/// Bottom sheet: scrim, white panel with 24 px top radius and a grab handle (Workout complete dialog).
+Future<T?> showAppSheet<T>(BuildContext context, Widget Function(BuildContext) builder) => showGeneralDialog<T>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Close',
+      barrierColor: AppColors.scrim,
+      pageBuilder: (context, _, _) => Align(
+        alignment: Alignment.bottomCenter,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+            decoration: const BoxDecoration(
+                color: AppColors.card, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+            child: SafeArea(
+              top: false,
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Center(
+                    child: Container(
+                        width: 40,
+                        height: 5,
+                        margin: const EdgeInsets.only(bottom: 14),
+                        decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(3)))),
+                builder(context),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
 
 /// 12-hour time such as "7:05 PM".
 String formatTime(DateTime t) {
