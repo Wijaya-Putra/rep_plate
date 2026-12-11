@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../app_layer.dart';
+import '../format.dart';
 
 class BackupScreen extends StatelessWidget {
   const BackupScreen({super.key, required this.app});
@@ -13,7 +14,7 @@ class BackupScreen extends StatelessWidget {
 
   Future<void> _export() async {
     final json = await app.backup.export();
-    final day = DateTime.now().toIso8601String().substring(0, 10);
+    final day = isoDate(DateTime.now());
     await SharePlus.instance.share(ShareParams(
       files: [XFile.fromData(utf8.encode(json), mimeType: 'application/json')],
       fileNameOverrides: ['rep_plate_backup_$day.json'],
@@ -45,6 +46,15 @@ class BackupScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _chooseFolder(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final path = await FilePicker.getDirectoryPath();
+    if (path == null) return;
+    await app.autoBackup.setFolder(path);
+    final warning = await app.autoBackup.runIfDue();
+    messenger.showSnackBar(SnackBar(content: Text(warning ?? 'Automatic backup folder set.')));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -62,6 +72,12 @@ class BackupScreen extends StatelessWidget {
             onPressed: () => _import(context),
             icon: const Icon(Icons.download),
             label: const Text('Import backup'),
+          ),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: () => _chooseFolder(context),
+            icon: const Icon(Icons.folder),
+            label: const Text('Automatic backup folder'),
           ),
         ],
       ),

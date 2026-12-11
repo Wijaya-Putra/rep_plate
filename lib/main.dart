@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_layer.dart';
 import 'database.dart';
+import 'screens/about_screen.dart';
 import 'screens/backup_screen.dart';
 import 'screens/exercises_screen.dart';
 import 'screens/food_log_screen.dart';
@@ -9,12 +10,31 @@ import 'screens/meal_prompt_screen.dart';
 import 'screens/meal_slots_screen.dart';
 import 'screens/saved_meals_screen.dart';
 import 'screens/targets_screen.dart';
+import 'screens/weekly_review_screen.dart';
 import 'screens/weight_screen.dart';
+import 'review/android_review_notifier.dart';
 import 'training/android_rest_notifier.dart';
 import 'screens/workout_screen.dart';
 
+final _navigator = GlobalKey<NavigatorState>();
+final _messenger = GlobalKey<ScaffoldMessengerState>();
+
 void main() {
-  runApp(RepPlateApp(app: AppLayer(AppDatabase(), restNotifier: AndroidRestNotifier())));
+  late final AppLayer app; // the notifier callback needs app before it exists
+  void openReview() => _navigator.currentState
+      ?.push(MaterialPageRoute<void>(builder: (_) => WeeklyReviewScreen(app: app)));
+  final reviewNotifier = AndroidReviewNotifier(openReview);
+  app = AppLayer(AppDatabase(),
+      off: HttpOffClient(), restNotifier: AndroidRestNotifier(), reviewNotifier: reviewNotifier);
+  app.weeklyReview.scheduleNext();
+  app.autoBackup.runIfDue().then((warning) {
+    if (warning != null) _messenger.currentState?.showSnackBar(SnackBar(content: Text(warning)));
+  });
+  runApp(RepPlateApp(app: app));
+  // A tap on the notification can start the app from cold; open the review once the first frame exists.
+  WidgetsBinding.instance.endOfFrame
+      .then((_) => reviewNotifier.launchedByNotification())
+      .then((tapped) => tapped ? openReview() : null);
 }
 
 class RepPlateApp extends StatelessWidget {
@@ -25,6 +45,8 @@ class RepPlateApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _navigator,
+      scaffoldMessengerKey: _messenger,
       title: 'Rep & Plate',
       theme: ThemeData(colorSchemeSeed: Colors.teal),
       home: TodayScreen(app: app),
@@ -94,10 +116,22 @@ class TodayScreen extends StatelessWidget {
                       .push(MaterialPageRoute<void>(builder: (_) => WeightScreen(app: app))),
                 ),
                 IconButton(
+                  icon: const Icon(Icons.event_note),
+                  tooltip: 'Weekly Review',
+                  onPressed: () => Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => WeeklyReviewScreen(app: app))),
+                ),
+                IconButton(
                   icon: const Icon(Icons.backup),
                   tooltip: 'Backup',
                   onPressed: () => Navigator.of(context)
                       .push(MaterialPageRoute<void>(builder: (_) => BackupScreen(app: app))),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.info_outline),
+                  tooltip: 'About',
+                  onPressed: () => Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => const AboutScreen())),
                 ),
                 if (profile != null)
                   IconButton(

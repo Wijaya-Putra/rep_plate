@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_layer.dart';
 import 'food_log_screen.dart';
+import 'barcode_screen.dart';
 import 'label_prompt_screen.dart';
 
 /// Lists the user's Foods; tap one to log it, or create a new one.
@@ -18,6 +19,15 @@ class FoodPickerScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Choose a Food'), actions: [
+        IconButton(
+          icon: const Icon(Icons.qr_code_scanner),
+          tooltip: 'Scan barcode',
+          onPressed: () async {
+            final food = await Navigator.of(context)
+                .push<Food>(MaterialPageRoute(builder: (_) => BarcodeScreen(app: app)));
+            if (food != null && context.mounted) _log(context, food);
+          },
+        ),
         IconButton(
           icon: const Icon(Icons.document_scanner),
           tooltip: 'Add from label photo',

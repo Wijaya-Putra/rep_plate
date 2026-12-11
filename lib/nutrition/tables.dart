@@ -33,6 +33,7 @@ class Foods extends Table with NutrientColumns {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text()();
   IntColumn get source => intEnum<FoodSource>()();
+  TextColumn get barcode => text().nullable()();
 }
 
 /// A named amount of a Food, such as "1 potong = 25 g".

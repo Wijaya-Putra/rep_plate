@@ -35,19 +35,23 @@ class Profiles extends Table {
 
 @DriftDatabase(tables: [Profiles, WeightEntries, Foods, MealSlots, FoodLogEntries, Exercises, Servings, EntryServings,
     TargetOverrides, Workouts, WorkoutExercises, WorkoutSets, SavedMeals, SavedMealItems, Recipes, RecipeIngredients,
-    Routines, RoutineExercises, RoutineSets])
+    Routines, RoutineExercises, RoutineSets, ReviewSettingsRows, AutoBackupRows])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'rep_plate'));
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onUpgrade: (m, from, to) async {
+          // An old Foods table can lack the barcode column.
+          final cols = await customSelect("PRAGMA table_info('foods')").get();
+          final needsBarcode = cols.isNotEmpty && !cols.any((c) => c.read<String>('name') == 'barcode');
           for (final t in allTables) {
             await m.createTable(t);
           }
+          if (needsBarcode) await m.addColumn(foods, foods.barcode);
         },
         beforeOpen: (_) => seedMealSlots(this),
       );
