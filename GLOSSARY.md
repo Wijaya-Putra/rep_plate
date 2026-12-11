@@ -25,7 +25,7 @@ One record of food you ate, with a date, time, meal slot, amount, and a fixed co
 _Avoid_: Meal, diary entry, log
 
 **Meal Slot**:
-The time-of-day group of a Food Log Entry: Breakfast, Lunch, Dinner, or Snack.
+The time-of-day group of a Food Log Entry. Defaults: Breakfast, Lunch, Dinner, Snack; the user can rename, add, remove and reorder them.
 _Avoid_: Meal (alone)
 
 **Accuracy Level**:

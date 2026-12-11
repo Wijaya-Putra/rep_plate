@@ -25,7 +25,7 @@ void main() {
   test('logging 2 Servings logs their grams and shows the Serving', () async {
     final tempe = await app.nutrition.addFood('Tempe goreng', FoodSource.label, {Nutrient.energyKcal: 350});
     final potong = await app.nutrition.addServing(tempe, '1 potong', 25, weighed: true);
-    await app.foodLog.logServing(tempe, potong, count: 2, at: lunchTime, slot: MealSlot.lunch);
+    await app.foodLog.logServing(tempe, potong, count: 2, at: lunchTime, slot: 1);
 
     final e = await only();
     expect(e.grams, 50);
@@ -37,10 +37,10 @@ void main() {
     Future<Accuracy> accuracyOf(FoodSource source, {String? serving, bool weighed = true}) async {
       final food = await app.nutrition.addFood('Food', source, {Nutrient.energyKcal: 100});
       if (serving == null) {
-        await app.foodLog.log(food, grams: 100, at: lunchTime, slot: MealSlot.lunch);
+        await app.foodLog.log(food, grams: 100, at: lunchTime, slot: 1);
       } else {
         final s = await app.nutrition.addServing(food, serving, 30, weighed: weighed);
-        await app.foodLog.logServing(food, s, count: 1, at: lunchTime, slot: MealSlot.lunch);
+        await app.foodLog.logServing(food, s, count: 1, at: lunchTime, slot: 1);
       }
       return (await only()).accuracy;
     }
@@ -83,9 +83,9 @@ void main() {
     final rice = await app.nutrition.addFood('Nasi', FoodSource.label, {Nutrient.energyKcal: 1628});
     final tempe = await app.nutrition.addFood('Tempe', FoodSource.estimate, {Nutrient.energyKcal: 222});
     final noEnergy = await app.nutrition.addFood('Teh', FoodSource.estimate, {});
-    await app.foodLog.log(rice, grams: 100, at: lunchTime, slot: MealSlot.lunch);
-    await app.foodLog.log(tempe, grams: 100, at: lunchTime, slot: MealSlot.lunch);
-    await app.foodLog.log(noEnergy, grams: 200, at: lunchTime, slot: MealSlot.lunch);
+    await app.foodLog.log(rice, grams: 100, at: lunchTime, slot: 1);
+    await app.foodLog.log(tempe, grams: 100, at: lunchTime, slot: 1);
+    await app.foodLog.log(noEnergy, grams: 200, at: lunchTime, slot: 1);
     // 1628 of 1850 kcal = 88 %
     expect(await app.foodLog.dayLine(today), '1,850 kcal · 88 % from High-accuracy entries');
   });
@@ -97,12 +97,12 @@ void main() {
   test('changing the grams of a Serving entry makes it a weighed amount', () async {
     final tempe = await app.nutrition.addFood('Tempe', FoodSource.label, {Nutrient.energyKcal: 350});
     final piring = await app.nutrition.addServing(tempe, '1 piring', 120, weighed: false);
-    final id = await app.foodLog.logServing(tempe, piring, count: 1, at: lunchTime, slot: MealSlot.lunch);
+    final id = await app.foodLog.logServing(tempe, piring, count: 1, at: lunchTime, slot: 1);
 
-    await app.foodLog.update(id, grams: 120, at: lunchTime, slot: MealSlot.dinner);
+    await app.foodLog.update(id, grams: 120, at: lunchTime, slot: 2);
     expect((await only()).accuracy.level, AccuracyLevel.medium, reason: 'same grams: still the guessed Serving');
 
-    await app.foodLog.update(id, grams: 95, at: lunchTime, slot: MealSlot.dinner);
+    await app.foodLog.update(id, grams: 95, at: lunchTime, slot: 2);
     final e = await only();
     expect((e.accuracy.level, e.amountText), (AccuracyLevel.high, '95 g'));
   });
@@ -126,7 +126,7 @@ void main() {
   test('deleting a Serving entry removes it', () async {
     final tempe = await app.nutrition.addFood('Tempe', FoodSource.label, {Nutrient.energyKcal: 350});
     final potong = await app.nutrition.addServing(tempe, '1 potong', 25, weighed: true);
-    final id = await app.foodLog.logServing(tempe, potong, count: 1, at: lunchTime, slot: MealSlot.lunch);
+    final id = await app.foodLog.logServing(tempe, potong, count: 1, at: lunchTime, slot: 1);
     await app.foodLog.delete(id);
     expect(await app.foodLog.entries(today), isEmpty);
   });

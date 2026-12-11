@@ -17,11 +17,13 @@ class TodayFoodSection extends StatelessWidget {
     final today = DateTime.now();
     return FutureBuilder(
       future: Future.wait(
-          [app.foodLog.dayTotals(today), app.foodLog.entries(today), app.foodLog.dayLine(today)]),
+          [app.foodLog.dayTotals(today), app.foodLog.entries(today), app.foodLog.dayLine(today),
+           app.foodLog.mealSlots()]),
       builder: (context, snapshot) {
         if (!snapshot.hasData) return const SizedBox.shrink();
         final totals = snapshot.data![0] as Map<Nutrient, NutrientTotal>;
         final entries = snapshot.data![1] as List<FoodLogEntry>;
+        final slots = snapshot.data![3] as List<MealSlot>;
         final text = Theme.of(context).textTheme;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -32,11 +34,11 @@ class TodayFoodSection extends StatelessWidget {
             for (final t in totals.values)
               if (t.nutrient.core || t.valueCount > 0)
                 Row(children: [Expanded(child: Text(t.nutrient.label)), Text('$t')]),
-            for (final slot in MealSlot.values)
-              if (entries.any((e) => e.slot == slot)) ...[
+            for (final slot in slots)
+              if (entries.any((e) => e.slotId == slot.id)) ...[
                 const SizedBox(height: 16),
-                Text(slot.label, style: text.titleMedium),
-                for (final e in entries.where((e) => e.slot == slot))
+                Text(slot.name, style: text.titleMedium),
+                for (final e in entries.where((e) => e.slotId == slot.id))
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(e.foodName),
@@ -94,14 +96,16 @@ class _EntryScreenState extends State<EntryScreen> {
   late final _grams = TextEditingController(
       text: widget.entry?.grams.toString().replaceAll(RegExp(r'\.0$'), ''));
   late DateTime _at = widget.entry?.at ?? DateTime.now();
-  late MealSlot _slot = widget.entry?.slot ?? _slotFor(DateTime.now());
+  late final _slots = widget.app.foodLog.mealSlots();
 
-  static MealSlot _slotFor(DateTime t) => switch (t.hour) {
-        < 10 => MealSlot.breakfast,
-        < 15 => MealSlot.lunch,
-        >= 18 && < 22 => MealSlot.dinner,
-        _ => MealSlot.snack,
-      };
+  /// Null until the user picks one: then the default comes from the time of day.
+  late int? _slot = widget.entry?.slotId;
+
+  /// Default Meal Slot ids are the indexes of [defaultMealSlots]; falls back to the first slot.
+  static int _slotFor(DateTime t, List<MealSlot> slots) {
+    final id = switch (t.hour) { < 10 => 0, < 15 => 1, >= 18 && < 22 => 2, _ => 3 };
+    return slots.any((s) => s.id == id) ? id : slots.first.id;
+  }
 
   final _count = TextEditingController(text: '1');
   List<Serving> _servings = [];
@@ -144,15 +148,15 @@ class _EntryScreenState extends State<EntryScreen> {
   }
 
   Future<void> _save() async {
-    if (!_form.currentState!.validate()) return;
+    if (!_form.currentState!.validate() || _slot == null) return;
     final entry = widget.entry;
     if (_serving != null) {
       await widget.app.foodLog
-          .logServing(widget.food!, _serving!, count: parseNumber(_count.text)!, at: _at, slot: _slot);
+          .logServing(widget.food!, _serving!, count: parseNumber(_count.text)!, at: _at, slot: _slot!);
     } else if (entry == null) {
-      await widget.app.foodLog.log(widget.food!, grams: parseNumber(_grams.text)!, at: _at, slot: _slot);
+      await widget.app.foodLog.log(widget.food!, grams: parseNumber(_grams.text)!, at: _at, slot: _slot!);
     } else {
-      await widget.app.foodLog.update(entry.id, grams: parseNumber(_grams.text)!, at: _at, slot: _slot);
+      await widget.app.foodLog.update(entry.id, grams: parseNumber(_grams.text)!, at: _at, slot: _slot!);
     }
     if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
   }
@@ -243,12 +247,20 @@ class _EntryScreenState extends State<EntryScreen> {
               ),
             ]),
             gap,
-            SegmentedButton<MealSlot>(
-              segments: [
-                for (final s in MealSlot.values) ButtonSegment(value: s, label: Text(s.label)),
-              ],
-              selected: {_slot},
-              onSelectionChanged: (s) => setState(() => _slot = s.first),
+            FutureBuilder(
+              future: _slots,
+              builder: (context, snapshot) {
+                final slots = snapshot.data;
+                if (slots == null) return const SizedBox.shrink();
+                _slot ??= _slotFor(DateTime.now(), slots);
+                return DropdownButtonFormField<int>(
+                  initialValue: _slot,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Meal Slot'),
+                  items: [for (final s in slots) DropdownMenuItem(value: s.id, child: Text(s.name))],
+                  onChanged: (id) => setState(() => _slot = id),
+                );
+              },
             ),
             gap,
             FilledButton(onPressed: _save, child: const Text('Save')),

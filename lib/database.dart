@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import 'food_log/food_log.dart' show seedMealSlots;
 import 'food_log/tables.dart';
 import 'nutrition/nutrients.dart';
 import 'nutrition/tables.dart';
@@ -29,7 +30,7 @@ class Profiles extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Profiles, WeightEntries, Foods, FoodLogEntries, Exercises, Servings, EntryServings])
+@DriftDatabase(tables: [Profiles, WeightEntries, Foods, MealSlots, FoodLogEntries, Exercises, Servings, EntryServings])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'rep_plate'));
 
@@ -43,5 +44,6 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(t);
           }
         },
+        beforeOpen: (_) => seedMealSlots(this),
       );
 }

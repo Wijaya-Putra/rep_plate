@@ -2029,6 +2029,254 @@ class FoodsCompanion extends UpdateCompanion<FoodRow> {
   }
 }
 
+class $MealSlotsTable extends MealSlots
+    with TableInfo<$MealSlotsTable, MealSlot> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MealSlotsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, position];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'meal_slots';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MealSlot> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MealSlot map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MealSlot(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+    );
+  }
+
+  @override
+  $MealSlotsTable createAlias(String alias) {
+    return $MealSlotsTable(attachedDatabase, alias);
+  }
+}
+
+class MealSlot extends DataClass implements Insertable<MealSlot> {
+  final int id;
+  final String name;
+  final int position;
+  const MealSlot({
+    required this.id,
+    required this.name,
+    required this.position,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['position'] = Variable<int>(position);
+    return map;
+  }
+
+  MealSlotsCompanion toCompanion(bool nullToAbsent) {
+    return MealSlotsCompanion(
+      id: Value(id),
+      name: Value(name),
+      position: Value(position),
+    );
+  }
+
+  factory MealSlot.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MealSlot(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      position: serializer.fromJson<int>(json['position']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'position': serializer.toJson<int>(position),
+    };
+  }
+
+  MealSlot copyWith({int? id, String? name, int? position}) => MealSlot(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    position: position ?? this.position,
+  );
+  MealSlot copyWithCompanion(MealSlotsCompanion data) {
+    return MealSlot(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      position: data.position.present ? data.position.value : this.position,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MealSlot(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('position: $position')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, position);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MealSlot &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.position == this.position);
+}
+
+class MealSlotsCompanion extends UpdateCompanion<MealSlot> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<int> position;
+  const MealSlotsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.position = const Value.absent(),
+  });
+  MealSlotsCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    required int position,
+  }) : name = Value(name),
+       position = Value(position);
+  static Insertable<MealSlot> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<int>? position,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (position != null) 'position': position,
+    });
+  }
+
+  MealSlotsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<int>? position,
+  }) {
+    return MealSlotsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      position: position ?? this.position,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MealSlotsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('position: $position')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $FoodLogEntriesTable extends FoodLogEntries
     with TableInfo<$FoodLogEntriesTable, FoodLogEntryRow> {
   @override
@@ -2310,15 +2558,18 @@ class $FoodLogEntriesTable extends FoodLogEntries
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _slotMeta = const VerificationMeta('slot');
   @override
-  late final GeneratedColumnWithTypeConverter<MealSlot, int> slot =
-      GeneratedColumn<int>(
-        'slot',
-        aliasedName,
-        false,
-        type: DriftSqlType.int,
-        requiredDuringInsert: true,
-      ).withConverter<MealSlot>($FoodLogEntriesTable.$converterslot);
+  late final GeneratedColumn<int> slot = GeneratedColumn<int>(
+    'slot',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES meal_slots (id)',
+    ),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     energyKcal,
@@ -2538,6 +2789,14 @@ class $FoodLogEntriesTable extends FoodLogEntries
     } else if (isInserting) {
       context.missing(_eatenAtMeta);
     }
+    if (data.containsKey('slot')) {
+      context.handle(
+        _slotMeta,
+        slot.isAcceptableOrUnknown(data['slot']!, _slotMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_slotMeta);
+    }
     return context;
   }
 
@@ -2653,12 +2912,10 @@ class $FoodLogEntriesTable extends FoodLogEntries
         DriftSqlType.dateTime,
         data['${effectivePrefix}eaten_at'],
       )!,
-      slot: $FoodLogEntriesTable.$converterslot.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.int,
-          data['${effectivePrefix}slot'],
-        )!,
-      ),
+      slot: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}slot'],
+      )!,
     );
   }
 
@@ -2669,8 +2926,6 @@ class $FoodLogEntriesTable extends FoodLogEntries
 
   static JsonTypeConverter2<FoodSource, int, int> $convertersource =
       const EnumIndexConverter<FoodSource>(FoodSource.values);
-  static JsonTypeConverter2<MealSlot, int, int> $converterslot =
-      const EnumIndexConverter<MealSlot>(MealSlot.values);
 }
 
 class FoodLogEntryRow extends DataClass implements Insertable<FoodLogEntryRow> {
@@ -2700,7 +2955,9 @@ class FoodLogEntryRow extends DataClass implements Insertable<FoodLogEntryRow> {
   final FoodSource source;
   final double grams;
   final DateTime eatenAt;
-  final MealSlot slot;
+
+  /// A [MealSlots] id.
+  final int slot;
   const FoodLogEntryRow({
     this.energyKcal,
     this.proteinG,
@@ -2805,11 +3062,7 @@ class FoodLogEntryRow extends DataClass implements Insertable<FoodLogEntryRow> {
     }
     map['grams'] = Variable<double>(grams);
     map['eaten_at'] = Variable<DateTime>(eatenAt);
-    {
-      map['slot'] = Variable<int>(
-        $FoodLogEntriesTable.$converterslot.toSql(slot),
-      );
-    }
+    map['slot'] = Variable<int>(slot);
     return map;
   }
 
@@ -2919,9 +3172,7 @@ class FoodLogEntryRow extends DataClass implements Insertable<FoodLogEntryRow> {
       ),
       grams: serializer.fromJson<double>(json['grams']),
       eatenAt: serializer.fromJson<DateTime>(json['eatenAt']),
-      slot: $FoodLogEntriesTable.$converterslot.fromJson(
-        serializer.fromJson<int>(json['slot']),
-      ),
+      slot: serializer.fromJson<int>(json['slot']),
     );
   }
   @override
@@ -2956,9 +3207,7 @@ class FoodLogEntryRow extends DataClass implements Insertable<FoodLogEntryRow> {
       ),
       'grams': serializer.toJson<double>(grams),
       'eatenAt': serializer.toJson<DateTime>(eatenAt),
-      'slot': serializer.toJson<int>(
-        $FoodLogEntriesTable.$converterslot.toJson(slot),
-      ),
+      'slot': serializer.toJson<int>(slot),
     };
   }
 
@@ -2989,7 +3238,7 @@ class FoodLogEntryRow extends DataClass implements Insertable<FoodLogEntryRow> {
     FoodSource? source,
     double? grams,
     DateTime? eatenAt,
-    MealSlot? slot,
+    int? slot,
   }) => FoodLogEntryRow(
     energyKcal: energyKcal.present ? energyKcal.value : this.energyKcal,
     proteinG: proteinG.present ? proteinG.value : this.proteinG,
@@ -3199,7 +3448,7 @@ class FoodLogEntriesCompanion extends UpdateCompanion<FoodLogEntryRow> {
   final Value<FoodSource> source;
   final Value<double> grams;
   final Value<DateTime> eatenAt;
-  final Value<MealSlot> slot;
+  final Value<int> slot;
   const FoodLogEntriesCompanion({
     this.energyKcal = const Value.absent(),
     this.proteinG = const Value.absent(),
@@ -3256,7 +3505,7 @@ class FoodLogEntriesCompanion extends UpdateCompanion<FoodLogEntryRow> {
     required FoodSource source,
     required double grams,
     required DateTime eatenAt,
-    required MealSlot slot,
+    required int slot,
   }) : foodName = Value(foodName),
        source = Value(source),
        grams = Value(grams),
@@ -3349,7 +3598,7 @@ class FoodLogEntriesCompanion extends UpdateCompanion<FoodLogEntryRow> {
     Value<FoodSource>? source,
     Value<double>? grams,
     Value<DateTime>? eatenAt,
-    Value<MealSlot>? slot,
+    Value<int>? slot,
   }) {
     return FoodLogEntriesCompanion(
       energyKcal: energyKcal ?? this.energyKcal,
@@ -3466,9 +3715,7 @@ class FoodLogEntriesCompanion extends UpdateCompanion<FoodLogEntryRow> {
       map['eaten_at'] = Variable<DateTime>(eatenAt.value);
     }
     if (slot.present) {
-      map['slot'] = Variable<int>(
-        $FoodLogEntriesTable.$converterslot.toSql(slot.value),
-      );
+      map['slot'] = Variable<int>(slot.value);
     }
     return map;
   }
@@ -4729,6 +4976,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ProfilesTable profiles = $ProfilesTable(this);
   late final $WeightEntriesTable weightEntries = $WeightEntriesTable(this);
   late final $FoodsTable foods = $FoodsTable(this);
+  late final $MealSlotsTable mealSlots = $MealSlotsTable(this);
   late final $FoodLogEntriesTable foodLogEntries = $FoodLogEntriesTable(this);
   late final $ExercisesTable exercises = $ExercisesTable(this);
   late final $ServingsTable servings = $ServingsTable(this);
@@ -4741,6 +4989,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     profiles,
     weightEntries,
     foods,
+    mealSlots,
     foodLogEntries,
     exercises,
     servings,
@@ -5908,6 +6157,259 @@ typedef $$FoodsTableProcessedTableManager =
       FoodRow,
       PrefetchHooks Function({bool foodLogEntriesRefs, bool servingsRefs})
     >;
+typedef $$MealSlotsTableCreateCompanionBuilder = MealSlotsCompanion Function({
+  Value<int> id,
+  required String name,
+  required int position,
+});
+typedef $$MealSlotsTableUpdateCompanionBuilder = MealSlotsCompanion Function({
+  Value<int> id,
+  Value<String> name,
+  Value<int> position,
+});
+
+final class $$MealSlotsTableReferences
+    extends BaseReferences<_$AppDatabase, $MealSlotsTable, MealSlot> {
+  $$MealSlotsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$FoodLogEntriesTable, List<FoodLogEntryRow>>
+  _foodLogEntriesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.foodLogEntries,
+    aliasName: 'meal_slots__id__food_log_entries__slot',
+  );
+
+  $$FoodLogEntriesTableProcessedTableManager get foodLogEntriesRefs {
+    final manager = $$FoodLogEntriesTableTableManager(
+      $_db,
+      $_db.foodLogEntries,
+    ).filter((f) => f.slot.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_foodLogEntriesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$MealSlotsTableFilterComposer
+    extends Composer<_$AppDatabase, $MealSlotsTable> {
+  $$MealSlotsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> foodLogEntriesRefs(
+    Expression<bool> Function($$FoodLogEntriesTableFilterComposer f) f,
+  ) {
+    final $$FoodLogEntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.foodLogEntries,
+      getReferencedColumn: (t) => t.slot,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodLogEntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.foodLogEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$MealSlotsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MealSlotsTable> {
+  $$MealSlotsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MealSlotsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MealSlotsTable> {
+  $$MealSlotsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  Expression<T> foodLogEntriesRefs<T extends Object>(
+    Expression<T> Function($$FoodLogEntriesTableAnnotationComposer a) f,
+  ) {
+    final $$FoodLogEntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.foodLogEntries,
+      getReferencedColumn: (t) => t.slot,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodLogEntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.foodLogEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$MealSlotsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MealSlotsTable,
+          MealSlot,
+          $$MealSlotsTableFilterComposer,
+          $$MealSlotsTableOrderingComposer,
+          $$MealSlotsTableAnnotationComposer,
+          $$MealSlotsTableCreateCompanionBuilder,
+          $$MealSlotsTableUpdateCompanionBuilder,
+          (MealSlot, $$MealSlotsTableReferences),
+          MealSlot,
+          PrefetchHooks Function({bool foodLogEntriesRefs})
+        > {
+  $$MealSlotsTableTableManager(_$AppDatabase db, $MealSlotsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MealSlotsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MealSlotsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MealSlotsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<String> name = const Value.absent(),
+            Value<int> position = const Value.absent(),
+          }) => MealSlotsCompanion(id: id, name: name, position: position),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                required int position,
+              }) => MealSlotsCompanion.insert(
+                id: id,
+                name: name,
+                position: position,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MealSlotsTable, MealSlot>(table),
+                  $$MealSlotsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({foodLogEntriesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (foodLogEntriesRefs) db.foodLogEntries,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (foodLogEntriesRefs)
+                    await $_getPrefetchedDataByColumns<
+                      MealSlot,
+                      $MealSlotsTable,
+                      FoodLogEntryRow,
+                      $FoodLogEntriesTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$MealSlotsTableReferences
+                          ._foodLogEntriesRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$MealSlotsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).foodLogEntriesRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'slot',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$MealSlotsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MealSlotsTable,
+      MealSlot,
+      $$MealSlotsTableFilterComposer,
+      $$MealSlotsTableOrderingComposer,
+      $$MealSlotsTableAnnotationComposer,
+      $$MealSlotsTableCreateCompanionBuilder,
+      $$MealSlotsTableUpdateCompanionBuilder,
+      (MealSlot, $$MealSlotsTableReferences),
+      MealSlot,
+      PrefetchHooks Function({bool foodLogEntriesRefs})
+    >;
 typedef $$FoodLogEntriesTableCreateCompanionBuilder =
     FoodLogEntriesCompanion Function({
       Value<double?> energyKcal,
@@ -5936,7 +6438,7 @@ typedef $$FoodLogEntriesTableCreateCompanionBuilder =
       required FoodSource source,
       required double grams,
       required DateTime eatenAt,
-      required MealSlot slot,
+      required int slot,
     });
 typedef $$FoodLogEntriesTableUpdateCompanionBuilder =
     FoodLogEntriesCompanion Function({
@@ -5966,7 +6468,7 @@ typedef $$FoodLogEntriesTableUpdateCompanionBuilder =
       Value<FoodSource> source,
       Value<double> grams,
       Value<DateTime> eatenAt,
-      Value<MealSlot> slot,
+      Value<int> slot,
     });
 
 final class $$FoodLogEntriesTableReferences
@@ -5989,6 +6491,23 @@ final class $$FoodLogEntriesTableReferences
       $_db.foods,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_foodIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $MealSlotsTable _slotTable(_$AppDatabase db) =>
+      db.mealSlots.createAlias('food_log_entries__slot__meal_slots__id');
+
+  $$MealSlotsTableProcessedTableManager get slot {
+    final $_column = $_itemColumn<int>('slot')!;
+
+    final manager = $$MealSlotsTableTableManager(
+      $_db,
+      $_db.mealSlots,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_slotTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -6149,12 +6668,6 @@ class $$FoodLogEntriesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnWithTypeConverterFilters<MealSlot, MealSlot, int> get slot =>
-      $composableBuilder(
-        column: $table.slot,
-        builder: (column) => ColumnWithTypeConverterFilters(column),
-      );
-
   $$FoodsTableFilterComposer get foodId {
     final $$FoodsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -6169,6 +6682,29 @@ class $$FoodLogEntriesTableFilterComposer
           }) => $$FoodsTableFilterComposer(
             $db: $db,
             $table: $db.foods,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$MealSlotsTableFilterComposer get slot {
+    final $$MealSlotsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.slot,
+      referencedTable: $db.mealSlots,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MealSlotsTableFilterComposer(
+            $db: $db,
+            $table: $db.mealSlots,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -6338,11 +6874,6 @@ class $$FoodLogEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get slot => $composableBuilder(
-    column: $table.slot,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   $$FoodsTableOrderingComposer get foodId {
     final $$FoodsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -6357,6 +6888,29 @@ class $$FoodLogEntriesTableOrderingComposer
           }) => $$FoodsTableOrderingComposer(
             $db: $db,
             $table: $db.foods,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$MealSlotsTableOrderingComposer get slot {
+    final $$MealSlotsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.slot,
+      referencedTable: $db.mealSlots,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MealSlotsTableOrderingComposer(
+            $db: $db,
+            $table: $db.mealSlots,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -6469,9 +7023,6 @@ class $$FoodLogEntriesTableAnnotationComposer
   GeneratedColumn<DateTime> get eatenAt =>
       $composableBuilder(column: $table.eatenAt, builder: (column) => column);
 
-  GeneratedColumnWithTypeConverter<MealSlot, int> get slot =>
-      $composableBuilder(column: $table.slot, builder: (column) => column);
-
   $$FoodsTableAnnotationComposer get foodId {
     final $$FoodsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -6486,6 +7037,29 @@ class $$FoodLogEntriesTableAnnotationComposer
           }) => $$FoodsTableAnnotationComposer(
             $db: $db,
             $table: $db.foods,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$MealSlotsTableAnnotationComposer get slot {
+    final $$MealSlotsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.slot,
+      referencedTable: $db.mealSlots,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MealSlotsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.mealSlots,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -6534,7 +7108,11 @@ class $$FoodLogEntriesTableTableManager
           $$FoodLogEntriesTableUpdateCompanionBuilder,
           (FoodLogEntryRow, $$FoodLogEntriesTableReferences),
           FoodLogEntryRow,
-          PrefetchHooks Function({bool foodId, bool entryServingsRefs})
+          PrefetchHooks Function({
+            bool foodId,
+            bool slot,
+            bool entryServingsRefs,
+          })
         > {
   $$FoodLogEntriesTableTableManager(
     _$AppDatabase db,
@@ -6577,7 +7155,7 @@ class $$FoodLogEntriesTableTableManager
                 Value<FoodSource> source = const Value.absent(),
                 Value<double> grams = const Value.absent(),
                 Value<DateTime> eatenAt = const Value.absent(),
-                Value<MealSlot> slot = const Value.absent(),
+                Value<int> slot = const Value.absent(),
               }) => FoodLogEntriesCompanion(
                 energyKcal: energyKcal,
                 proteinG: proteinG,
@@ -6635,7 +7213,7 @@ class $$FoodLogEntriesTableTableManager
                 required FoodSource source,
                 required double grams,
                 required DateTime eatenAt,
-                required MealSlot slot,
+                required int slot,
               }) => FoodLogEntriesCompanion.insert(
                 energyKcal: energyKcal,
                 proteinG: proteinG,
@@ -6673,68 +7251,80 @@ class $$FoodLogEntriesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({foodId = false, entryServingsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (entryServingsRefs) db.entryServings,
-              ],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (foodId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.foodId,
-                        referencedTable: $$FoodLogEntriesTableReferences
-                            ._foodIdTable(db),
-                        referencedColumn: $$FoodLogEntriesTableReferences
-                            ._foodIdTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({foodId = false, slot = false, entryServingsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (entryServingsRefs) db.entryServings,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (foodId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.foodId,
+                            referencedTable: $$FoodLogEntriesTableReferences
+                                ._foodIdTable(db),
+                            referencedColumn: $$FoodLogEntriesTableReferences
+                                ._foodIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (slot) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.slot,
+                            referencedTable: $$FoodLogEntriesTableReferences
+                                ._slotTable(db),
+                            referencedColumn: $$FoodLogEntriesTableReferences
+                                ._slotTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (entryServingsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          FoodLogEntryRow,
+                          $FoodLogEntriesTable,
+                          EntryServingRow,
+                          $EntryServingsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FoodLogEntriesTableReferences
+                              ._entryServingsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FoodLogEntriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).entryServingsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'entry_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (entryServingsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      FoodLogEntryRow,
-                      $FoodLogEntriesTable,
-                      EntryServingRow,
-                      $EntryServingsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$FoodLogEntriesTableReferences
-                          ._entryServingsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$FoodLogEntriesTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).entryServingsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'entry_id',
-                      typedResults: items,
-                    ),
-                ];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -6751,7 +7341,7 @@ typedef $$FoodLogEntriesTableProcessedTableManager =
       $$FoodLogEntriesTableUpdateCompanionBuilder,
       (FoodLogEntryRow, $$FoodLogEntriesTableReferences),
       FoodLogEntryRow,
-      PrefetchHooks Function({bool foodId, bool entryServingsRefs})
+      PrefetchHooks Function({bool foodId, bool slot, bool entryServingsRefs})
     >;
 typedef $$ExercisesTableCreateCompanionBuilder = ExercisesCompanion Function({
   Value<int> id,
@@ -7652,6 +8242,8 @@ class $AppDatabaseManager {
       $$WeightEntriesTableTableManager(_db, _db.weightEntries);
   $$FoodsTableTableManager get foods =>
       $$FoodsTableTableManager(_db, _db.foods);
+  $$MealSlotsTableTableManager get mealSlots =>
+      $$MealSlotsTableTableManager(_db, _db.mealSlots);
   $$FoodLogEntriesTableTableManager get foodLogEntries =>
       $$FoodLogEntriesTableTableManager(_db, _db.foodLogEntries);
   $$ExercisesTableTableManager get exercises =>
