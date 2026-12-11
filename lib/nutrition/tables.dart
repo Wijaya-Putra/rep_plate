@@ -34,3 +34,13 @@ class Foods extends Table with NutrientColumns {
   TextColumn get name => text()();
   IntColumn get source => intEnum<FoodSource>()();
 }
+
+/// A named amount of a Food, such as "1 potong = 25 g".
+@DataClassName('ServingRow')
+class Servings extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get foodId => integer().references(Foods, #id)();
+  TextColumn get name => text()();
+  RealColumn get grams => real()();
+  BoolColumn get weighed => boolean()();
+}

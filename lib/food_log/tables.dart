@@ -26,3 +26,16 @@ class FoodLogEntries extends Table with NutrientColumns {
   DateTimeColumn get eatenAt => dateTime()();
   IntColumn get slot => intEnum<MealSlot>()();
 }
+
+/// The Serving a Food Log Entry was logged in, copied at log time.
+/// An entry without a row was logged in grams, so its amount is weighed.
+@DataClassName('EntryServingRow')
+class EntryServings extends Table {
+  IntColumn get entryId => integer().references(FoodLogEntries, #id)();
+  TextColumn get name => text()();
+  RealColumn get count => real()();
+  BoolColumn get weighed => boolean()();
+
+  @override
+  Set<Column> get primaryKey => {entryId};
+}

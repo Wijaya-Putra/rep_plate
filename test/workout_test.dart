@@ -60,7 +60,7 @@ void main() {
       ExerciseType.assistedBodyweight: 'kg reps',
       ExerciseType.duration: 'time',
       ExerciseType.weightDuration: 'kg time',
-      ExerciseType.distanceDuration: 'km time',
+      ExerciseType.distanceDuration: 'time km',
       ExerciseType.weightDistance: 'kg km',
     });
   });
