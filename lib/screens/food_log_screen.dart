@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_layer.dart';
 import 'food_form_screen.dart';
+import 'serving_form_screen.dart';
 
 double? parseNumber(String? s) => double.tryParse((s ?? '').trim().replaceAll(',', '.'));
 
@@ -15,7 +16,8 @@ class TodayFoodSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final today = DateTime.now();
     return FutureBuilder(
-      future: Future.wait([app.foodLog.dayTotals(today), app.foodLog.entries(today)]),
+      future: Future.wait(
+          [app.foodLog.dayTotals(today), app.foodLog.entries(today), app.foodLog.dayLine(today)]),
       builder: (context, snapshot) {
         if (!snapshot.hasData) return const SizedBox.shrink();
         final totals = snapshot.data![0] as Map<Nutrient, NutrientTotal>;
@@ -24,6 +26,8 @@ class TodayFoodSection extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Text(snapshot.data![2] as String, textAlign: TextAlign.center, style: text.titleMedium),
+            const SizedBox(height: 16),
             Text('Nutrients', style: text.titleMedium),
             for (final t in totals.values)
               if (t.nutrient.core || t.valueCount > 0)
@@ -36,8 +40,10 @@ class TodayFoodSection extends StatelessWidget {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(e.foodName),
-                    subtitle: Text('${formatAmount(e.grams)} g · '
-                        '${TimeOfDay.fromDateTime(e.at).format(context)}'),
+                    subtitle: Text('${e.amountText} · '
+                        '${TimeOfDay.fromDateTime(e.at).format(context)}\n'
+                        '${e.accuracy.level.label} accuracy: ${e.accuracy.reason}'),
+                    isThreeLine: true,
                     trailing: Text(e.amount(Nutrient.energyKcal) == null
                         ? 'N/A'
                         : '${formatAmount(e.amount(Nutrient.energyKcal)!)} kcal'),
@@ -97,9 +103,32 @@ class _EntryScreenState extends State<EntryScreen> {
         _ => MealSlot.snack,
       };
 
+  final _count = TextEditingController(text: '1');
+  List<Serving> _servings = [];
+
+  /// Null: log in grams.
+  Serving? _serving;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.food != null) {
+      widget.app.nutrition.servings(widget.food!).then((s) {
+        if (mounted) setState(() => _servings = s);
+      });
+    }
+  }
+
+  Future<void> _addServing() async {
+    final s = await Navigator.of(context)
+        .push<Serving>(MaterialPageRoute(builder: (_) => ServingFormScreen(app: widget.app, food: widget.food!)));
+    if (s != null && mounted) setState(() => (_servings = [..._servings, s], _serving = s));
+  }
+
   @override
   void dispose() {
     _grams.dispose();
+    _count.dispose();
     super.dispose();
   }
 
@@ -116,12 +145,14 @@ class _EntryScreenState extends State<EntryScreen> {
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
-    final grams = parseNumber(_grams.text)!;
     final entry = widget.entry;
-    if (entry == null) {
-      await widget.app.foodLog.log(widget.food!, grams: grams, at: _at, slot: _slot);
+    if (_serving != null) {
+      await widget.app.foodLog
+          .logServing(widget.food!, _serving!, count: parseNumber(_count.text)!, at: _at, slot: _slot);
+    } else if (entry == null) {
+      await widget.app.foodLog.log(widget.food!, grams: parseNumber(_grams.text)!, at: _at, slot: _slot);
     } else {
-      await widget.app.foodLog.update(entry.id, grams: grams, at: _at, slot: _slot);
+      await widget.app.foodLog.update(entry.id, grams: parseNumber(_grams.text)!, at: _at, slot: _slot);
     }
     if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
   }
@@ -148,16 +179,51 @@ class _EntryScreenState extends State<EntryScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            TextFormField(
-              controller: _grams,
-              autofocus: widget.entry == null,
-              decoration: const InputDecoration(labelText: 'Amount (g)'),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              validator: (s) {
-                final v = parseNumber(s);
-                return v == null || v <= 0 || v > 10000 ? 'Enter grams from 0 to 10000' : null;
-              },
-            ),
+            if (widget.food != null) ...[
+              Row(children: [
+                Expanded(
+                  child: DropdownButtonFormField<Serving?>(
+                    key: ValueKey(_serving),
+                    initialValue: _serving,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Log in'),
+                    items: [
+                      const DropdownMenuItem(value: null, child: Text('Grams (weighed)')),
+                      for (final s in _servings)
+                        DropdownMenuItem(
+                          value: s,
+                          child: Text('${s.name} = ${formatAmount(s.grams)} g · '
+                              '${s.weighed ? 'weighed' : 'guessed'}'),
+                        ),
+                    ],
+                    onChanged: (s) => setState(() => _serving = s),
+                  ),
+                ),
+                IconButton(icon: const Icon(Icons.add), tooltip: 'Add Serving', onPressed: _addServing),
+              ]),
+              gap,
+            ],
+            if (_serving != null)
+              TextFormField(
+                controller: _count,
+                decoration: const InputDecoration(labelText: 'Number of Servings'),
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                validator: (s) {
+                  final v = parseNumber(s);
+                  return v == null || v <= 0 || v > 100 ? 'Enter a number from 0 to 100' : null;
+                },
+              )
+            else
+              TextFormField(
+                controller: _grams,
+                autofocus: widget.entry == null,
+                decoration: const InputDecoration(labelText: 'Amount (g)'),
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                validator: (s) {
+                  final v = parseNumber(s);
+                  return v == null || v <= 0 || v > 10000 ? 'Enter grams from 0 to 10000' : null;
+                },
+              ),
             gap,
             Row(children: [
               Expanded(
