@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_layer.dart';
 import 'database.dart';
+import 'screens/about_screen.dart';
 import 'screens/backup_screen.dart';
 import 'screens/exercises_screen.dart';
 import 'screens/food_log_screen.dart';
@@ -20,6 +21,7 @@ final _navigator = GlobalKey<NavigatorState>();
 void main() {
   late final AppLayer app;
   app = AppLayer(AppDatabase(),
+      off: HttpOffClient(),
       restNotifier: AndroidRestNotifier(),
       reviewNotifier: AndroidReviewNotifier(() => _navigator.currentState
           ?.push(MaterialPageRoute<void>(builder: (_) => WeeklyReviewScreen(app: app)))));
@@ -115,6 +117,12 @@ class TodayScreen extends StatelessWidget {
                   tooltip: 'Backup',
                   onPressed: () => Navigator.of(context)
                       .push(MaterialPageRoute<void>(builder: (_) => BackupScreen(app: app))),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.info_outline),
+                  tooltip: 'About',
+                  onPressed: () => Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => const AboutScreen())),
                 ),
                 if (profile != null)
                   IconButton(
