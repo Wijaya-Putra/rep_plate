@@ -6,6 +6,7 @@ import 'nutrition/nutrients.dart';
 import 'nutrition/tables.dart';
 import 'review/tables.dart';
 import 'targets.dart';
+import 'targets/tables.dart';
 import 'training/tables.dart';
 
 export 'review/tables.dart';
@@ -29,12 +30,12 @@ class Profiles extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Profiles, WeightEntries, Foods, FoodLogEntries, Exercises])
+@DriftDatabase(tables: [Profiles, WeightEntries, Foods, FoodLogEntries, Exercises, TargetOverrides])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'rep_plate'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

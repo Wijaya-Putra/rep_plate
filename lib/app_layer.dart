@@ -6,12 +6,14 @@ import 'food_log/food_log.dart';
 import 'nutrition/nutrition.dart';
 import 'review/review.dart';
 import 'targets.dart';
+import 'targets/targets.dart';
 import 'training/training.dart';
 
 export 'food_log/food_log.dart';
 export 'nutrition/nutrition.dart';
 export 'review/review.dart';
 export 'targets.dart';
+export 'targets/targets.dart';
 export 'training/training.dart';
 
 /// The only thing screens talk to. Owns the database.
@@ -26,6 +28,7 @@ class AppLayer extends ChangeNotifier {
   late final foodLog = FoodLog(_db, notifyListeners);
 
   late final training = Training(_db, notifyListeners);
+  late final targets = Targets(_db, notifyListeners, profile);
 
   Future<Profile?> profile() async {
     final row = await _db.select(_db.profiles).getSingleOrNull();
@@ -55,7 +58,7 @@ class AppLayer extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<int?> calorieTarget() async => (await profile())?.calorieTarget;
+  Future<int?> calorieTarget() async => (await targets.today())?.kcal;
 
   Future<void> close() => _db.close();
 }

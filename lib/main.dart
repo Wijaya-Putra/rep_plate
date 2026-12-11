@@ -4,6 +4,7 @@ import 'app_layer.dart';
 import 'database.dart';
 import 'screens/exercises_screen.dart';
 import 'screens/food_log_screen.dart';
+import 'screens/targets_screen.dart';
 import 'screens/weight_screen.dart';
 
 void main() {
@@ -79,10 +80,7 @@ class TodayScreen extends StatelessWidget {
                 ConnectionState.done => ListView(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
                     children: [
-                      Text('Calorie Target', textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.titleMedium),
-                      Text('${profile!.calorieTarget} kcal', textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.displayMedium),
+                      TargetsSummary(app: app),
                       const SizedBox(height: 24),
                       TodayFoodSection(app: app),
                     ],

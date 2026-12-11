@@ -1,0 +1,57 @@
+import 'package:drift/drift.dart';
+
+import '../database.dart';
+import '../targets.dart';
+
+/// A target the user can set by hand.
+enum Target { kcal, proteinG, fatG, carbsG }
+
+/// The day's Calorie Target and macro targets.
+class DailyTargets {
+  const DailyTargets(this.kcal, this.proteinG, this.fatG, this.carbsG, this.overridden);
+  final int kcal;
+  final int proteinG;
+  final int fatG;
+  final int carbsG;
+
+  /// The targets the user set by hand; the others are defaults.
+  final Set<Target> overridden;
+}
+
+/// Calorie Target and macro targets: defaults from the profile, or the user's overrides.
+/// Defaults: protein 2.0 g per kg, fat 25 % of kcal, carbohydrates the rest.
+class Targets {
+  Targets(this._db, this._changed, this._profile);
+
+  final AppDatabase _db;
+  final void Function() _changed;
+  final Future<Profile?> Function() _profile;
+
+  Future<DailyTargets?> today() async {
+    final p = await _profile();
+    if (p == null) return null;
+    final o = await _db.select(_db.targetOverrides).getSingleOrNull();
+    final kcal = o?.kcal ?? p.calorieTarget;
+    final protein = o?.proteinG ?? 2.0 * p.weightKg;
+    final fat = o?.fatG ?? kcal * 0.25 / 9;
+    final carbs = o?.carbsG ?? (kcal - protein * 4 - fat * 9).clamp(0, double.infinity) / 4;
+    return DailyTargets(kcal, protein.round(), fat.round(), carbs.round(), {
+      if (o?.kcal != null) Target.kcal,
+      if (o?.proteinG != null) Target.proteinG,
+      if (o?.fatG != null) Target.fatG,
+      if (o?.carbsG != null) Target.carbsG,
+    });
+  }
+
+  /// Sets [target] by hand. A null [value] resets it to the default.
+  Future<void> override(Target target, int? value) async {
+    final v = Value(value);
+    await _db.into(_db.targetOverrides).insertOnConflictUpdate(switch (target) {
+      Target.kcal => TargetOverridesCompanion(id: const Value(1), kcal: v),
+      Target.proteinG => TargetOverridesCompanion(id: const Value(1), proteinG: v),
+      Target.fatG => TargetOverridesCompanion(id: const Value(1), fatG: v),
+      Target.carbsG => TargetOverridesCompanion(id: const Value(1), carbsG: v),
+    });
+    _changed();
+  }
+}
