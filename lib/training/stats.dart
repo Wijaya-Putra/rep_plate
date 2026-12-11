@@ -9,14 +9,17 @@ const weightTrainingMet = 5.0;
 
 /// Totals of one Workout. Warm-up Sets are left out.
 class WorkoutSummary {
-  const WorkoutSummary(this.volumeKg, this.totalReps, this.caloriesBurned);
+  const WorkoutSummary(this.volumeKg, this.totalReps, this.caloriesBurnt, this.caloriesBurntIsEstimate);
 
   /// Sum of external kg x reps. Bodyweight and Assisted Sets add 0.
   final double volumeKg;
   final int totalReps;
 
   /// Information only: it never changes the Calorie Target. Null without a duration or a profile.
-  final double? caloriesBurned;
+  final double? caloriesBurnt;
+
+  /// False when [caloriesBurnt] was typed by the user.
+  final bool caloriesBurntIsEstimate;
 }
 
 /// The Personal Records of one Exercise. Warm-up Sets are left out.
@@ -76,7 +79,9 @@ class TrainingStats {
     return WorkoutSummary(
       volume,
       reps,
-      kg == null || hours == null ? null : weightTrainingMet * kg * hours,
+      w.caloriesBurntOverride ??
+          (kg == null || hours == null ? null : weightTrainingMet * kg * hours),
+      w.caloriesBurntOverride == null,
     );
   }
 

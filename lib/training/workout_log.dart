@@ -10,11 +10,14 @@ export 'tables.dart' show SetType;
 
 /// A Workout with its Exercises in order. [duration] is null while it is in progress.
 class Workout {
-  const Workout(this.id, this.startedAt, this.duration, this.exercises);
+  const Workout(this.id, this.startedAt, this.duration, this.exercises, {this.caloriesBurntOverride});
   final int id;
   final DateTime startedAt;
   final Duration? duration;
   final List<LoggedExercise> exercises;
+
+  /// Typed Calories Burnt, or null when the app estimates it.
+  final double? caloriesBurntOverride;
 }
 
 /// One Exercise in a Workout. [id] is the id for the add/remove/move/addSet operations.
@@ -128,7 +131,7 @@ class WorkoutLog {
                 ..orderBy([(s) => OrderingTerm(expression: s.id)]))
               .get(),
         ),
-    ]);
+    ], caloriesBurntOverride: row.caloriesBurntOverride);
   }
 
   /// Adds [exerciseId] at the end of the Workout. Returns the logged Exercise id.
@@ -212,6 +215,13 @@ class WorkoutLog {
   Future<void> editWorkout(int id, {required DateTime startedAt, required Duration duration}) async {
     await (_db.update(_db.workouts)..where((w) => w.id.equals(id))).write(
         WorkoutsCompanion(startedAt: Value(startedAt), durationSeconds: Value(duration.inSeconds)));
+    _changed();
+  }
+
+  /// Types Calories Burnt (kcal) for the Workout. Null clears it back to the estimate.
+  Future<void> setCaloriesBurnt(int id, double? kcal) async {
+    await (_db.update(_db.workouts)..where((w) => w.id.equals(id)))
+        .write(WorkoutsCompanion(caloriesBurntOverride: Value(kcal)));
     _changed();
   }
 
