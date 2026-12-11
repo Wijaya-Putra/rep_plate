@@ -23,7 +23,7 @@ input/button 12, small button 10, card 18, hero card and dialog 22, stat card 16
 ## Type (`AppText`)
 Page title 28/700 (Home 30/800), bar title 18/600, section title 17/700, card title 15/600, body 15/500, small 13, label 13/600 muted, caption 12, button 16/600, input 16.
 Big numbers use `AppStat` / `AppText.stat` (tabular digits, 700).
-Fonts: the design uses Inter and Barlow Condensed (Google Fonts). No offline file was available, so the system font is used. Add the fonts to `assets/fonts` and set `fontFamily` in `appTheme()` later if wanted.
+Fonts (SIL Open Font License, in `assets/fonts`): Inter is the theme font. Barlow Condensed (SemiBold, Bold) is used by `AppText.stat` for big numbers.
 
 ## Theme (`appTheme()`)
 Buttons 52 high, radius 12, 16/600 (ghost 44). Outline button has white fill and #E2E8F0 border. Card: white, radius 18, no shadow. Input: 48 high, white, 1 px #E2E8F0, radius 12. Dialogs: radius 22. Existing `ShadButton`, `ShadInput`, `ShadCard`, `ShadDialog` pick this up.

@@ -6,6 +6,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../app_layer.dart';
+import '../design.dart';
+import 'delete_data_screen.dart';
 import 'ui.dart';
 
 class BackupScreen extends StatelessWidget {
@@ -40,6 +42,31 @@ class BackupScreen extends StatelessWidget {
     }
   }
 
+  Widget _card(IconData icon, bool primary, String title, String body, List<Widget> extra) => AppCard(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                  color: primary ? AppColors.primaryTint : AppColors.divider,
+                  borderRadius: BorderRadius.circular(AppRadius.input)),
+              child: Icon(icon, size: 22, color: primary ? AppColors.primaryDark : AppColors.ink),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: AppText.button),
+                const SizedBox(height: 4),
+                Text(body, style: AppText.bodySmall.copyWith(fontSize: 14, height: 20 / 14)),
+              ]),
+            ),
+          ]),
+          ...extra,
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
     return AppPage(
@@ -47,17 +74,33 @@ class BackupScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          ShadButton(
-            onPressed: _export,
-            leading: const Icon(LucideIcons.upload),
-            child: const Text('Export backup'),
-          ),
-          const SizedBox(height: 16),
-          ShadButton.outline(
-            onPressed: () => _import(context),
-            leading: const Icon(LucideIcons.download),
-            child: const Text('Import backup'),
-          ),
+          _card(LucideIcons.upload, true, 'Export backup',
+              'Saves all your data to one file. Keep it somewhere safe, or use it to move to a new phone.', [
+            const SizedBox(height: 14),
+            ShadButton(onPressed: _export, height: 48, child: const Text('Export backup')),
+          ]),
+          const SizedBox(height: 12),
+          _card(LucideIcons.download, false, 'Import backup', 'Restores data from a backup file.', [
+            const SizedBox(height: 12),
+            Row(spacing: 8, children: [
+              const Icon(LucideIcons.triangleAlert, size: 16, color: AppColors.warningInk),
+              Text('Import replaces all data on this phone.',
+                  style: AppText.label.copyWith(color: AppColors.warningInk)),
+            ]),
+            const SizedBox(height: 12),
+            ShadButton.outline(
+                onPressed: () => _import(context), height: 48, child: const Text('Choose backup file')),
+          ]),
+          const SizedBox(height: 12),
+          AppGroup(children: [
+            AppTile(
+              title: 'Delete data',
+              subtitle: 'Remove all data or just some of it',
+              icon: LucideIcons.trash2,
+              destructive: true,
+              onTap: () => pushScreen<void>(context, DeleteDataScreen(app: app)),
+            ),
+          ]),
         ],
       ),
     );

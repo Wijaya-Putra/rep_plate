@@ -108,8 +108,9 @@ class WorkoutTab extends StatelessWidget {
       ('delete', 'Delete Routine'),
     ]);
     if (!context.mounted) return;
-    if (choice == 'edit')
+    if (choice == 'edit') {
       _push(context, RoutineScreen(app: app, routineId: r.id));
+    }
     if (choice == 'delete' &&
         await confirmDialog(
           context,

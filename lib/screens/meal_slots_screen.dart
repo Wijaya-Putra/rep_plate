@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
+import '../design.dart';
 import 'ui.dart';
 
 /// Rename, add, remove and reorder Meal Slots.
@@ -50,10 +51,6 @@ class MealSlotsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppPage(
     title: 'Meal Slots',
-    fab: ShadIconButton(
-      icon: const Icon(LucideIcons.plus),
-      onPressed: () => _add(context),
-    ),
     body: ListenableBuilder(
       listenable: app,
       builder: (context, _) => FutureBuilder(
@@ -61,34 +58,61 @@ class MealSlotsScreen extends StatelessWidget {
         builder: (context, snapshot) {
           final slots = snapshot.data;
           if (slots == null) return const SizedBox.shrink();
-          return ReorderableList(
-            padding: const EdgeInsets.only(bottom: 88),
-            itemCount: slots.length,
-            onReorderItem: (from, to) {
-              final ids = [for (final s in slots) s.id];
-              final moved = ids.removeAt(from);
-              ids.insert(to, moved);
-              app.foodLog.reorderMealSlots(ids);
-            },
-            itemBuilder: (context, i) {
-              final s = slots[i];
-              return ReorderableDelayedDragStartListener(
-                key: ValueKey(s.id),
-                index: i,
-                child: AppTile(
-                  title: s.name,
-                  onTap: () => _rename(context, s),
-                  trailing: slots.length > 1
-                      ? AppIconButton(
-                          icon: LucideIcons.trash2,
-                          tooltip: 'Remove ${s.name}',
-                          onPressed: () => _remove(context, s, slots),
-                        )
-                      : null,
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              child: ColoredBox(
+                color: AppColors.card,
+                child: ReorderableList(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: slots.length,
+                  onReorderItem: (from, to) {
+                    final ids = [for (final s in slots) s.id];
+                    final moved = ids.removeAt(from);
+                    ids.insert(to, moved);
+                    app.foodLog.reorderMealSlots(ids);
+                  },
+                  itemBuilder: (context, i) {
+                    final s = slots[i];
+                    return Container(
+                      key: ValueKey(s.id),
+                      constraints: const BoxConstraints(minHeight: 52),
+                      padding: const EdgeInsets.only(left: 6, right: 4),
+                      decoration: BoxDecoration(
+                          color: AppColors.card,
+                          border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.divider))),
+                      child: Row(children: [
+                        ReorderableDragStartListener(
+                          index: i,
+                          child: Semantics(
+                            label: 'Drag to reorder ${s.name}',
+                            child: const SizedBox(
+                                width: 44,
+                                height: 44,
+                                child: Icon(LucideIcons.gripVertical, size: 22, color: AppColors.inkFaint)),
+                          ),
+                        ),
+                        Expanded(child: Text(s.name, style: AppText.body)),
+                        AppIconButton(icon: LucideIcons.pencil, tooltip: 'Rename ${s.name}', onPressed: () => _rename(context, s)),
+                        slots.length > 1
+                            ? AppIconButton(
+                                icon: LucideIcons.trash2,
+                                tooltip: 'Remove ${s.name}',
+                                onPressed: () => _remove(context, s, slots))
+                            : const SizedBox(width: 44),
+                      ]),
+                    );
+                  },
                 ),
-              );
-            },
-          );
+              ),
+            ),
+            const SizedBox(height: 12),
+            AppButton('Add Meal Slot', kind: AppButtonKind.tint, icon: LucideIcons.plus, onPressed: () => _add(context)),
+            const SizedBox(height: 12),
+            const Text('Drag the handle to reorder. Removing a slot asks where its entries should move.',
+                style: TextStyle(fontSize: 13, height: 18 / 13, color: AppColors.inkMuted)),
+          ]);
         },
       ),
     ),

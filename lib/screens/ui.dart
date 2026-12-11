@@ -25,7 +25,8 @@ class AppPage extends StatelessWidget {
       this.actions = const [],
       required this.body,
       this.fab,
-      this.footer})
+      this.footer,
+      this.close = false})
       : assert((title == null) != (titleWidget == null));
 
   final String? title;
@@ -35,6 +36,9 @@ class AppPage extends StatelessWidget {
   final Widget body;
   final Widget? fab;
   final Widget? footer;
+
+  /// Shows an X instead of the back arrow (forms that open over the previous screen).
+  final bool close;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +51,9 @@ class AppPage extends StatelessWidget {
                 color: AppColors.card, border: Border(bottom: BorderSide(color: AppColors.border))),
             child: Row(children: [
               AppIconButton(
-                  icon: LucideIcons.arrowLeft, tooltip: 'Back', onPressed: () => Navigator.of(context).maybePop()),
+                  icon: close ? LucideIcons.x : LucideIcons.arrowLeft,
+                  tooltip: close ? 'Close' : 'Back',
+                  onPressed: () => Navigator.of(context).maybePop()),
               const SizedBox(width: 4),
               Expanded(
                 child: titleWidget ??
@@ -353,8 +359,8 @@ class AppStat extends StatelessWidget {
       );
 }
 
-/// Button kinds from the design: primary (blue), dark (ink), outline, destructive (red), text (no fill).
-enum AppButtonKind { primary, dark, outline, destructive, text }
+/// Button kinds from the design: primary (blue), dark (ink), outline, destructive (red), text (no fill), tint (light blue).
+enum AppButtonKind { primary, dark, outline, destructive, text, tint }
 
 /// Full-width 52 px button by default. [small] makes it 44 px high (inline).
 class AppButton extends StatelessWidget {
@@ -379,6 +385,14 @@ class AppButton extends StatelessWidget {
       AppButtonKind.outline => ShadButton.outline(onPressed: onPressed, leading: leading, height: height, child: text),
       AppButtonKind.destructive =>
         ShadButton.destructive(onPressed: onPressed, leading: leading, height: height, child: text),
+      AppButtonKind.tint => ShadButton(
+          onPressed: onPressed,
+          leading: leading,
+          height: height,
+          backgroundColor: AppColors.primaryTint,
+          hoverBackgroundColor: AppColors.primaryBarSoft,
+          foregroundColor: AppColors.primaryDark,
+          child: text),
       AppButtonKind.text => ShadButton.ghost(onPressed: onPressed, leading: leading, child: text),
     };
     return expand ? SizedBox(width: double.infinity, child: w) : w;

@@ -102,6 +102,19 @@ class FoodLog {
     _changed();
   }
 
+  /// Changes the number of Servings of an entry logged in Servings; grams follow, the Serving stays.
+  Future<void> updateServingCount(int id, {required double count, required DateTime at, required int slot}) async {
+    await _db.transaction(() async {
+      final old = await (_db.select(_db.foodLogEntries)..where((e) => e.id.equals(id))).getSingle();
+      final s = await (_db.select(_db.entryServings)..where((s) => s.entryId.equals(id))).getSingle();
+      await (_db.update(_db.entryServings)..where((s) => s.entryId.equals(id)))
+          .write(EntryServingsCompanion(count: Value(count)));
+      await (_db.update(_db.foodLogEntries)..where((e) => e.id.equals(id))).write(FoodLogEntriesCompanion(
+          grams: Value(old.grams / s.count * count), eatenAt: Value(at), slot: Value(slot)));
+    });
+    _changed();
+  }
+
   /// Changes a Food. With [applyToPastEntries], its logged entries take the new name and values;
   /// without it, they keep the copy from log time.
   Future<void> editFood(int foodId, String name, FoodSource source, Nutrients per100g,
@@ -136,6 +149,17 @@ class FoodLog {
     return [
       for (final r in rows.map((r) => r.readTable(_db.foods))) Food(r.id, r.name, r.source, nutrientsOf(r)),
     ];
+  }
+
+  /// The newest entry of the Food with [foodId], or null when it was never logged.
+  Future<FoodLogEntry?> lastEntryOf(int foodId) async {
+    final rows = await ((_db.select(_db.foodLogEntries)
+          ..where((e) => e.foodId.equals(foodId))
+          ..orderBy([(e) => OrderingTerm.desc(e.eatenAt), (e) => OrderingTerm.desc(e.id)]))
+        .join([leftOuterJoin(_db.entryServings, _db.entryServings.entryId.equalsExp(_db.foodLogEntries.id))])
+      ..limit(1))
+        .get();
+    return rows.map(_toEntry).firstOrNull;
   }
 
   Future<void> delete(int id) async {
@@ -197,6 +221,16 @@ class FoodLog {
     return result..sort((a, b) => b.$2.compareTo(a.$2)); // stable: ties keep slot order
   }
 
+  /// Energy of each day of the day, week (Monday to Sunday) or month of [anchor], N/A left out.
+  Future<List<(DateTime, double)>> kcalByDay(FoodPeriod period, DateTime anchor) async {
+    final (start, end) = _range(period, anchor);
+    final entries = await _entriesIn(start, end);
+    return [
+      for (var d = start; d.isBefore(end); d = DateTime(d.year, d.month, d.day + 1))
+        (d, entries.where((e) => dateOnly(e.at) == d).fold(0.0, (t, e) => t + (e.amount(Nutrient.energyKcal) ?? 0))),
+    ];
+  }
+
   Future<List<FoodLogEntry>> _entriesIn(DateTime start, DateTime end) async {
     final rows = await ((_db.select(_db.foodLogEntries)
           ..where((e) => e.eatenAt.isBiggerOrEqualValue(start) & e.eatenAt.isSmallerThanValue(end))
@@ -204,11 +238,13 @@ class FoodLog {
         .join([
       leftOuterJoin(_db.entryServings, _db.entryServings.entryId.equalsExp(_db.foodLogEntries.id)),
     ])).get();
-    return rows.map((row) {
-      final r = row.readTable(_db.foodLogEntries);
-      return FoodLogEntry(r.id, r.foodName, r.source, r.grams, r.eatenAt, r.slot, nutrientsOf(r),
-          serving: row.readTableOrNull(_db.entryServings));
-    }).toList();
+    return rows.map(_toEntry).toList();
+  }
+
+  FoodLogEntry _toEntry(TypedResult row) {
+    final r = row.readTable(_db.foodLogEntries);
+    return FoodLogEntry(r.id, r.foodName, r.source, r.grams, r.eatenAt, r.slot, nutrientsOf(r),
+        serving: row.readTableOrNull(_db.entryServings));
   }
 
   SimpleSelectStatement<$FoodLogEntriesTable, FoodLogEntryRow> _dayQuery(DateTime day) {

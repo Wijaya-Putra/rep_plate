@@ -5,13 +5,13 @@ import 'app_layer.dart';
 import 'database.dart';
 import 'design.dart';
 import 'screens/backup_screen.dart';
-import 'screens/food_log_screen.dart';
+import 'screens/delete_data_screen.dart';
 import 'screens/food_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/meal_slots_screen.dart';
 import 'screens/profile_shortcuts.dart';
 import 'screens/saved_meals_screen.dart';
-import 'screens/targets_screen.dart';
+import 'screens/targets_screen.dart' show TargetsScreen, thousands;
 import 'screens/ui.dart';
 import 'training/android_rest_notifier.dart';
 import 'screens/workout_screen.dart';
@@ -136,18 +136,16 @@ class HomeTab extends StatelessWidget {
         future: app.profile(),
         builder: (context, snapshot) {
           final profile = snapshot.data;
+          if (snapshot.connectionState == ConnectionState.done && profile != null) return HomeBody(app: app);
           return AppPage(
             title: 'Today',
-            fab: profile == null ? null : LogFoodButton(app: app),
             body: Center(
-              child: switch (snapshot.connectionState) {
-                ConnectionState.done when profile == null => ShadButton(
-                    onPressed: () => _editProfile(context, app, null),
-                    child: const Text('Set up your profile and Goal'),
-                  ),
-                ConnectionState.done => HomeBody(app: app),
-                _ => const AppLoading(),
-              },
+              child: snapshot.connectionState == ConnectionState.done
+                  ? ShadButton(
+                      onPressed: () => _editProfile(context, app, null),
+                      child: const Text('Set up your profile and Goal'),
+                    )
+                  : const AppLoading(),
             ),
           );
         },
@@ -156,69 +154,121 @@ class HomeTab extends StatelessWidget {
   }
 }
 
-/// Goal summary, 2x2 shortcut grid and settings list. Rebuilds on profile changes only.
+/// Goal card and the settings groups. Rebuilds on any data change so "kg now" stays current.
 class ProfileTab extends StatelessWidget {
   const ProfileTab({super.key, required this.app});
 
   final AppLayer app;
 
+  Future<(Profile?, int?, double?)> _load() async =>
+      (await app.profile(), await app.calorieTarget(), await app.currentWeightKg());
+
+  static String _kg(double v) => v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
+
   @override
   Widget build(BuildContext context) {
-    final grid = <(String, IconData, Widget Function())>[
-      ('Statistics', LucideIcons.chartColumn, () => StatisticsPage(app: app)),
-      ('Exercises', LucideIcons.dumbbell, () => ExercisesShortcutPage(app: app)),
-      ('Measures', LucideIcons.scale, () => MeasuresPage(app: app)),
-      ('Calendar', LucideIcons.calendar, () => CalendarPage(app: app)),
-    ];
-    final settings = <(String, IconData, Widget Function())>[
-      ('Profile and Goal', LucideIcons.user, () => _ProfileLoader(app: app)),
-      ('Calorie Target', LucideIcons.target, () => TargetsScreen(app: app)),
-      ('Meal Slots', LucideIcons.utensils, () => MealSlotsScreen(app: app)),
-      ('Saved Meals', LucideIcons.bookmark, () => SavedMealsScreen(app: app)),
-      ('Backup', LucideIcons.archive, () => BackupScreen(app: app)),
-    ];
+    Widget group(List<(String, IconData, Widget Function(), bool)> rows) => AppGroup(children: [
+          for (final (label, icon, screen, destructive) in rows)
+            AppTile(title: label, icon: icon, destructive: destructive, onTap: () => _push(context, screen())),
+        ]);
     return AppPage(
       title: 'Profile',
-      body: ValueListenableBuilder<int>(
-        valueListenable: app.profileChanges,
-        builder: (context, _, _) => FutureBuilder<Profile?>(
-          future: app.profile(),
+      body: ListenableBuilder(
+        listenable: app,
+        builder: (context, _) => FutureBuilder<(Profile?, int?, double?)>(
+          future: _load(),
           builder: (context, snapshot) {
-            final p = snapshot.data;
-            return ListView(padding: const EdgeInsets.all(16), children: [
-              ShadCard(
-                title: const Text('Your Goal'),
-                description: Text(p?.goalSummary ?? 'Not set yet'),
-              ),
-              const SizedBox(height: 16),
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1.6,
-                children: [
-                  for (final (label, icon, page) in grid)
+            final (p, kcal, kg) = snapshot.data ?? (null, null, null);
+            final goal = p == null
+                ? 'Not set yet'
+                : '${p.goal.name[0].toUpperCase()}${p.goal.name.substring(1)}'
+                    '${p.goal == Goal.maintain ? '' : ' ${p.rateKgPerWeek} kg per week'}';
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 2, bottom: 4),
+                  child: Row(children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: const BoxDecoration(color: AppColors.ink, shape: BoxShape.circle),
+                      child: const Icon(LucideIcons.user, size: 22, color: AppColors.card),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Text('Your profile', style: AppText.sectionTitle),
+                        if (p != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 1),
+                            child: Text(
+                                '${p.sex == Sex.male ? 'Male' : 'Female'} · ${p.ageYears} yrs · ${_kg(p.heightCm)} cm',
+                                style: AppText.bodySmall),
+                          ),
+                      ]),
+                    ),
                     GestureDetector(
-                      onTap: () => _push(context, page()),
-                      child: ShadCard(
-                        child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [Icon(icon), const SizedBox(height: 8), Text(label)]),
+                      onTap: () => _editProfile(context, app, p),
+                      child: Container(
+                        height: 44,
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text('Edit', style: AppText.body.copyWith(fontWeight: FontWeight.w600, color: AppColors.primary)),
                       ),
                     ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              for (final (label, icon, screen) in settings)
-                ShadItem(
-                  media: Icon(icon),
-                  title: Text(label),
-                  actions: const Icon(LucideIcons.chevronRight),
-                  onPressed: () => _push(context, screen()),
+                  ]),
                 ),
-            ]);
+                GestureDetector(
+                  onTap: () => _editProfile(context, app, p),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(AppRadius.stat)),
+                    child: DefaultTextStyle.merge(
+                      style: const TextStyle(color: AppColors.card),
+                      child: Row(children: [
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            const Text('Your Goal', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(goal, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                            ),
+                            if (p != null && kcal != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Text(
+                                    '${thousands(kcal)} kcal per day${kg == null ? '' : ' · ${_kg(kg)} kg now'}',
+                                    style: const TextStyle(fontSize: 14)),
+                              ),
+                          ]),
+                        ),
+                        const SizedBox(width: 14),
+                        const Icon(LucideIcons.chevronRight, size: 20, color: AppColors.card),
+                      ]),
+                    ),
+                  ),
+                ),
+                const Text('Progress', style: AppText.label),
+                group([
+                  ('Statistics', LucideIcons.chartColumn, () => StatisticsPage(app: app), false),
+                  ('Measures', LucideIcons.scale, () => MeasuresPage(app: app), false),
+                  ('Calendar', LucideIcons.calendar, () => CalendarPage(app: app), false),
+                ]),
+                const Text('Food and Goal', style: AppText.label),
+                group([
+                  ('Profile and Goal', LucideIcons.user, () => _ProfileLoader(app: app), false),
+                  ('Calorie Target', LucideIcons.target, () => TargetsScreen(app: app), false),
+                  ('Meal Slots', LucideIcons.slidersVertical, () => MealSlotsScreen(app: app), false),
+                  ('Saved Meals', LucideIcons.bookmark, () => SavedMealsScreen(app: app), false),
+                ]),
+                const Text('Your data', style: AppText.label),
+                group([
+                  ('Backup', LucideIcons.cloudDownload, () => BackupScreen(app: app), false),
+                  ('Delete data', LucideIcons.trash2, () => DeleteDataScreen(app: app), true),
+                ]),
+              ]),
+            );
           },
         ),
       ),
@@ -273,6 +323,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       };
 
   @override
+  void initState() {
+    super.initState();
+    for (final c in [_age, _height, _weight, _rate]) {
+      c.addListener(_refresh);
+    }
+  }
+
+  void _refresh() => setState(() {});
+
+  @override
   void dispose() {
     for (final c in [_age, _height, _weight, _rate]) {
       c.dispose();
@@ -280,93 +340,106 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.dispose();
   }
 
+  /// The profile as typed so far, or null while a field is empty or not a number.
+  Profile? _draft() {
+    final age = _parse(_age.text), height = _parse(_height.text), weight = _parse(_weight.text);
+    final rate = _goal == Goal.maintain ? 0.0 : _parse(_rate.text);
+    if (age == null || height == null || weight == null || rate == null) return null;
+    return Profile(
+        sex: _sex,
+        ageYears: age.round(),
+        heightCm: height,
+        weightKg: weight,
+        activity: _activity,
+        goal: _goal,
+        rateKgPerWeek: rate);
+  }
+
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
-    await widget.app.saveProfile(Profile(
-      sex: _sex,
-      ageYears: _parse(_age.text)!.round(),
-      heightCm: _parse(_height.text)!,
-      weightKg: _parse(_weight.text)!,
-      activity: _activity,
-      goal: _goal,
-      rateKgPerWeek: _goal == Goal.maintain ? 0 : _parse(_rate.text)!,
-    ));
+    await widget.app.saveProfile(_draft()!);
     if (mounted) Navigator.of(context).pop();
   }
 
+  Widget _unitField(TextEditingController c, String label, String unit, TextInputType type, double min, double max) =>
+      ShadInputFormField(
+        controller: c,
+        label: Text(label, style: AppText.label),
+        keyboardType: type,
+        validator: _range(min, max),
+        trailing: Text(unit, style: AppText.bodySmall.copyWith(fontSize: 14)),
+      );
+
   @override
   Widget build(BuildContext context) {
-    const gap = SizedBox(height: 16);
+    const decimal = TextInputType.numberWithOptions(decimal: true);
+    final draft = _draft();
     return AppPage(
       title: 'Profile and Goal',
+      footer: AppButton('Save', onPressed: _save),
       body: ShadForm(
         key: _form,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            ShadTabs<Sex>(
+            const Text('About you', style: AppText.label),
+            const SizedBox(height: 12),
+            const Text('Sex', style: AppText.label),
+            const SizedBox(height: 6),
+            AppSegmented<Sex>(
               value: _sex,
               onChanged: (s) => setState(() => _sex = s),
-              tabs: const [
-                ShadTab(value: Sex.male, child: Text('Male')),
-                ShadTab(value: Sex.female, child: Text('Female')),
-              ],
+              options: const [(Sex.male, 'Male'), (Sex.female, 'Female')],
             ),
-            gap,
-            ShadInputFormField(
-              controller: _age,
-              label: const Text('Age (years)'),
-              keyboardType: TextInputType.number,
-              validator: _range(10, 120),
+            const SizedBox(height: 12),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
+              Expanded(child: _unitField(_age, 'Age', 'yrs', TextInputType.number, 10, 120)),
+              Expanded(child: _unitField(_height, 'Height', 'cm', decimal, 100, 250)),
+              Expanded(child: _unitField(_weight, 'Weight', 'kg', decimal, 30, 300)),
+            ]),
+            const SizedBox(height: 12),
+            const Text('Activity level', style: AppText.label),
+            const SizedBox(height: 6),
+            LayoutBuilder(
+              builder: (context, box) => ShadSelect<ActivityLevel>(
+                initialValue: _activity,
+                minWidth: box.maxWidth,
+                maxWidth: box.maxWidth,
+                selectedOptionBuilder: (context, a) => Text(a.label, overflow: TextOverflow.ellipsis),
+                options: [for (final a in ActivityLevel.values) ShadOption(value: a, child: Text(a.label))],
+                onChanged: (a) => setState(() => _activity = a!),
+              ),
             ),
-            gap,
-            ShadInputFormField(
-              controller: _height,
-              label: const Text('Height (cm)'),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              validator: _range(100, 250),
-            ),
-            gap,
-            ShadInputFormField(
-              controller: _weight,
-              label: const Text('Weight (kg)'),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              validator: _range(30, 300),
-            ),
-            gap,
-            const Text('Activity level'),
-            const SizedBox(height: 4),
-            ShadSelect<ActivityLevel>(
-              initialValue: _activity,
-              minWidth: 200,
-              selectedOptionBuilder: (context, a) => Text(a.label),
-              options: [for (final a in ActivityLevel.values) ShadOption(value: a, child: Text(a.label))],
-              onChanged: (a) => setState(() => _activity = a!),
-            ),
-            gap,
-            ShadTabs<Goal>(
+            const SizedBox(height: 20),
+            const Text('Goal', style: AppText.label),
+            const SizedBox(height: 12),
+            AppSegmented<Goal>(
               value: _goal,
               onChanged: (g) => setState(() => _goal = g),
-              tabs: const [
-                ShadTab(value: Goal.lose, child: Text('Lose')),
-                ShadTab(value: Goal.maintain, child: Text('Maintain')),
-                ShadTab(value: Goal.gain, child: Text('Gain')),
-              ],
+              options: const [(Goal.lose, 'Lose'), (Goal.maintain, 'Maintain'), (Goal.gain, 'Gain')],
             ),
             if (_goal != Goal.maintain) ...[
-              gap,
-              ShadInputFormField(
-                controller: _rate,
-                label: const Text('Rate (kg per week)'),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                validator: _range(0.05, 1.5),
-              ),
+              const SizedBox(height: 12),
+              _unitField(_rate, 'Rate', 'kg per week', decimal, 0.05, 1.5),
             ],
-            gap,
-            ShadButton(onPressed: _save, child: const Text('Save')),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration:
+                  BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(AppRadius.input)),
+              child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Text('New Calorie Target',
+                    style: AppText.cardTitle.copyWith(fontSize: 14, color: _targetInk)),
+                Text(draft == null ? '—' : '${thousands(draft.calorieTarget)} kcal',
+                    style: AppText.sectionTitle.copyWith(color: _targetInk)),
+              ]),
+            ),
           ],
         ),
       ),
     );
   }
 }
+
+// The mockup text color on the primary tint; not a shared token.
+const _targetInk = Color(0xFF1E3A8A);

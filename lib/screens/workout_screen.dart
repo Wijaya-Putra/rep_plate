@@ -215,6 +215,9 @@ class WorkoutScreen extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 20),
                           onPressed: () async {
                             await app.workoutLog.finishWorkout(workoutId);
+                            if (!context.mounted) return;
+                            await showAppSheet<void>(
+                                context, (sheet) => _CompleteSheet(app: app, workoutId: workoutId));
                             if (context.mounted) Navigator.of(context).pop();
                           },
                           child: const Text('Finish'),
@@ -632,8 +635,9 @@ class _SetRowState extends State<_SetRow> {
       ('remove', 'Remove Set'),
     ]);
     if (choice is SetType) _save(choice);
-    if (choice == 'remove')
+    if (choice == 'remove') {
       await widget.app.workoutLog.removeSet(widget.set.id);
+    }
   }
 
   String get _mark => switch (widget.set.type) {
@@ -865,6 +869,108 @@ class _NumInputState extends State<_NumInput> {
   }
 }
 
+/// "Workout complete" sheet: totals and a Calories Burnt field filled with the estimate.
+class _CompleteSheet extends StatefulWidget {
+  const _CompleteSheet({required this.app, required this.workoutId});
+
+  final AppLayer app;
+  final int workoutId;
+
+  @override
+  State<_CompleteSheet> createState() => _CompleteSheetState();
+}
+
+class _CompleteSheetState extends State<_CompleteSheet> {
+  final _kcal = TextEditingController();
+  late final Future<(WorkoutSummary, Workout, int)> _data = () async {
+    final app = widget.app;
+    final w = await app.workoutLog.workout(widget.workoutId);
+    final s = await app.trainingStats.summary(widget.workoutId);
+    final prs = (await app.trainingStats.recent(limit: 50)).where((r) => r.workout.id == widget.workoutId);
+    if (s.caloriesBurnt != null) _kcal.text = '${s.caloriesBurnt!.round()}';
+    return (s, w, prs.isEmpty ? 0 : prs.first.personalRecords);
+  }();
+
+  @override
+  void dispose() {
+    _kcal.dispose();
+    super.dispose();
+  }
+
+  Widget _stat(String label, String value) => Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: AppText.caption),
+          const SizedBox(height: 2),
+          Text(value, style: AppText.stat.copyWith(fontSize: 24, height: 26 / 24)),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: _data,
+        builder: (context, snapshot) {
+          final d = snapshot.data;
+          if (d == null) return const SizedBox(height: 120, child: AppLoading());
+          final (s, w, prs) = d;
+          final estimate = s.caloriesBurntIsEstimate ? s.caloriesBurnt?.round() : null;
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: const BoxDecoration(color: AppColors.successTint, shape: BoxShape.circle),
+                child: const Icon(LucideIcons.check, size: 24, color: Color(0xFF15803D)),
+              ),
+              const SizedBox(width: 12),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Workout complete', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 2),
+                Text('Workout', style: AppText.bodySmall.copyWith(fontSize: 14)),
+              ]),
+            ]),
+            const SizedBox(height: 14),
+            Row(children: [
+              _stat('Duration', '${w.duration!.inMinutes} min'),
+              _stat('Volume', '${s.volumeKg.round()} kg'),
+              _stat('PRs', '$prs'),
+            ]),
+            const SizedBox(height: 14),
+            const ColoredBox(color: AppColors.border, child: SizedBox(height: 1)),
+            const SizedBox(height: 14),
+            AppField(
+              label: 'Calories Burnt',
+              controller: _kcal,
+              unit: 'kcal',
+              keyboardType: TextInputType.number,
+            ),
+            if (estimate != null) ...[
+              const SizedBox(height: 14),
+              Row(children: [
+                const Icon(LucideIcons.flame, size: 16, color: Color(0xFFB45309)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text('Estimate from duration and your weight: ~$estimate kcal',
+                      style: AppText.bodySmall),
+                ),
+                AppButton('Use estimate',
+                    kind: AppButtonKind.text, expand: false, onPressed: () => _kcal.text = '$estimate'),
+              ]),
+            ],
+            const SizedBox(height: 14),
+            AppButton('Save workout', onPressed: () async {
+              final typed = double.tryParse(_kcal.text.trim());
+              if (_kcal.text.trim().isNotEmpty && (typed == null || typed < 0)) return;
+              // An unchanged estimate stays an estimate; a typed value replaces it.
+              if (typed != null && typed != estimate) await widget.app.workoutLog.setCaloriesBurnt(widget.workoutId, typed);
+              if (context.mounted) Navigator.pop(context);
+            }),
+            const SizedBox(height: 14),
+            AppButton('Skip calories', kind: AppButtonKind.text, onPressed: () => Navigator.pop(context)),
+          ]);
+        },
+      );
+}
+
 /// Shows Calories Burnt of a finished Workout, marks an estimate, and edits or clears the typed value.
 class _CaloriesBurnt extends StatelessWidget {
   const _CaloriesBurnt({required this.app, required this.workoutId});
@@ -901,8 +1007,9 @@ class _CaloriesBurnt extends StatelessWidget {
       ),
     );
     field.dispose();
-    if (result != null)
+    if (result != null) {
       await app.workoutLog.setCaloriesBurnt(workoutId, result.kcal);
+    }
   }
 
   @override

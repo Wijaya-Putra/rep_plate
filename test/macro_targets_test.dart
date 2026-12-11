@@ -18,6 +18,15 @@ void main() {
     await app.close();
   });
 
+  test('suggested ignores overrides', () async {
+    final app = memoryApp();
+    await app.saveProfile(man80);
+    await app.targets.override(Target.kcal, 3000);
+    expect((await app.targets.suggested())!.kcal, 2209);
+    expect((await app.targets.today())!.kcal, 3000);
+    await app.close();
+  });
+
   test('default macro targets from the profile', () async {
     final app = memoryApp();
     await app.saveProfile(man80);
