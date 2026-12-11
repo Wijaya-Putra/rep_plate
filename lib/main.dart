@@ -12,6 +12,7 @@ import 'screens/saved_meals_screen.dart';
 import 'screens/targets_screen.dart';
 import 'screens/weight_screen.dart';
 import 'training/android_rest_notifier.dart';
+import 'screens/workout_screen.dart';
 import 'screens/workout_tab.dart';
 
 export 'screens/workout_tab.dart' show WorkoutTab;
