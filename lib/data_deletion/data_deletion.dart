@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../database.dart';
 import '../dates.dart';
 import '../nutrition/nutrients.dart';
+import '../training/rest_timer.dart';
 
 /// What the user can delete. The profile, Goal, targets, Meal Slots and Exercises are never deleted.
 enum DeleteCategory {
@@ -19,21 +20,31 @@ enum DeleteCategory {
 typedef DeleteRange = ({DateTime from, DateTime to});
 
 class DataDeletion {
-  DataDeletion(this._db, this._changed);
+  DataDeletion(this._db, this._changed, this._rest);
 
   final AppDatabase _db;
   final void Function() _changed;
+  final RestTimer _rest;
 
   Future<void> deleteAll() => delete(DeleteCategory.values.toSet());
 
   /// Deletes in one transaction, children before parents. Listeners are told once.
   Future<void> delete(Set<DeleteCategory> categories, {DeleteRange? range}) async {
     if (categories.isEmpty) return;
+    if (range != null && dateOnly(range.from).isAfter(dateOnly(range.to))) {
+      throw ArgumentError.value(range, 'range', 'from must not be after to');
+    }
     final start = range == null ? null : dateOnly(range.from);
     // Next midnight, built from the calendar day so a daylight-saving day is not 23 or 25 hours.
     final end = range == null ? null : DateTime(range.to.year, range.to.month, range.to.day + 1);
     Expression<bool> within(Expression<DateTime> column) =>
         start == null ? const Constant(true) : column.isBiggerOrEqualValue(start) & column.isSmallerThanValue(end!);
+
+    Future<int> activeCount() async =>
+        categories.contains(DeleteCategory.workouts)
+            ? (await (_db.select(_db.workouts)..where((w) => w.durationSeconds.isNull())).get()).length
+            : 0;
+    final hadActive = await activeCount() > 0;
 
     await _db.transaction(() async {
       if (categories.contains(DeleteCategory.foodEntries)) {
@@ -79,6 +90,8 @@ class DataDeletion {
         await (_db.delete(_db.foods)..where((f) => f.source.equalsValue(FoodSource.tkpi).not())).go();
       }
     });
+    // A deleted Workout in progress must not leave its rest timer running.
+    if (hadActive && await activeCount() == 0) await _rest.skip();
     _changed();
   }
 }

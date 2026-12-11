@@ -104,9 +104,11 @@ class FoodLog {
 
   /// Changes the number of Servings of an entry logged in Servings; grams follow, the Serving stays.
   Future<void> updateServingCount(int id, {required double count, required DateTime at, required int slot}) async {
+    if (!(count > 0)) throw ArgumentError.value(count, 'count', 'must be above 0');
     await _db.transaction(() async {
       final old = await (_db.select(_db.foodLogEntries)..where((e) => e.id.equals(id))).getSingle();
-      final s = await (_db.select(_db.entryServings)..where((s) => s.entryId.equals(id))).getSingle();
+      final s = await (_db.select(_db.entryServings)..where((s) => s.entryId.equals(id))).getSingleOrNull();
+      if (s == null || s.count <= 0) throw StateError('Entry $id was not logged in Servings');
       await (_db.update(_db.entryServings)..where((s) => s.entryId.equals(id)))
           .write(EntryServingsCompanion(count: Value(count)));
       await (_db.update(_db.foodLogEntries)..where((e) => e.id.equals(id))).write(FoodLogEntriesCompanion(

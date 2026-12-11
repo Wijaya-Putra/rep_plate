@@ -41,6 +41,15 @@ class _DeleteDataScreenState extends State<DeleteDataScreen> {
   bool _range = false;
   late DateTime _from = DateTime.now().subtract(const Duration(days: 30));
   late DateTime _to = DateTime.now();
+  late final _fromText = TextEditingController(text: _day(_from));
+  late final _toText = TextEditingController(text: _day(_to));
+
+  @override
+  void dispose() {
+    _fromText.dispose();
+    _toText.dispose();
+    super.dispose();
+  }
 
   Future<void> _pick(bool from) async {
     final d = await pickDate(context,
@@ -54,6 +63,8 @@ class _DeleteDataScreenState extends State<DeleteDataScreen> {
         _to = d;
         if (_from.isAfter(d)) _from = d;
       }
+      _fromText.text = _day(_from);
+      _toText.text = _day(_to);
     });
   }
 
@@ -191,7 +202,7 @@ class _DeleteDataScreenState extends State<DeleteDataScreen> {
   Widget _dateField(String label, DateTime d, bool from) => GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _pick(from),
-        child: AbsorbPointer(child: AppField(label: label, controller: TextEditingController(text: _day(d)), readOnly: true)),
+        child: AbsorbPointer(child: AppField(label: label, controller: from ? _fromText : _toText, readOnly: true)),
       );
 }
 

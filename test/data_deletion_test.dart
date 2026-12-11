@@ -129,4 +129,20 @@ void main() {
     await app.dataDeletion.delete({});
     await expectKept();
   });
+
+  test('deleting the active Workout stops the rest timer', () async {
+    final w = await app.workoutLog.startWorkout();
+    final set = await app.workoutLog.addSet(
+        await app.workoutLog.addExercise(w, (await app.training.exercises()).first.id), weightKg: 50, reps: 5);
+    await app.workoutLog.tickSet(set);
+    expect(app.restTimer.remaining, isNotNull);
+    await app.dataDeletion.delete({DeleteCategory.workouts});
+    expect(app.restTimer.remaining, isNull);
+  });
+
+  test('a range with from after to is rejected', () async {
+    expect(() => app.dataDeletion.delete({DeleteCategory.foodEntries}, range: (from: DateTime(2026, 12, 20), to: DateTime(2026, 12, 9))),
+        throwsArgumentError);
+    expect((await app.foodLog.entries(DateTime(2026, 12, 9))).length, 1);
+  });
 }

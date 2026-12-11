@@ -24,28 +24,58 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
   bool _busy = false;
   String? _error;
 
+  @override
+  void initState() {
+    super.initState();
+    _recover();
+  }
+
+  /// Android can end this activity while the camera app is open; the photo then waits in the picker.
+  Future<void> _recover() async {
+    try {
+      final lost = await ImagePicker().retrieveLostData();
+      final file = lost.isEmpty ? null : (lost.files?.firstOrNull ?? lost.file);
+      if (file != null && mounted) await _read(file.path);
+    } catch (_) {
+      // Not Android, or nothing to recover.
+    }
+  }
+
   Future<void> _scan(ImageSource source) async {
     setState(() {
       _busy = true;
       _error = null;
     });
-    final recognizer = TextRecognizer();
     try {
       final photo = await ImagePicker().pickImage(source: source);
       if (photo == null) return setState(() => _busy = false);
-      final text = (await recognizer.processImage(InputImage.fromFilePath(photo.path))).text;
+      await _read(photo.path);
+    } catch (_) {
+      _fail();
+    }
+  }
+
+  void _fail() {
+    if (mounted) {
+      setState(() {
+        _busy = false;
+        _error = 'The camera or the text reading did not work.';
+      });
+    }
+  }
+
+  Future<void> _read(String path) async {
+    if (mounted) setState(() => _busy = true);
+    final recognizer = TextRecognizer();
+    try {
+      final text = (await recognizer.processImage(InputImage.fromFilePath(path))).text;
       if (!mounted) return;
       setState(() => _busy = false);
       final food = await pushScreen<Food>(
           context, ScanReviewScreen(app: widget.app, scan: parseLabelText(text), hasText: text.trim().isNotEmpty));
       if (food != null && mounted) Navigator.of(context).pop(food);
     } catch (_) {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _error = 'The camera or the text reading did not work.';
-        });
-      }
+      _fail();
     } finally {
       await recognizer.close();
     }

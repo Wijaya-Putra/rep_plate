@@ -158,4 +158,14 @@ void main() {
     final e = (await app.foodLog.entries(today)).single;
     expect((e.grams, e.serving?.count, e.serving?.name, e.slotId), (300.0, 1.5, '1 piring', slot['Dinner']));
   });
+
+  test('updateServingCount rejects a count of 0 and an entry logged in grams', () async {
+    final rice = await app.nutrition.addFood('Nasi', FoodSource.label, {Nutrient.energyKcal: 180});
+    final piring = await app.nutrition.addServing(rice, '1 piring', 200, weighed: false);
+    final id = await app.foodLog.logServing(rice, piring, count: 1, at: lunchTime, slot: slot['Lunch']!);
+    expect(() => app.foodLog.updateServingCount(id, count: 0, at: lunchTime, slot: slot['Lunch']!), throwsArgumentError);
+    final grams = await app.foodLog.log(rice, grams: 100, at: lunchTime, slot: slot['Lunch']!);
+    expect(() => app.foodLog.updateServingCount(grams, count: 2, at: lunchTime, slot: slot['Lunch']!), throwsStateError);
+    expect((await app.foodLog.entries(today)).map((e) => e.grams), unorderedEquals([200.0, 100.0]));
+  });
 }
