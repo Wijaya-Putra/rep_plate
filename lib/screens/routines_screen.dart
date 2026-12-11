@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
+import 'exercises_screen.dart';
 import 'ui.dart';
 import 'workout_screen.dart';
 
@@ -105,8 +106,10 @@ class RoutineScreen extends StatelessWidget {
                 leading: const Icon(LucideIcons.plus),
                 child: const Text('Add Exercise'),
                 onPressed: () async {
-                  final picked = await pushScreen<Exercise>(context, ExercisePicker(app: app));
-                  if (picked != null) await app.routines.addExercise(r.id, picked.id);
+                  final picked = await pushScreen<List<Exercise>>(context, ExercisePicker(app: app));
+                  for (final e in picked ?? const <Exercise>[]) {
+                    await app.routines.addExercise(r.id, e.id);
+                  }
                 },
               ),
               body: ListView(
