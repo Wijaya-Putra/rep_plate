@@ -9,9 +9,11 @@ import 'review/review.dart';
 import 'targets.dart';
 import 'targets/targets.dart';
 import 'training/routines.dart';
+import 'training/stats.dart';
 import 'training/training.dart';
 import 'training/workout_log.dart';
 
+export 'ai_prompts/label.dart';
 export 'backup/backup.dart';
 export 'food_log/food_log.dart';
 export 'nutrition/nutrition.dart';
@@ -19,6 +21,7 @@ export 'review/review.dart';
 export 'targets.dart';
 export 'targets/targets.dart';
 export 'training/routines.dart';
+export 'training/stats.dart';
 export 'training/training.dart';
 export 'training/workout_log.dart';
 
@@ -38,6 +41,7 @@ class AppLayer extends ChangeNotifier {
   late final backup = Backup(_db, notifyListeners);
   late final routines = Routines(_db, notifyListeners);
   late final workoutLog = WorkoutLog(_db, notifyListeners, _clock);
+  late final trainingStats = TrainingStats(workoutLog, profile);
 
   Future<Profile?> profile() async {
     final row = await _db.select(_db.profiles).getSingleOrNull();
