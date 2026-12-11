@@ -48,6 +48,8 @@ class FoodDay {
   final List<(MealSlot, List<FoodLogEntry>)> groups;
 }
 
+enum FoodPeriod { day, week, month }
+
 /// Food Log Entries and the day view.
 class FoodLog {
   FoodLog(this._db, this._changed);
@@ -162,6 +164,26 @@ class FoodLog {
             if (byDay[d]!.any((e) => e.slotId == s.id)) (s, byDay[d]!.where((e) => e.slotId == s.id).toList()),
         ]),
     ];
+  }
+
+  /// Energy per Meal Slot over the day, week (Monday to Sunday) or month of [anchor], largest first.
+  /// Entries with N/A energy add nothing, as in the day totals. Slots with no energy are left out.
+  Future<List<(MealSlot, double)>> kcalBySlot(FoodPeriod period, DateTime anchor) async {
+    final d = DateTime(anchor.year, anchor.month, anchor.day);
+    final (start, end) = switch (period) {
+      FoodPeriod.day => (d, DateTime(d.year, d.month, d.day + 1)),
+      FoodPeriod.week => (
+          DateTime(d.year, d.month, d.day - (d.weekday - 1)),
+          DateTime(d.year, d.month, d.day - (d.weekday - 1) + 7)
+        ),
+      FoodPeriod.month => (DateTime(d.year, d.month), DateTime(d.year, d.month + 1)),
+    };
+    final entries = await _entriesIn(start, end);
+    final result = [
+      for (final s in await mealSlots())
+        (s, entries.where((e) => e.slotId == s.id).fold(0.0, (t, e) => t + (e.amount(Nutrient.energyKcal) ?? 0))),
+    ].where((e) => e.$2 > 0).toList();
+    return result..sort((a, b) => b.$2.compareTo(a.$2)); // stable: ties keep slot order
   }
 
   Future<List<FoodLogEntry>> _entriesIn(DateTime start, DateTime end) async {
