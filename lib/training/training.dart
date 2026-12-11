@@ -1,0 +1,108 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+import 'package:flutter/services.dart';
+
+import '../database.dart';
+import 'tables.dart';
+
+export '../database.dart' show Exercise;
+export 'tables.dart' show ExerciseType;
+
+/// Exercise library: the bundled free-exercise-db plus the user's custom Exercises.
+class Training {
+  Training(this._db, this._notify);
+
+  final AppDatabase _db;
+  final void Function() _notify;
+
+  static const _library = 'assets/exercises/exercises.json';
+
+  late final Future<void> _loaded = _loadLibrary();
+
+  /// Copies the bundled library into the database once. No network.
+  /// shortcut: a newer free-exercise-db in a later app version is not merged in; add a version check then.
+  Future<void> _loadLibrary() async {
+    final existing = await (_db.select(_db.exercises)..where((e) => e.sourceId.isNotNull())
+          ..limit(1))
+        .get();
+    if (existing.isNotEmpty) return;
+    final raw = jsonDecode(await rootBundle.loadString(_library)) as List;
+    await _db.batch((b) => b.insertAll(_db.exercises, [
+          for (final e in raw.cast<Map<String, dynamic>>())
+            ExercisesCompanion.insert(
+              sourceId: Value(e['id'] as String),
+              name: e['name'] as String,
+              type: _typeOf(e),
+              equipment: Value(e['equipment'] as String?),
+              primaryMuscles: (e['primaryMuscles'] as List).cast<String>(),
+              secondaryMuscles: (e['secondaryMuscles'] as List).cast<String>(),
+              instructions: (e['instructions'] as List).cast<String>(),
+              // Images are flattened into one asset folder: "Id/0.jpg" -> "Id_0.jpg".
+              images: [
+                for (final i in (e['images'] as List).cast<String>())
+                  'assets/exercises/${i.replaceAll('/', '_')}'
+              ],
+            ),
+        ]));
+  }
+
+  /// Exercises in name order. [query] matches part of the name; [muscle] matches a primary muscle.
+  Future<List<Exercise>> exercises({String query = '', String? muscle, String? equipment}) async {
+    await _loaded;
+    final s = _db.select(_db.exercises)
+      ..where((e) => e.name.like('%${query.trim()}%'))
+      ..orderBy([(e) => OrderingTerm(expression: e.name.lower())]);
+    if (equipment != null) s.where((e) => e.equipment.equals(equipment));
+    if (muscle != null) s.where((e) => e.primaryMuscles.like('%${jsonEncode(muscle)}%'));
+    return s.get();
+  }
+
+  /// Primary muscles that occur in the library, sorted, for filters.
+  Future<List<String>> muscles() async =>
+      ((await exercises()).expand((e) => e.primaryMuscles).toSet().toList())..sort();
+
+  /// Equipment values that occur in the library, sorted, for filters.
+  Future<List<String>> equipment() async =>
+      ((await exercises()).map((e) => e.equipment).nonNulls.toSet().toList())..sort();
+
+  Future<Exercise> createExercise({
+    required String name,
+    required ExerciseType type,
+    String? equipment,
+    String? muscle,
+  }) async {
+    await _loaded;
+    final e = await _db.into(_db.exercises).insertReturning(ExercisesCompanion.insert(
+          name: name.trim(),
+          type: type,
+          equipment: Value(equipment),
+          primaryMuscles: [?muscle],
+          secondaryMuscles: const [],
+          instructions: const [],
+          images: const [],
+        ));
+    _notify();
+    return e;
+  }
+}
+
+/// Maps a free-exercise-db entry to an Exercise Type from its category, equipment and name.
+ExerciseType _typeOf(Map<String, dynamic> e) {
+  final String name = e['name'];
+  final String category = e['category'];
+  final String? equipment = e['equipment'];
+  bool has(String pattern) => RegExp(pattern).hasMatch(name);
+  if (category == 'stretching') return ExerciseType.duration;
+  if (category == 'cardio') {
+    return has('Bicycl|Bike|Running|Jogging|Walking|Rowing|Skating|Elliptical|Sprint')
+        ? ExerciseType.distanceDuration
+        : ExerciseType.duration;
+  }
+  if (has(r'Isometric|^Plank$|^Side Bridge$|One Handed Hang')) return ExerciseType.duration;
+  if (has('Assisted')) return ExerciseType.assistedBodyweight;
+  if (has('^Weighted')) return ExerciseType.weightedBodyweight;
+  if (category == 'strongman' && has('Walk|Carry|Drag|Sled Push')) return ExerciseType.weightDistance;
+  if (equipment == null || equipment == 'body only') return ExerciseType.bodyweightReps;
+  return ExerciseType.weightReps;
+}

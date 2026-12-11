@@ -2,6 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_layer.dart';
 import 'database.dart';
+import 'screens/backup_screen.dart';
+import 'screens/exercises_screen.dart';
+import 'screens/food_log_screen.dart';
+import 'screens/meal_slots_screen.dart';
+import 'screens/targets_screen.dart';
+import 'screens/weight_screen.dart';
+import 'screens/workout_screen.dart';
 
 void main() {
   runApp(RepPlateApp(app: AppLayer(AppDatabase())));
@@ -45,6 +52,38 @@ class TodayScreen extends StatelessWidget {
             appBar: AppBar(
               title: const Text('Today'),
               actions: [
+                IconButton(
+                  icon: const Icon(Icons.timer),
+                  tooltip: 'Workouts',
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => WorkoutsScreen(app: app),
+                  )),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.fitness_center),
+                  tooltip: 'Exercises',
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => ExercisesScreen(app: app),
+                  )),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.restaurant_menu),
+                  tooltip: 'Meal Slots',
+                  onPressed: () => Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => MealSlotsScreen(app: app))),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.monitor_weight),
+                  tooltip: 'Weight',
+                  onPressed: () => Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => WeightScreen(app: app))),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.backup),
+                  tooltip: 'Backup',
+                  onPressed: () => Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => BackupScreen(app: app))),
+                ),
                 if (profile != null)
                   IconButton(
                     icon: const Icon(Icons.person),
@@ -53,18 +92,19 @@ class TodayScreen extends StatelessWidget {
                   ),
               ],
             ),
+            floatingActionButton: profile == null ? null : LogFoodButton(app: app),
             body: Center(
               child: switch (snapshot.connectionState) {
                 ConnectionState.done when profile == null => FilledButton(
                     onPressed: () => _editProfile(context, null),
                     child: const Text('Set up your profile and Goal'),
                   ),
-                ConnectionState.done => Column(
-                    mainAxisSize: MainAxisSize.min,
+                ConnectionState.done => ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
                     children: [
-                      Text('Calorie Target', style: Theme.of(context).textTheme.titleMedium),
-                      Text('${profile!.calorieTarget} kcal',
-                          style: Theme.of(context).textTheme.displayMedium),
+                      TargetsSummary(app: app),
+                      const SizedBox(height: 24),
+                      TodayFoodSection(app: app),
                     ],
                   ),
                 _ => const CircularProgressIndicator(),

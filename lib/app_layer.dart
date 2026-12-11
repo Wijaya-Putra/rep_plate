@@ -1,16 +1,40 @@
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
+import 'backup/backup.dart';
 import 'database.dart';
+import 'food_log/food_log.dart';
+import 'nutrition/nutrition.dart';
+import 'review/review.dart';
 import 'targets.dart';
+import 'targets/targets.dart';
+import 'training/training.dart';
+import 'training/workout_log.dart';
 
+export 'backup/backup.dart';
+export 'food_log/food_log.dart';
+export 'nutrition/nutrition.dart';
+export 'review/review.dart';
 export 'targets.dart';
+export 'targets/targets.dart';
+export 'training/training.dart';
+export 'training/workout_log.dart';
 
 /// The only thing screens talk to. Owns the database.
 class AppLayer extends ChangeNotifier {
-  AppLayer(this._db);
+  AppLayer(this._db, {this._clock = const SystemClock()});
 
   final AppDatabase _db;
+  final Clock _clock;
+
+  late final review = Review(_db, notifyListeners, _clock);
+  late final nutrition = Nutrition(_db, notifyListeners);
+  late final foodLog = FoodLog(_db, notifyListeners);
+
+  late final training = Training(_db, notifyListeners);
+  late final targets = Targets(_db, notifyListeners, profile);
+  late final backup = Backup(_db, notifyListeners);
+  late final workoutLog = WorkoutLog(_db, notifyListeners, _clock);
 
   Future<Profile?> profile() async {
     final row = await _db.select(_db.profiles).getSingleOrNull();
@@ -40,7 +64,7 @@ class AppLayer extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<int?> calorieTarget() async => (await profile())?.calorieTarget;
+  Future<int?> calorieTarget() async => (await targets.today())?.kcal;
 
   Future<void> close() => _db.close();
 }
