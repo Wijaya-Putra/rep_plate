@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
+import 'ai_prompts/meal_prompt.dart';
 import 'backup/backup.dart';
 import 'database.dart';
 import 'food_log/food_log.dart';
@@ -13,6 +14,7 @@ import 'training/training.dart';
 import 'training/workout_log.dart';
 
 export 'ai_prompts/label.dart';
+export 'ai_prompts/meal_prompt.dart';
 export 'backup/backup.dart';
 export 'food_log/food_log.dart';
 export 'nutrition/nutrition.dart';
@@ -33,6 +35,7 @@ class AppLayer extends ChangeNotifier {
   late final review = Review(_db, notifyListeners, _clock);
   late final nutrition = Nutrition(_db, notifyListeners);
   late final foodLog = FoodLog(_db, notifyListeners);
+  late final mealPrompt = MealPrompt(_db, nutrition, foodLog);
 
   late final training = Training(_db, notifyListeners);
   late final targets = Targets(_db, notifyListeners, profile);

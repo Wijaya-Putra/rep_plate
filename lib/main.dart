@@ -5,6 +5,7 @@ import 'database.dart';
 import 'screens/backup_screen.dart';
 import 'screens/exercises_screen.dart';
 import 'screens/food_log_screen.dart';
+import 'screens/meal_prompt_screen.dart';
 import 'screens/meal_slots_screen.dart';
 import 'screens/targets_screen.dart';
 import 'screens/weight_screen.dart';
@@ -71,6 +72,12 @@ class TodayScreen extends StatelessWidget {
                   tooltip: 'Meal Slots',
                   onPressed: () => Navigator.of(context)
                       .push(MaterialPageRoute<void>(builder: (_) => MealSlotsScreen(app: app))),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.photo_camera),
+                  tooltip: 'Meal photo AI Prompt',
+                  onPressed: () => Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => MealPromptScreen(app: app))),
                 ),
                 IconButton(
                   icon: const Icon(Icons.monitor_weight),
