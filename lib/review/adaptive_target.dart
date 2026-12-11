@@ -2,7 +2,6 @@ import '../food_log/food_log.dart';
 import '../nutrition/nutrients.dart';
 import '../targets.dart';
 import '../targets/targets.dart';
-import 'clock.dart';
 import 'review.dart';
 
 class TargetSuggestion {
