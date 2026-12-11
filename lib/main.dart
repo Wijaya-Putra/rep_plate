@@ -20,17 +20,21 @@ final _navigator = GlobalKey<NavigatorState>();
 final _messenger = GlobalKey<ScaffoldMessengerState>();
 
 void main() {
-  late final AppLayer app;
+  late final AppLayer app; // the notifier callback needs app before it exists
+  void openReview() => _navigator.currentState
+      ?.push(MaterialPageRoute<void>(builder: (_) => WeeklyReviewScreen(app: app)));
+  final reviewNotifier = AndroidReviewNotifier(openReview);
   app = AppLayer(AppDatabase(),
-      off: HttpOffClient(),
-      restNotifier: AndroidRestNotifier(),
-      reviewNotifier: AndroidReviewNotifier(() => _navigator.currentState
-          ?.push(MaterialPageRoute<void>(builder: (_) => WeeklyReviewScreen(app: app)))));
+      off: HttpOffClient(), restNotifier: AndroidRestNotifier(), reviewNotifier: reviewNotifier);
   app.weeklyReview.scheduleNext();
   app.autoBackup.runIfDue().then((warning) {
     if (warning != null) _messenger.currentState?.showSnackBar(SnackBar(content: Text(warning)));
   });
   runApp(RepPlateApp(app: app));
+  // A tap on the notification can start the app from cold; open the review once the first frame exists.
+  WidgetsBinding.instance.endOfFrame
+      .then((_) => reviewNotifier.launchedByNotification())
+      .then((tapped) => tapped ? openReview() : null);
 }
 
 class RepPlateApp extends StatelessWidget {

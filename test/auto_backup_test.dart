@@ -61,6 +61,7 @@ void main() {
     final gone = '${dir.path}${Platform.pathSeparator}gone';
     await app.autoBackup.setFolder(gone);
     expect(await app.autoBackup.runIfDue(), contains('backup'));
+    expect(await app.autoBackup.runIfDue(), contains('backup')); // warns again until fixed
     expect((await app.review.weightEntries()), hasLength(1));
     await Directory(gone).create();
     expect(await app.autoBackup.runIfDue(), isNull);

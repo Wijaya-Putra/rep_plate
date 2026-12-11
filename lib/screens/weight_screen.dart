@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_layer.dart';
+import '../format.dart';
 import '../database.dart';
 
 /// Weight Entries with a chart of the 7-day average trend.
@@ -8,9 +9,6 @@ class WeightScreen extends StatelessWidget {
   const WeightScreen({super.key, required this.app});
 
   final AppLayer app;
-
-  static String _date(DateTime d) =>
-      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   Future<void> _edit(BuildContext context, [WeightEntry? entry]) async {
     final kg = TextEditingController(text: entry?.kg.toString());
@@ -29,7 +27,7 @@ class WeightScreen extends StatelessWidget {
             ),
             TextButton.icon(
               icon: const Icon(Icons.calendar_today),
-              label: Text(_date(date)),
+              label: Text(isoDate(date)),
               onPressed: () async {
                 final picked = await showDatePicker(
                     context: context, initialDate: date, firstDate: DateTime(2000), lastDate: DateTime.now());
@@ -93,7 +91,7 @@ class WeightScreen extends StatelessWidget {
               for (final e in entries.reversed)
                 ListTile(
                   title: Text('${e.kg} kg'),
-                  subtitle: Text(_date(e.date)),
+                  subtitle: Text(isoDate(e.date)),
                   onTap: () => _edit(context, e),
                   trailing: IconButton(
                     icon: const Icon(Icons.delete_outline),

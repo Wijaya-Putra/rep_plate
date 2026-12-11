@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../app_layer.dart';
+import '../format.dart';
 
 class BackupScreen extends StatelessWidget {
   const BackupScreen({super.key, required this.app});
@@ -13,7 +14,7 @@ class BackupScreen extends StatelessWidget {
 
   Future<void> _export() async {
     final json = await app.backup.export();
-    final day = DateTime.now().toIso8601String().substring(0, 10);
+    final day = isoDate(DateTime.now());
     await SharePlus.instance.share(ShareParams(
       files: [XFile.fromData(utf8.encode(json), mimeType: 'application/json')],
       fileNameOverrides: ['rep_plate_backup_$day.json'],

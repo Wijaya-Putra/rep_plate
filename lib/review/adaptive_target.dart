@@ -53,7 +53,8 @@ class AdaptiveTarget {
 
     final use = kcal / loggedDays - (trend.last.kg - trend.first.kg) * kcalPerKg / days;
     final target = p.calorieTargetFor(use);
-    if (target == (await _targets.today())!.kcal || target == _rejectedKcal) return null;
+    final current = (await _targets.today())?.kcal;
+    if (current == null || target == current || target == _rejectedKcal) return null;
     return TargetSuggestion(use, target);
   }
 

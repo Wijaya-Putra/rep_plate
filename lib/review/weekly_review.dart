@@ -25,6 +25,12 @@ class ReviewSettings {
   const ReviewSettings(
       {this.weekStartDay = DateTime.monday, this.reviewDay = DateTime.sunday, this.hour = 19, this.minute = 0});
   final int weekStartDay, reviewDay, hour, minute;
+
+  ReviewSettings copyWith({int? weekStartDay, int? reviewDay, int? hour, int? minute}) => ReviewSettings(
+      weekStartDay: weekStartDay ?? this.weekStartDay,
+      reviewDay: reviewDay ?? this.reviewDay,
+      hour: hour ?? this.hour,
+      minute: minute ?? this.minute);
 }
 
 /// Every number of one Weekly Review. Later tickets (AI coach prompt, adaptive target, backup) read this.

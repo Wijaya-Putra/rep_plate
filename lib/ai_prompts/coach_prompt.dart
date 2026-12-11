@@ -1,3 +1,4 @@
+import '../format.dart';
 import '../review/weekly_review.dart';
 import '../targets.dart';
 
@@ -19,7 +20,7 @@ class CoachPrompt {
     return '''
 You are my fitness and nutrition coach. Review my last week and give me 3 concrete changes for next week.
 Goal: $goal
-Week starting ${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')} (7 days):
+Week starting ${isoDate(d)} (7 days):
 Workouts: ${r.workouts}
 Training volume: ${r.volumeKg.round()} kg
 Days with food logged: ${r.loggedDays}
