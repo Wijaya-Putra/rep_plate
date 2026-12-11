@@ -1,0 +1,14 @@
+[
+  {"name":"Nasi putih","energyKcal":180,"proteinG":3.0,"carbohydrateG":39.8,"fiberG":0.2,"fatG":0.3,"sodiumMg":1,"calciumMg":5,"ironMg":0.2},
+  {"name":"Nasi merah","energyKcal":149,"proteinG":2.8,"carbohydrateG":32.5,"fiberG":0.8,"fatG":0.9},
+  {"name":"Tempe kedelai murni, mentah","energyKcal":201,"proteinG":20.8,"carbohydrateG":13.5,"fiberG":1.4,"fatG":8.8,"calciumMg":155,"ironMg":4.0},
+  {"name":"Tahu, mentah","energyKcal":80,"proteinG":10.9,"carbohydrateG":0.8,"fiberG":0.1,"fatG":4.7,"calciumMg":223,"ironMg":3.4},
+  {"name":"Ayam, daging, mentah","energyKcal":298,"proteinG":18.2,"carbohydrateG":0.0,"fiberG":0.0,"fatG":25.0,"calciumMg":14,"ironMg":1.5},
+  {"name":"Telur ayam, mentah","energyKcal":154,"proteinG":12.4,"carbohydrateG":0.7,"fiberG":0.0,"fatG":10.8,"calciumMg":86,"ironMg":3.0},
+  {"name":"Ikan lele, mentah","energyKcal":90,"proteinG":17.7,"carbohydrateG":0.0,"fatG":2.0,"calciumMg":20,"ironMg":1.0},
+  {"name":"Bayam, mentah","energyKcal":16,"proteinG":0.9,"carbohydrateG":2.9,"fiberG":0.4,"fatG":0.4,"calciumMg":166,"ironMg":3.5},
+  {"name":"Kangkung, mentah","energyKcal":29,"proteinG":3.0,"carbohydrateG":5.4,"fiberG":2.1,"fatG":0.3,"calciumMg":73,"ironMg":2.5},
+  {"name":"Pisang ambon, mentah","energyKcal":99,"proteinG":1.2,"carbohydrateG":25.8,"fiberG":2.6,"fatG":0.2,"calciumMg":8,"ironMg":0.5},
+  {"name":"Singkong, rebus","energyKcal":146,"proteinG":1.2,"carbohydrateG":34.7,"fiberG":0.9,"fatG":0.3},
+  {"name":"Ubi jalar merah, rebus","energyKcal":123,"proteinG":1.8,"carbohydrateG":27.9,"fiberG":1.2,"fatG":0.7}
+]
