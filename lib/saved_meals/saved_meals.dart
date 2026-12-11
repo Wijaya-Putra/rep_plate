@@ -1,0 +1,84 @@
+import 'package:drift/drift.dart';
+
+import '../database.dart';
+import '../food_log/food_log.dart';
+import '../nutrition/nutrition.dart';
+
+class SavedMealItem {
+  const SavedMealItem(this.food, this.grams);
+  final Food food;
+  final double grams;
+}
+
+class SavedMeal {
+  const SavedMeal(this.id, this.name, this.items);
+  final int id;
+  final String name;
+  final List<SavedMealItem> items;
+}
+
+/// Saved Meals: named groups of Foods with amounts, logged in one action.
+class SavedMeals {
+  SavedMeals(this._db, this._changed, this._foodLog);
+
+  final AppDatabase _db;
+  final void Function() _changed;
+  final FoodLog _foodLog;
+
+  Future<int> create(String name, List<(int foodId, double grams)> items) async {
+    final id = await _db.transaction(() async {
+      final id = await _db.into(_db.savedMeals).insert(SavedMealsCompanion.insert(name: name));
+      await _insertItems(id, items);
+      return id;
+    });
+    _changed();
+    return id;
+  }
+
+  /// Replaces the name and all items.
+  Future<void> update(int id, String name, List<(int foodId, double grams)> items) async {
+    await _db.transaction(() async {
+      await (_db.update(_db.savedMeals)..where((m) => m.id.equals(id))).write(SavedMealsCompanion(name: Value(name)));
+      await (_db.delete(_db.savedMealItems)..where((i) => i.mealId.equals(id))).go();
+      await _insertItems(id, items);
+    });
+    _changed();
+  }
+
+  Future<void> _insertItems(int mealId, List<(int, double)> items) async {
+    for (final (foodId, grams) in items) {
+      await _db.into(_db.savedMealItems).insert(SavedMealItemsCompanion.insert(mealId: mealId, foodId: foodId, grams: grams));
+    }
+  }
+
+  Future<void> delete(int id) async {
+    await _db.transaction(() async {
+      await (_db.delete(_db.savedMealItems)..where((i) => i.mealId.equals(id))).go();
+      await (_db.delete(_db.savedMeals)..where((m) => m.id.equals(id))).go();
+    });
+    _changed();
+  }
+
+  Future<List<SavedMeal>> all() async {
+    final foods = {for (final f in await Nutrition(_db, _changed).foods()) f.id: f};
+    final items = await (_db.select(_db.savedMealItems)..orderBy([(i) => OrderingTerm.asc(i.id)])).get();
+    final meals = await (_db.select(_db.savedMeals)..orderBy([(m) => OrderingTerm.asc(m.name)])).get();
+    return [
+      for (final m in meals)
+        SavedMeal(m.id, m.name, [
+          for (final i in items.where((i) => i.mealId == m.id)) SavedMealItem(foods[i.foodId]!, i.grams),
+        ]),
+    ];
+  }
+
+  /// Logs one Food Log Entry per item, each with the Food's current values and its own Accuracy Level.
+  Future<void> log(int id, {required DateTime at, required int slot}) async {
+    final meal = (await all()).firstWhere((m) => m.id == id);
+    await _db.transaction(() async {
+      for (final i in meal.items) {
+        await _foodLog.log(i.food, grams: i.grams, at: at, slot: slot);
+      }
+    });
+    _changed();
+  }
+}
