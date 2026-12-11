@@ -41,6 +41,9 @@ class Workouts extends Table {
   IntColumn get id => integer().autoIncrement()();
   DateTimeColumn get startedAt => dateTime()();
   IntColumn get durationSeconds => integer().nullable()();
+
+  /// Typed Calories Burnt (kcal). Null means the app estimates it.
+  RealColumn get caloriesBurntOverride => real().nullable()();
 }
 
 /// One Exercise in a Workout, at [position] (0 first).
