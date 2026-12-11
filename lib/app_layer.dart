@@ -50,13 +50,26 @@ class AppLayer extends ChangeNotifier {
 
   late final training = Training(_db, notifyListeners);
   late final targets = Targets(_db, notifyListeners, profile);
-  late final backup = Backup(_db, notifyListeners);
+  late final backup = Backup(_db, _profileChanged);
   late final routines = Routines(_db, notifyListeners);
   late final restTimer = RestTimer(_restNotifier, notifyListeners, _clock);
   late final workoutLog = WorkoutLog(_db, notifyListeners, _clock, restTimer);
   late final trainingStats = TrainingStats(workoutLog, profile);
 
-  Future<Profile?> profile() async {
+  /// Fires only when the profile changes (save or backup restore), so tabs can skip other updates.
+  final profileChanges = ValueNotifier<int>(0);
+  Future<Profile?>? _profile;
+
+  void _profileChanged() {
+    _profile = null;
+    profileChanges.value++;
+    notifyListeners();
+  }
+
+  /// Read once and cached until the profile changes.
+  Future<Profile?> profile() => _profile ??= _readProfile();
+
+  Future<Profile?> _readProfile() async {
     final row = await _db.select(_db.profiles).getSingleOrNull();
     if (row == null) return null;
     return Profile(
@@ -81,7 +94,7 @@ class AppLayer extends ChangeNotifier {
       goal: p.goal,
       rateKgPerWeek: p.rateKgPerWeek,
     ));
-    notifyListeners();
+    _profileChanged();
   }
 
   Future<int?> calorieTarget() async => (await targets.today())?.kcal;

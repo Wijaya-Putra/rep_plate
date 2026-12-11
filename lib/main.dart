@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'app_layer.dart';
 import 'database.dart';
@@ -24,103 +25,106 @@ class RepPlateApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return ShadApp(
       title: 'Rep & Plate',
-      theme: ThemeData(colorSchemeSeed: Colors.teal),
-      home: TodayScreen(app: app),
+      theme: ShadThemeData(
+        brightness: Brightness.light,
+        colorScheme: const ShadBlueColorScheme.light(),
+      ),
+      home: AppShell(app: app),
     );
   }
 }
 
-class TodayScreen extends StatelessWidget {
-  const TodayScreen({super.key, required this.app});
+/// Bottom tabs. Each tab keeps its state while hidden.
+class AppShell extends StatefulWidget {
+  const AppShell({super.key, required this.app});
 
   final AppLayer app;
 
-  void _editProfile(BuildContext context, Profile? current) {
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => ProfileScreen(app: app, initial: current),
-    ));
-  }
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  int _index = 0;
+
+  static const _tabs = [
+    ('Home', LucideIcons.house),
+    ('Food', LucideIcons.utensils),
+    ('Workout', LucideIcons.dumbbell),
+    ('Profile', LucideIcons.user),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: app,
-      builder: (context, _) => FutureBuilder<Profile?>(
+    final app = widget.app;
+    return Scaffold(
+      body: IndexedStack(index: _index, children: [
+        HomeTab(app: app),
+        FoodTab(app: app),
+        WorkoutTab(app: app),
+        ProfileTab(app: app),
+      ]),
+      bottomNavigationBar: SafeArea(
+        child: Row(children: [
+          for (final (i, (label, icon)) in _tabs.indexed)
+            Expanded(
+              child: ShadButton.ghost(
+                height: 56,
+                onPressed: () => setState(() => _index = i),
+                foregroundColor: i == _index ? ShadTheme.of(context).colorScheme.primary : null,
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(icon, size: 20),
+                  Text(label),
+                ]),
+              ),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
+void _push(BuildContext context, Widget screen) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+
+void _editProfile(BuildContext context, AppLayer app, Profile? current) =>
+    _push(context, ProfileScreen(app: app, initial: current));
+
+/// Today's targets and food. Rebuilds on profile changes, not on every data change.
+class HomeTab extends StatelessWidget {
+  const HomeTab({super.key, required this.app});
+
+  final AppLayer app;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: app.profileChanges,
+      builder: (context, _, _) => FutureBuilder<Profile?>(
         future: app.profile(),
         builder: (context, snapshot) {
           final profile = snapshot.data;
           return Scaffold(
-            appBar: AppBar(
-              title: const Text('Today'),
-              actions: [
-                IconButton(
-                  icon: const Icon(Icons.timer),
-                  tooltip: 'Workouts',
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => WorkoutsScreen(app: app),
-                  )),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.fitness_center),
-                  tooltip: 'Exercises',
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => ExercisesScreen(app: app),
-                  )),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.restaurant_menu),
-                  tooltip: 'Meal Slots',
-                  onPressed: () => Navigator.of(context)
-                      .push(MaterialPageRoute<void>(builder: (_) => MealSlotsScreen(app: app))),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.photo_camera),
-                  tooltip: 'Meal photo AI Prompt',
-                  onPressed: () => Navigator.of(context)
-                      .push(MaterialPageRoute<void>(builder: (_) => MealPromptScreen(app: app))),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.bookmark),
-                  tooltip: 'Saved Meals',
-                  onPressed: () => Navigator.of(context)
-                      .push(MaterialPageRoute<void>(builder: (_) => SavedMealsScreen(app: app))),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.monitor_weight),
-                  tooltip: 'Weight',
-                  onPressed: () => Navigator.of(context)
-                      .push(MaterialPageRoute<void>(builder: (_) => WeightScreen(app: app))),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.backup),
-                  tooltip: 'Backup',
-                  onPressed: () => Navigator.of(context)
-                      .push(MaterialPageRoute<void>(builder: (_) => BackupScreen(app: app))),
-                ),
-                if (profile != null)
-                  IconButton(
-                    icon: const Icon(Icons.person),
-                    tooltip: 'Edit profile and Goal',
-                    onPressed: () => _editProfile(context, profile),
-                  ),
-              ],
-            ),
+            appBar: AppBar(title: const Text('Today')),
             floatingActionButton: profile == null ? null : LogFoodButton(app: app),
             body: Center(
               child: switch (snapshot.connectionState) {
                 ConnectionState.done when profile == null => FilledButton(
-                    onPressed: () => _editProfile(context, null),
+                    onPressed: () => _editProfile(context, app, null),
                     child: const Text('Set up your profile and Goal'),
                   ),
-                ConnectionState.done => ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-                    children: [
-                      TargetsSummary(app: app),
-                      const SizedBox(height: 24),
-                      TodayFoodSection(app: app),
-                    ],
+                ConnectionState.done => ListenableBuilder(
+                    listenable: app,
+                    builder: (context, _) => ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+                      children: [
+                        TargetsSummary(app: app),
+                        const SizedBox(height: 24),
+                        TodayFoodSection(app: app),
+                      ],
+                    ),
                   ),
                 _ => const CircularProgressIndicator(),
               },
@@ -130,6 +134,78 @@ class TodayScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _MenuTab extends StatelessWidget {
+  const _MenuTab({required this.title, required this.items});
+
+  final String title;
+  final List<(String, IconData, Widget Function())> items;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: ListView(children: [
+          for (final (label, icon, screen) in items)
+            ListTile(
+              leading: Icon(icon),
+              title: Text(label),
+              onTap: () => _push(context, screen()),
+            ),
+        ]),
+      );
+}
+
+class FoodTab extends StatelessWidget {
+  const FoodTab({super.key, required this.app});
+
+  final AppLayer app;
+
+  @override
+  Widget build(BuildContext context) => _MenuTab(title: 'Food', items: [
+        ('Meal Slots', LucideIcons.utensils, () => MealSlotsScreen(app: app)),
+        ('Meal photo AI Prompt', LucideIcons.camera, () => MealPromptScreen(app: app)),
+        ('Saved Meals', LucideIcons.bookmark, () => SavedMealsScreen(app: app)),
+      ]);
+}
+
+/// Workouts list, with a shortcut to Exercises.
+class WorkoutTab extends StatelessWidget {
+  const WorkoutTab({super.key, required this.app});
+
+  final AppLayer app;
+
+  @override
+  Widget build(BuildContext context) => WorkoutsScreen(app: app);
+}
+
+class ProfileTab extends StatelessWidget {
+  const ProfileTab({super.key, required this.app});
+
+  final AppLayer app;
+
+  @override
+  Widget build(BuildContext context) => _MenuTab(title: 'Profile', items: [
+        ('Edit profile and Goal', LucideIcons.user, () => _ProfileLoader(app: app)),
+        ('Weight', LucideIcons.scale, () => WeightScreen(app: app)),
+        ('Exercises', LucideIcons.dumbbell, () => ExercisesScreen(app: app)),
+        ('Backup', LucideIcons.archive, () => BackupScreen(app: app)),
+      ]);
+}
+
+/// Loads the cached profile, then shows the edit form.
+class _ProfileLoader extends StatelessWidget {
+  const _ProfileLoader({required this.app});
+
+  final AppLayer app;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Profile?>(
+        future: app.profile(),
+        builder: (context, s) => s.connectionState == ConnectionState.done
+            ? ProfileScreen(app: app, initial: s.data)
+            : const Scaffold(body: Center(child: CircularProgressIndicator())),
+      );
 }
 
 class ProfileScreen extends StatefulWidget {
