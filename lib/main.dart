@@ -12,6 +12,9 @@ import 'screens/saved_meals_screen.dart';
 import 'screens/targets_screen.dart';
 import 'training/android_rest_notifier.dart';
 import 'screens/workout_screen.dart';
+import 'screens/workout_tab.dart';
+
+export 'screens/workout_tab.dart' show WorkoutTab;
 
 void main() {
   runApp(RepPlateApp(app: AppLayer(AppDatabase(), restNotifier: AndroidRestNotifier())));
@@ -140,16 +143,6 @@ class HomeTab extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Workouts list, with a shortcut to Exercises.
-class WorkoutTab extends StatelessWidget {
-  const WorkoutTab({super.key, required this.app});
-
-  final AppLayer app;
-
-  @override
-  Widget build(BuildContext context) => WorkoutsScreen(app: app);
 }
 
 /// Goal summary, 2x2 shortcut grid and settings list. Rebuilds on profile changes only.
