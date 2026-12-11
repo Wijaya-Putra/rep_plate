@@ -151,6 +151,7 @@ class WorkoutScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 88),
               children: [
                 if (live) _Elapsed(app: app, startedAt: w.startedAt),
+                if (live) _RestBar(app: app),
                 if (!live) Text('Duration: ${_duration(w.duration!)}', textAlign: TextAlign.center),
                 for (final (i, e) in w.exercises.indexed)
                   _ExerciseCard(app: app, logged: e, index: i, count: w.exercises.length),
@@ -402,4 +403,45 @@ class _ExercisePickerState extends State<_ExercisePicker> {
           },
         ),
       );
+}
+
+/// Rest timer: counts down, and lets the user change the duration, extend (+30 s) or skip.
+class _RestBar extends StatelessWidget {
+  const _RestBar({required this.app});
+
+  final AppLayer app;
+
+  @override
+  Widget build(BuildContext context) {
+    final timer = app.restTimer;
+    return StreamBuilder(
+      stream: Stream<void>.periodic(const Duration(seconds: 1)),
+      builder: (context, _) {
+        final left = timer.remaining;
+        String mmss(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.remove),
+              tooltip: 'Shorter rest (15 s)',
+              onPressed: timer.duration.inSeconds <= 15
+                  ? null
+                  : () => timer.setDuration(timer.duration - const Duration(seconds: 15)),
+            ),
+            Text(left == null ? 'Rest ${mmss(timer.duration)}' : left == Duration.zero ? 'Rest over' : mmss(left)),
+            IconButton(
+              icon: const Icon(Icons.add),
+              tooltip: 'Longer rest (15 s)',
+              onPressed: () => timer.setDuration(timer.duration + const Duration(seconds: 15)),
+            ),
+            if (left != null) ...[
+              TextButton(onPressed: () => timer.extend(const Duration(seconds: 30)), child: const Text('+30 s')),
+              TextButton(onPressed: timer.skip, child: const Text('Skip')),
+            ],
+          ],
+        );
+      },
+    );
+  }
 }

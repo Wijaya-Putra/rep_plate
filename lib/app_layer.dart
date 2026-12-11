@@ -9,6 +9,7 @@ import 'review/review.dart';
 import 'targets.dart';
 import 'targets/targets.dart';
 import 'training/training.dart';
+import 'training/rest_timer.dart';
 import 'training/workout_log.dart';
 
 export 'backup/backup.dart';
@@ -18,14 +19,16 @@ export 'review/review.dart';
 export 'targets.dart';
 export 'targets/targets.dart';
 export 'training/training.dart';
+export 'training/rest_timer.dart';
 export 'training/workout_log.dart';
 
 /// The only thing screens talk to. Owns the database.
 class AppLayer extends ChangeNotifier {
-  AppLayer(this._db, {this._clock = const SystemClock()});
+  AppLayer(this._db, {this._clock = const SystemClock(), this._restNotifier = const NoRestNotifier()});
 
   final AppDatabase _db;
   final Clock _clock;
+  final RestNotifier _restNotifier;
 
   late final review = Review(_db, notifyListeners, _clock);
   late final nutrition = Nutrition(_db, notifyListeners);
@@ -34,7 +37,8 @@ class AppLayer extends ChangeNotifier {
   late final training = Training(_db, notifyListeners);
   late final targets = Targets(_db, notifyListeners, profile);
   late final backup = Backup(_db, notifyListeners);
-  late final workoutLog = WorkoutLog(_db, notifyListeners, _clock);
+  late final restTimer = RestTimer(_restNotifier, notifyListeners, _clock);
+  late final workoutLog = WorkoutLog(_db, notifyListeners, _clock, restTimer);
 
   Future<Profile?> profile() async {
     final row = await _db.select(_db.profiles).getSingleOrNull();

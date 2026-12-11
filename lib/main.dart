@@ -8,10 +8,11 @@ import 'screens/food_log_screen.dart';
 import 'screens/meal_slots_screen.dart';
 import 'screens/targets_screen.dart';
 import 'screens/weight_screen.dart';
+import 'training/android_rest_notifier.dart';
 import 'screens/workout_screen.dart';
 
 void main() {
-  runApp(RepPlateApp(app: AppLayer(AppDatabase())));
+  runApp(RepPlateApp(app: AppLayer(AppDatabase(), restNotifier: AndroidRestNotifier())));
 }
 
 class RepPlateApp extends StatelessWidget {
