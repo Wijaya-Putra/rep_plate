@@ -119,4 +119,29 @@ void main() {
       expect(find.byType(RoutineScreen), findsOneWidget);
     },
   );
+
+  testWidgets('Routine editor edits a target Set reps in place', (t) async {
+    t.view.physicalSize = const Size(800, 3000);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final app = await open(t, (a) => FutureBuilder<int>(
+        future: a.routines.all().then((r) => r.first.id),
+        builder: (c, s) => s.data == null ? const SizedBox() : RoutineScreen(app: a, routineId: s.data!)),
+        routine: true);
+    await t.enterText(find.byType(EditableText).at(1), '12');
+    await settle(t);
+    final sets = (await t.runAsync(() => app.routines.all()))!.first.exercises.single.sets;
+    expect(sets.first.reps, 12);
+  });
+
+  testWidgets('New Routine asks a name, then opens the editor', (t) async {
+    final app = await open(t, (a) => WorkoutTab(app: a));
+    await t.tap(find.text('Create your first Routine'));
+    await settle(t);
+    await t.enterText(find.byType(EditableText).last, 'Pull Day');
+    await t.tap(find.text('Save'));
+    await settle(t);
+    expect(find.byType(RoutineScreen), findsOneWidget);
+    expect((await t.runAsync(() => app.routines.all()))!.single.name, 'Pull Day');
+  });
 }

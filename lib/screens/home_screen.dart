@@ -152,7 +152,7 @@ class _HomeBodyState extends State<HomeBody> {
                 icon: LucideIcons.dumbbell,
                 title: 'Create a Routine',
                 subtitle: 'Save the exercises you repeat',
-                onTap: () => pushScreen<void>(context, RoutinesScreen(app: app)),
+                onTap: () => createRoutine(context, app),
               ),
               AppTile(
                 icon: LucideIcons.scale,

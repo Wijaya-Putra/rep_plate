@@ -3,7 +3,7 @@ import 'package:drift/drift.dart';
 import '../database.dart';
 import 'tables.dart';
 
-export '../database.dart' show Exercise;
+export '../database.dart' show Exercise, RoutineSet;
 
 /// A Routine with its Exercises and target Sets in order.
 class Routine {
@@ -144,6 +144,13 @@ class Routines {
         ));
     _changed();
     return id;
+  }
+
+  /// Sets the weight and reps of a target Set in place. Null clears the value.
+  Future<void> updateSet(int setId, {double? weightKg, int? reps}) async {
+    await (_db.update(_db.routineSets)..where((s) => s.id.equals(setId)))
+        .write(RoutineSetsCompanion(weightKg: Value(weightKg), reps: Value(reps)));
+    _changed();
   }
 
   Future<void> removeSet(int setId) async {

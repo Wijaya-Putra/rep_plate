@@ -23,34 +23,6 @@ Future<void> _start(
   if (context.mounted) _push(context, WorkoutScreen(app: app, workoutId: id));
 }
 
-Future<String?> _askName(BuildContext context) {
-  final c = TextEditingController();
-  return showShadDialog<String>(
-    context: context,
-    builder: (context) => ShadDialog(
-      title: const Text('New Routine'),
-      actions: [
-        ShadButton.outline(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        ShadButton(
-          onPressed: () => Navigator.pop(
-            context,
-            c.text.trim().isEmpty ? null : c.text.trim(),
-          ),
-          child: const Text('Save'),
-        ),
-      ],
-      child: ShadInput(
-        controller: c,
-        autofocus: true,
-        placeholder: const Text('Name'),
-      ),
-    ),
-  );
-}
-
 /// A white 48 px button (Start Empty Workout, New Routine, Exercises).
 class _WhiteButton extends StatelessWidget {
   const _WhiteButton(this.label, this.icon, this.onTap);
@@ -93,14 +65,7 @@ class WorkoutTab extends StatelessWidget {
 
   final AppLayer app;
 
-  Future<void> _create(BuildContext context) async {
-    final name = await _askName(context);
-    if (name == null) return;
-    final id = await app.routines.create(name);
-    if (context.mounted) {
-      _push(context, RoutineDetailScreen(app: app, routineId: id));
-    }
-  }
+  Future<void> _create(BuildContext context) => createRoutine(context, app);
 
   Future<void> _options(BuildContext context, Routine r) async {
     final choice = await pickOne<String>(context, r.name, [
