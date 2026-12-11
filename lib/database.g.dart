@@ -8435,6 +8435,350 @@ class RoutineSetsCompanion extends UpdateCompanion<RoutineSet> {
   }
 }
 
+class $ReviewSettingsRowsTable extends ReviewSettingsRows
+    with TableInfo<$ReviewSettingsRowsTable, ReviewSettingsRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReviewSettingsRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _weekStartDayMeta = const VerificationMeta(
+    'weekStartDay',
+  );
+  @override
+  late final GeneratedColumn<int> weekStartDay = GeneratedColumn<int>(
+    'week_start_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(DateTime.monday),
+  );
+  static const VerificationMeta _reviewDayMeta = const VerificationMeta(
+    'reviewDay',
+  );
+  @override
+  late final GeneratedColumn<int> reviewDay = GeneratedColumn<int>(
+    'review_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(DateTime.sunday),
+  );
+  static const VerificationMeta _hourMeta = const VerificationMeta('hour');
+  @override
+  late final GeneratedColumn<int> hour = GeneratedColumn<int>(
+    'hour',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(19),
+  );
+  static const VerificationMeta _minuteMeta = const VerificationMeta('minute');
+  @override
+  late final GeneratedColumn<int> minute = GeneratedColumn<int>(
+    'minute',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    weekStartDay,
+    reviewDay,
+    hour,
+    minute,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'review_settings_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ReviewSettingsRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('week_start_day')) {
+      context.handle(
+        _weekStartDayMeta,
+        weekStartDay.isAcceptableOrUnknown(
+          data['week_start_day']!,
+          _weekStartDayMeta,
+        ),
+      );
+    }
+    if (data.containsKey('review_day')) {
+      context.handle(
+        _reviewDayMeta,
+        reviewDay.isAcceptableOrUnknown(data['review_day']!, _reviewDayMeta),
+      );
+    }
+    if (data.containsKey('hour')) {
+      context.handle(
+        _hourMeta,
+        hour.isAcceptableOrUnknown(data['hour']!, _hourMeta),
+      );
+    }
+    if (data.containsKey('minute')) {
+      context.handle(
+        _minuteMeta,
+        minute.isAcceptableOrUnknown(data['minute']!, _minuteMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ReviewSettingsRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReviewSettingsRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      weekStartDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}week_start_day'],
+      )!,
+      reviewDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}review_day'],
+      )!,
+      hour: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}hour'],
+      )!,
+      minute: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}minute'],
+      )!,
+    );
+  }
+
+  @override
+  $ReviewSettingsRowsTable createAlias(String alias) {
+    return $ReviewSettingsRowsTable(attachedDatabase, alias);
+  }
+}
+
+class ReviewSettingsRow extends DataClass
+    implements Insertable<ReviewSettingsRow> {
+  final int id;
+  final int weekStartDay;
+  final int reviewDay;
+  final int hour;
+  final int minute;
+  const ReviewSettingsRow({
+    required this.id,
+    required this.weekStartDay,
+    required this.reviewDay,
+    required this.hour,
+    required this.minute,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['week_start_day'] = Variable<int>(weekStartDay);
+    map['review_day'] = Variable<int>(reviewDay);
+    map['hour'] = Variable<int>(hour);
+    map['minute'] = Variable<int>(minute);
+    return map;
+  }
+
+  ReviewSettingsRowsCompanion toCompanion(bool nullToAbsent) {
+    return ReviewSettingsRowsCompanion(
+      id: Value(id),
+      weekStartDay: Value(weekStartDay),
+      reviewDay: Value(reviewDay),
+      hour: Value(hour),
+      minute: Value(minute),
+    );
+  }
+
+  factory ReviewSettingsRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReviewSettingsRow(
+      id: serializer.fromJson<int>(json['id']),
+      weekStartDay: serializer.fromJson<int>(json['weekStartDay']),
+      reviewDay: serializer.fromJson<int>(json['reviewDay']),
+      hour: serializer.fromJson<int>(json['hour']),
+      minute: serializer.fromJson<int>(json['minute']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'weekStartDay': serializer.toJson<int>(weekStartDay),
+      'reviewDay': serializer.toJson<int>(reviewDay),
+      'hour': serializer.toJson<int>(hour),
+      'minute': serializer.toJson<int>(minute),
+    };
+  }
+
+  ReviewSettingsRow copyWith({
+    int? id,
+    int? weekStartDay,
+    int? reviewDay,
+    int? hour,
+    int? minute,
+  }) => ReviewSettingsRow(
+    id: id ?? this.id,
+    weekStartDay: weekStartDay ?? this.weekStartDay,
+    reviewDay: reviewDay ?? this.reviewDay,
+    hour: hour ?? this.hour,
+    minute: minute ?? this.minute,
+  );
+  ReviewSettingsRow copyWithCompanion(ReviewSettingsRowsCompanion data) {
+    return ReviewSettingsRow(
+      id: data.id.present ? data.id.value : this.id,
+      weekStartDay: data.weekStartDay.present
+          ? data.weekStartDay.value
+          : this.weekStartDay,
+      reviewDay: data.reviewDay.present ? data.reviewDay.value : this.reviewDay,
+      hour: data.hour.present ? data.hour.value : this.hour,
+      minute: data.minute.present ? data.minute.value : this.minute,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReviewSettingsRow(')
+          ..write('id: $id, ')
+          ..write('weekStartDay: $weekStartDay, ')
+          ..write('reviewDay: $reviewDay, ')
+          ..write('hour: $hour, ')
+          ..write('minute: $minute')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, weekStartDay, reviewDay, hour, minute);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReviewSettingsRow &&
+          other.id == this.id &&
+          other.weekStartDay == this.weekStartDay &&
+          other.reviewDay == this.reviewDay &&
+          other.hour == this.hour &&
+          other.minute == this.minute);
+}
+
+class ReviewSettingsRowsCompanion extends UpdateCompanion<ReviewSettingsRow> {
+  final Value<int> id;
+  final Value<int> weekStartDay;
+  final Value<int> reviewDay;
+  final Value<int> hour;
+  final Value<int> minute;
+  const ReviewSettingsRowsCompanion({
+    this.id = const Value.absent(),
+    this.weekStartDay = const Value.absent(),
+    this.reviewDay = const Value.absent(),
+    this.hour = const Value.absent(),
+    this.minute = const Value.absent(),
+  });
+  ReviewSettingsRowsCompanion.insert({
+    this.id = const Value.absent(),
+    this.weekStartDay = const Value.absent(),
+    this.reviewDay = const Value.absent(),
+    this.hour = const Value.absent(),
+    this.minute = const Value.absent(),
+  });
+  static Insertable<ReviewSettingsRow> custom({
+    Expression<int>? id,
+    Expression<int>? weekStartDay,
+    Expression<int>? reviewDay,
+    Expression<int>? hour,
+    Expression<int>? minute,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (weekStartDay != null) 'week_start_day': weekStartDay,
+      if (reviewDay != null) 'review_day': reviewDay,
+      if (hour != null) 'hour': hour,
+      if (minute != null) 'minute': minute,
+    });
+  }
+
+  ReviewSettingsRowsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? weekStartDay,
+    Value<int>? reviewDay,
+    Value<int>? hour,
+    Value<int>? minute,
+  }) {
+    return ReviewSettingsRowsCompanion(
+      id: id ?? this.id,
+      weekStartDay: weekStartDay ?? this.weekStartDay,
+      reviewDay: reviewDay ?? this.reviewDay,
+      hour: hour ?? this.hour,
+      minute: minute ?? this.minute,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (weekStartDay.present) {
+      map['week_start_day'] = Variable<int>(weekStartDay.value);
+    }
+    if (reviewDay.present) {
+      map['review_day'] = Variable<int>(reviewDay.value);
+    }
+    if (hour.present) {
+      map['hour'] = Variable<int>(hour.value);
+    }
+    if (minute.present) {
+      map['minute'] = Variable<int>(minute.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReviewSettingsRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('weekStartDay: $weekStartDay, ')
+          ..write('reviewDay: $reviewDay, ')
+          ..write('hour: $hour, ')
+          ..write('minute: $minute')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -8464,6 +8808,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $RoutineSetsTable routineSets = $RoutineSetsTable(this);
+  late final $ReviewSettingsRowsTable reviewSettingsRows =
+      $ReviewSettingsRowsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -8488,6 +8834,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     routines,
     routineExercises,
     routineSets,
+    reviewSettingsRows,
   ];
 }
 
@@ -15797,6 +16144,226 @@ typedef $$RoutineSetsTableProcessedTableManager =
       RoutineSet,
       PrefetchHooks Function({bool routineExerciseId})
     >;
+typedef $$ReviewSettingsRowsTableCreateCompanionBuilder =
+    ReviewSettingsRowsCompanion Function({
+      Value<int> id,
+      Value<int> weekStartDay,
+      Value<int> reviewDay,
+      Value<int> hour,
+      Value<int> minute,
+    });
+typedef $$ReviewSettingsRowsTableUpdateCompanionBuilder =
+    ReviewSettingsRowsCompanion Function({
+      Value<int> id,
+      Value<int> weekStartDay,
+      Value<int> reviewDay,
+      Value<int> hour,
+      Value<int> minute,
+    });
+
+class $$ReviewSettingsRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $ReviewSettingsRowsTable> {
+  $$ReviewSettingsRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get weekStartDay => $composableBuilder(
+    column: $table.weekStartDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reviewDay => $composableBuilder(
+    column: $table.reviewDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get hour => $composableBuilder(
+    column: $table.hour,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get minute => $composableBuilder(
+    column: $table.minute,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ReviewSettingsRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ReviewSettingsRowsTable> {
+  $$ReviewSettingsRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get weekStartDay => $composableBuilder(
+    column: $table.weekStartDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get reviewDay => $composableBuilder(
+    column: $table.reviewDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get hour => $composableBuilder(
+    column: $table.hour,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get minute => $composableBuilder(
+    column: $table.minute,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ReviewSettingsRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ReviewSettingsRowsTable> {
+  $$ReviewSettingsRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get weekStartDay => $composableBuilder(
+    column: $table.weekStartDay,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get reviewDay =>
+      $composableBuilder(column: $table.reviewDay, builder: (column) => column);
+
+  GeneratedColumn<int> get hour =>
+      $composableBuilder(column: $table.hour, builder: (column) => column);
+
+  GeneratedColumn<int> get minute =>
+      $composableBuilder(column: $table.minute, builder: (column) => column);
+}
+
+class $$ReviewSettingsRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ReviewSettingsRowsTable,
+          ReviewSettingsRow,
+          $$ReviewSettingsRowsTableFilterComposer,
+          $$ReviewSettingsRowsTableOrderingComposer,
+          $$ReviewSettingsRowsTableAnnotationComposer,
+          $$ReviewSettingsRowsTableCreateCompanionBuilder,
+          $$ReviewSettingsRowsTableUpdateCompanionBuilder,
+          (
+            ReviewSettingsRow,
+            BaseReferences<
+              _$AppDatabase,
+              $ReviewSettingsRowsTable,
+              ReviewSettingsRow
+            >,
+          ),
+          ReviewSettingsRow,
+          PrefetchHooks Function()
+        > {
+  $$ReviewSettingsRowsTableTableManager(
+    _$AppDatabase db,
+    $ReviewSettingsRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ReviewSettingsRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ReviewSettingsRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ReviewSettingsRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> weekStartDay = const Value.absent(),
+                Value<int> reviewDay = const Value.absent(),
+                Value<int> hour = const Value.absent(),
+                Value<int> minute = const Value.absent(),
+              }) => ReviewSettingsRowsCompanion(
+                id: id,
+                weekStartDay: weekStartDay,
+                reviewDay: reviewDay,
+                hour: hour,
+                minute: minute,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> weekStartDay = const Value.absent(),
+                Value<int> reviewDay = const Value.absent(),
+                Value<int> hour = const Value.absent(),
+                Value<int> minute = const Value.absent(),
+              }) => ReviewSettingsRowsCompanion.insert(
+                id: id,
+                weekStartDay: weekStartDay,
+                reviewDay: reviewDay,
+                hour: hour,
+                minute: minute,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ReviewSettingsRowsTable, ReviewSettingsRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ReviewSettingsRowsTable,
+                    ReviewSettingsRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ReviewSettingsRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ReviewSettingsRowsTable,
+      ReviewSettingsRow,
+      $$ReviewSettingsRowsTableFilterComposer,
+      $$ReviewSettingsRowsTableOrderingComposer,
+      $$ReviewSettingsRowsTableAnnotationComposer,
+      $$ReviewSettingsRowsTableCreateCompanionBuilder,
+      $$ReviewSettingsRowsTableUpdateCompanionBuilder,
+      (
+        ReviewSettingsRow,
+        BaseReferences<
+          _$AppDatabase,
+          $ReviewSettingsRowsTable,
+          ReviewSettingsRow
+        >,
+      ),
+      ReviewSettingsRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -15839,4 +16406,6 @@ class $AppDatabaseManager {
       $$RoutineExercisesTableTableManager(_db, _db.routineExercises);
   $$RoutineSetsTableTableManager get routineSets =>
       $$RoutineSetsTableTableManager(_db, _db.routineSets);
+  $$ReviewSettingsRowsTableTableManager get reviewSettingsRows =>
+      $$ReviewSettingsRowsTableTableManager(_db, _db.reviewSettingsRows);
 }
