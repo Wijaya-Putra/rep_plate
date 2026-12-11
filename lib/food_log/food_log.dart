@@ -38,6 +38,16 @@ class FoodLogEntry {
       : '${formatAmount(serving!.count)} × ${serving!.name} (${formatAmount(grams)} g)';
 }
 
+/// One day of the Food tab: totals and entries grouped by Meal Slot.
+class FoodDay {
+  const FoodDay(this.day, this.totals, this.groups);
+  final DateTime day;
+  final Map<Nutrient, NutrientTotal> totals;
+
+  /// Meal Slots in the user's order; only those with entries on this day.
+  final List<(MealSlot, List<FoodLogEntry>)> groups;
+}
+
 /// Food Log Entries and the day view.
 class FoodLog {
   FoodLog(this._db, this._changed);
@@ -134,8 +144,31 @@ class FoodLog {
   }
 
   /// Entries eaten on the calendar day of [day], in time order.
-  Future<List<FoodLogEntry>> entries(DateTime day) async {
-    final rows = await (_dayQuery(day).join([
+  Future<List<FoodLogEntry>> entries(DateTime day) =>
+      _entriesIn(DateTime(day.year, day.month, day.day), DateTime(day.year, day.month, day.day + 1));
+
+  /// Days of [month] that have entries, newest first.
+  Future<List<FoodDay>> month(DateTime month) async {
+    final all = await _entriesIn(DateTime(month.year, month.month), DateTime(month.year, month.month + 1));
+    final slots = await mealSlots();
+    final byDay = <DateTime, List<FoodLogEntry>>{};
+    for (final e in all) {
+      byDay.putIfAbsent(DateTime(e.at.year, e.at.month, e.at.day), () => []).add(e);
+    }
+    return [
+      for (final d in byDay.keys.toList()..sort((a, b) => b.compareTo(a)))
+        FoodDay(d, totalsOf(byDay[d]!.map((e) => e.amounts)), [
+          for (final s in slots)
+            if (byDay[d]!.any((e) => e.slotId == s.id)) (s, byDay[d]!.where((e) => e.slotId == s.id).toList()),
+        ]),
+    ];
+  }
+
+  Future<List<FoodLogEntry>> _entriesIn(DateTime start, DateTime end) async {
+    final rows = await ((_db.select(_db.foodLogEntries)
+          ..where((e) => e.eatenAt.isBiggerOrEqualValue(start) & e.eatenAt.isSmallerThanValue(end))
+          ..orderBy([(e) => OrderingTerm.asc(e.eatenAt), (e) => OrderingTerm.asc(e.id)]))
+        .join([
       leftOuterJoin(_db.entryServings, _db.entryServings.entryId.equalsExp(_db.foodLogEntries.id)),
     ])).get();
     return rows.map((row) {
