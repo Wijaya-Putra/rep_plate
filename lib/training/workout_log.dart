@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../database.dart';
 import '../review/clock.dart';
+import 'rest_timer.dart';
 import 'tables.dart';
 
 export '../database.dart' show WorkoutSet;
@@ -26,11 +27,12 @@ class LoggedExercise {
 
 /// Live Workouts and past Workouts.
 class WorkoutLog {
-  WorkoutLog(this._db, this._changed, this._clock);
+  WorkoutLog(this._db, this._changed, this._clock, this._rest);
 
   final AppDatabase _db;
   final void Function() _changed;
   final Clock _clock;
+  final RestTimer _rest;
 
   /// Starts a Workout now. With [routineId], copies the Routine's Exercises and target Sets
   /// into it; the Workout then lives on its own. Returns its id.
@@ -95,6 +97,7 @@ class WorkoutLog {
     final row = await (_db.select(_db.workouts)..where((w) => w.id.equals(id))).getSingle();
     await (_db.update(_db.workouts)..where((w) => w.id.equals(id))).write(
         WorkoutsCompanion(durationSeconds: Value(_clock.now().difference(row.startedAt).inSeconds)));
+    await _rest.skip();
     _changed();
   }
 
@@ -228,6 +231,7 @@ class WorkoutLog {
   Future<void> tickSet(int setId, {bool done = true}) async {
     await (_db.update(_db.workoutSets)..where((s) => s.id.equals(setId)))
         .write(WorkoutSetsCompanion(done: Value(done)));
+    if (done) await _rest.start();
     _changed();
   }
 }

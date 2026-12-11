@@ -14,6 +14,7 @@ import 'targets/targets.dart';
 import 'training/routines.dart';
 import 'training/stats.dart';
 import 'training/training.dart';
+import 'training/rest_timer.dart';
 import 'training/workout_log.dart';
 
 export 'ai_prompts/label.dart';
@@ -29,14 +30,16 @@ export 'targets/targets.dart';
 export 'training/routines.dart';
 export 'training/stats.dart';
 export 'training/training.dart';
+export 'training/rest_timer.dart';
 export 'training/workout_log.dart';
 
 /// The only thing screens talk to. Owns the database.
 class AppLayer extends ChangeNotifier {
-  AppLayer(this._db, {this._clock = const SystemClock()});
+  AppLayer(this._db, {this._clock = const SystemClock(), this._restNotifier = const NoRestNotifier()});
 
   final AppDatabase _db;
   final Clock _clock;
+  final RestNotifier _restNotifier;
 
   late final review = Review(_db, notifyListeners, _clock);
   late final nutrition = Nutrition(_db, notifyListeners);
@@ -49,7 +52,8 @@ class AppLayer extends ChangeNotifier {
   late final targets = Targets(_db, notifyListeners, profile);
   late final backup = Backup(_db, notifyListeners);
   late final routines = Routines(_db, notifyListeners);
-  late final workoutLog = WorkoutLog(_db, notifyListeners, _clock);
+  late final restTimer = RestTimer(_restNotifier, notifyListeners, _clock);
+  late final workoutLog = WorkoutLog(_db, notifyListeners, _clock, restTimer);
   late final trainingStats = TrainingStats(workoutLog, profile);
 
   Future<Profile?> profile() async {
