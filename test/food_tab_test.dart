@@ -57,6 +57,7 @@ void main() {
     await tester.tap(find.text('3'));
     await tester.runAsync(() => app.foodLog.log(rice, grams: 100, at: DateTime(2026, 12, 3, 18), slot: lunch));
     await settle(tester);
+    await settle(tester); // the reload chains queries; one settle can end before the last
     expect(rich('Lunch · 300 kcal'), findsOneWidget); // updated without reopening
   });
 
