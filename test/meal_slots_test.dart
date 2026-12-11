@@ -73,15 +73,16 @@ void onFile() {
   });
   tearDown(() => dir.deleteSync(recursive: true));
 
-  test('Meal Slot names and order survive a restart', () async {
+  test('Meal Slot names, order and removals survive a restart', () async {
     var app = AppLayer(AppDatabase(NativeDatabase(file)));
+    await app.foodLog.removeMealSlot(await idOf(app, 'Lunch'));
     await app.foodLog.renameMealSlot(await idOf(app, 'Breakfast'), 'Sarapan');
     final ids = [for (final s in await app.foodLog.mealSlots()) s.id];
     await app.foodLog.reorderMealSlots(ids.reversed.toList());
     await app.close();
 
     app = AppLayer(AppDatabase(NativeDatabase(file)));
-    expect(await names(app), ['Snack', 'Dinner', 'Lunch', 'Sarapan']);
+    expect(await names(app), ['Snack', 'Dinner', 'Sarapan']);
     await app.close();
   });
 

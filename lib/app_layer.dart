@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
+import 'backup/backup.dart';
 import 'database.dart';
 import 'food_log/food_log.dart';
 import 'nutrition/nutrition.dart';
@@ -9,6 +10,7 @@ import 'targets.dart';
 import 'targets/targets.dart';
 import 'training/training.dart';
 
+export 'backup/backup.dart';
 export 'food_log/food_log.dart';
 export 'nutrition/nutrition.dart';
 export 'review/review.dart';
@@ -29,6 +31,7 @@ class AppLayer extends ChangeNotifier {
 
   late final training = Training(_db, notifyListeners);
   late final targets = Targets(_db, notifyListeners, profile);
+  late final backup = Backup(_db, notifyListeners);
 
   Future<Profile?> profile() async {
     final row = await _db.select(_db.profiles).getSingleOrNull();
