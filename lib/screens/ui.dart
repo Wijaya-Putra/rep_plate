@@ -13,6 +13,53 @@ Route<T> appRoute<T>(Widget screen) => PageRouteBuilder<T>(
 Future<T?> pushScreen<T>(BuildContext context, Widget screen) =>
     Navigator.of(context).push<T>(appRoute<T>(screen));
 
+/// Runs [load] once, and again each time [listenable] notifies. A parent rebuild does not run it again.
+class LiveQuery<T> extends StatefulWidget {
+  const LiveQuery({super.key, required this.listenable, required this.load, required this.builder});
+
+  final Listenable listenable;
+  final Future<T> Function() load;
+  final Widget Function(BuildContext context, AsyncSnapshot<T> snapshot) builder;
+
+  @override
+  State<LiveQuery<T>> createState() => _LiveQueryState<T>();
+}
+
+class _LiveQueryState<T> extends State<LiveQuery<T>> {
+  late Future<T> _future = widget.load();
+
+  void _reload() {
+    if (!mounted) return;
+    setState(() {
+      _future = widget.load();
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.listenable.addListener(_reload);
+  }
+
+  @override
+  void didUpdateWidget(LiveQuery<T> old) {
+    super.didUpdateWidget(old);
+    if (old.listenable != widget.listenable) {
+      old.listenable.removeListener(_reload);
+      widget.listenable.addListener(_reload);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.listenable.removeListener(_reload);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<T>(future: _future, builder: widget.builder);
+}
+
 /// A page. Tab roots (cannot pop) get the large title on the page background.
 /// Pushed screens get the white bar with back button, [title] and [actions].
 /// [subtitle] shows above a large title. [footer] pins a bar (for example a Save button) at the bottom.

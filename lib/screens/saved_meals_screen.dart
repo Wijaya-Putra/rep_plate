@@ -116,6 +116,15 @@ class _SavedMealFormState extends State<_SavedMealForm> {
     for (final i in widget.meal?.items ?? <SavedMealItem>[]) (food: i.food, grams: TextEditingController(text: '${i.grams}')),
   ];
 
+  @override
+  void dispose() {
+    name.dispose();
+    for (final i in items) {
+      i.grams.dispose();
+    }
+    super.dispose();
+  }
+
   Future<void> _addFood() async {
     final foods = await widget.app.nutrition.foods();
     if (!mounted) return;
@@ -123,10 +132,12 @@ class _SavedMealFormState extends State<_SavedMealForm> {
     if (food != null) setState(() => items.add((food: food, grams: TextEditingController())));
   }
 
+  void _remove(int n) => setState(() => items.removeAt(n).grams.dispose());
+
   Future<void> _save() async {
     final list = [
       for (final i in items)
-        if (double.tryParse(i.grams.text) case final g? when g > 0) (i.food.id, g),
+        if (double.tryParse(i.grams.text.trim().replaceAll(',', '.')) case final g? when g > 0) (i.food.id, g),
     ];
     if (name.text.trim().isEmpty || list.isEmpty) return;
     final meal = widget.meal;
@@ -141,22 +152,30 @@ class _SavedMealFormState extends State<_SavedMealForm> {
   @override
   Widget build(BuildContext context) => AppPage(
     title: widget.meal == null ? 'Add Saved Meal' : 'Edit Saved Meal',
-    actions: [AppIconButton(icon: LucideIcons.check, tooltip: 'Save', onPressed: _save)],
+    footer: AppButton('Save', onPressed: _save),
     body: ListView(padding: const EdgeInsets.all(16), children: [
-      ShadInput(controller: name, placeholder: const Text('Name')),
-      for (final (n, i) in items.indexed)
-        Row(children: [
-          Expanded(child: Text(i.food.name)),
-          SizedBox(
-              width: 100,
-              child: ShadInput(
-                  controller: i.grams,
-                  keyboardType: TextInputType.number,
-                  trailing: const Text('g'))),
-          AppIconButton(icon: LucideIcons.x, tooltip: 'Remove', onPressed: () => setState(() => items.removeAt(n))),
+      AppField(label: 'Name', controller: name, placeholder: 'Name'),
+      const SizedBox(height: 16),
+      const AppSectionLabel('Foods'),
+      const SizedBox(height: 8),
+      if (items.isNotEmpty)
+        AppGroup(children: [
+          for (final (n, i) in items.indexed)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
+              child: Row(spacing: 8, children: [
+                Expanded(child: Text(i.food.name, style: AppText.body)),
+                SizedBox(
+                    width: 100,
+                    child: ShadInput(
+                        controller: i.grams,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        trailing: const Text('g'))),
+                AppIconButton(icon: LucideIcons.x, tooltip: 'Remove', onPressed: () => _remove(n)),
+              ]),
+            ),
         ]),
-      ShadButton.ghost(
-          onPressed: _addFood, leading: const Icon(LucideIcons.plus), child: const Text('Add Food')),
+      AppButton('Add Food', kind: AppButtonKind.text, icon: LucideIcons.plus, small: true, onPressed: _addFood),
     ]),
   );
 }

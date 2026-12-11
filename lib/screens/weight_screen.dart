@@ -17,42 +17,15 @@ class WeightScreen extends StatelessWidget {
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   Future<void> _edit(BuildContext context, [WeightEntry? entry]) async {
-    final kg = TextEditingController(text: entry?.kg.toString());
-    var date = entry?.date ?? DateTime.now();
-    final saved = await showShadDialog<bool>(
+    final r = await showShadDialog<(String, DateTime)>(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setState) => ShadDialog(
-          title: Text(entry == null ? 'Log weight' : 'Edit Weight Entry'),
-          actions: [
-            ShadButton.outline(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-            ShadButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save')),
-          ],
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            ShadInput(
-              controller: kg,
-              autofocus: true,
-              placeholder: const Text('Weight (kg)'),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            ),
-            const SizedBox(height: 8),
-            ShadButton.ghost(
-              leading: const Icon(LucideIcons.calendar),
-              child: Text(_date(date)),
-              onPressed: () async {
-                final picked = await pickDate(context,
-                    title: 'Date', initial: date, first: DateTime(2000), last: DateTime.now());
-                if (picked != null) setState(() => date = picked);
-              },
-            ),
-          ]),
-        ),
-      ),
+      builder: (context) => _WeightDialog(entry: entry),
     );
-    // No kg.dispose(): the dialog's exit animation still uses the controller; it is garbage-collected.
-    final value = double.tryParse(kg.text.trim().replaceAll(',', '.'));
+    if (r == null) return;
+    final date = r.$2;
+    final value = double.tryParse(r.$1.trim().replaceAll(',', '.'));
     // Same range as the profile form; the app layer does not re-check.
-    if (saved != true || value == null || value < 30 || value > 300) return;
+    if (value == null || value < 30 || value > 300) return;
     if (entry == null) {
       await app.review.logWeight(value, date: date);
     } else {
@@ -188,4 +161,52 @@ class _TrendPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_TrendPainter old) => old.entries != entries || old.trend != trend;
+}
+
+/// Log or edit one Weight Entry. Owns its controller, so the exit animation stays safe.
+class _WeightDialog extends StatefulWidget {
+  const _WeightDialog({this.entry});
+
+  final WeightEntry? entry;
+
+  @override
+  State<_WeightDialog> createState() => _WeightDialogState();
+}
+
+class _WeightDialogState extends State<_WeightDialog> {
+  late final _kg = TextEditingController(text: widget.entry?.kg.toString());
+  late DateTime _date = widget.entry?.date ?? DateTime.now();
+
+  @override
+  void dispose() {
+    _kg.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ShadDialog(
+        title: Text(widget.entry == null ? 'Log weight' : 'Edit Weight Entry'),
+        actions: [
+          ShadButton.outline(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          ShadButton(onPressed: () => Navigator.pop(context, (_kg.text, _date)), child: const Text('Save')),
+        ],
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ShadInput(
+            controller: _kg,
+            autofocus: true,
+            placeholder: const Text('Weight (kg)'),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          ),
+          const SizedBox(height: 8),
+          ShadButton.ghost(
+            leading: const Icon(LucideIcons.calendar),
+            child: Text(WeightScreen._date(_date)),
+            onPressed: () async {
+              final picked = await pickDate(context,
+                  title: 'Date', initial: _date, first: DateTime(2000), last: DateTime.now());
+              if (picked != null) setState(() => _date = picked);
+            },
+          ),
+        ]),
+      );
 }

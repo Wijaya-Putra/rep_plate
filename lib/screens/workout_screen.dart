@@ -122,124 +122,125 @@ class WorkoutScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
+    return LiveQuery<Workout>(
       listenable: app,
-      builder: (context, _) => FutureBuilder<Workout>(
-        future: app.workoutLog.workout(workoutId).catchError((_) => _deleted),
-        builder: (context, snapshot) {
-          final w = snapshot.data;
-          if (w == null || identical(w, _deleted)) {
-            return const AppLoading();
-          }
-          final live = w.duration == null;
-          final list = ColoredBox(
-            color: AppColors.card,
-            child: ListView(
-              padding: const EdgeInsets.only(bottom: 16),
-              children: [
-                _Stats(workout: w),
-                if (!live) _CaloriesBurnt(app: app, workoutId: workoutId),
-                for (final (i, e) in w.exercises.indexed)
-                  _ExerciseSection(
-                    app: app,
-                    logged: e,
-                    index: i,
-                    count: w.exercises.length,
-                  ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: _BlockButton(
-                    label: '+ Add Exercise',
-                    background: AppColors.primaryTint,
-                    color: AppColors.primaryDark,
-                    fontSize: 15,
-                    onTap: () => _addExercise(context),
-                  ),
+      load: () => app.workoutLog.workout(workoutId).catchError((_) => _deleted),
+      builder: (context, snapshot) {
+        final w = snapshot.data;
+        if (w == null || identical(w, _deleted)) {
+          return const AppLoading();
+        }
+        final live = w.duration == null;
+        final list = ColoredBox(
+          color: AppColors.card,
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 16),
+            children: [
+              _Stats(workout: w),
+              if (!live) _CaloriesBurnt(app: app, workoutId: workoutId),
+              for (final (i, e) in w.exercises.indexed)
+                _ExerciseSection(
+                  app: app,
+                  logged: e,
+                  index: i,
+                  count: w.exercises.length,
                 ),
-                if (live)
-                  ShadButton.ghost(
-                    onPressed: () => _delete(context),
-                    child: const Text(
-                      'Delete Workout',
-                      style: TextStyle(color: AppColors.destructive),
-                    ),
-                  ),
-              ],
-            ),
-          );
-          if (!live) {
-            return AppPage(
-              title: _date(w.startedAt),
-              actions: [
-                AppIconButton(
-                  icon: LucideIcons.clock,
-                  tooltip: 'Edit start time and duration',
-                  onPressed: () => _editTimes(context, w),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: _BlockButton(
+                  label: '+ Add Exercise',
+                  background: AppColors.primaryTint,
+                  color: AppColors.primaryDark,
+                  fontSize: 15,
+                  onTap: () => _addExercise(context),
                 ),
-                AppIconButton(
-                  icon: LucideIcons.trash2,
-                  tooltip: 'Delete Workout',
+              ),
+              if (live)
+                ShadButton.ghost(
                   onPressed: () => _delete(context),
+                  child: const Text(
+                    'Delete Workout',
+                    style: TextStyle(color: AppColors.destructive),
+                  ),
                 ),
-              ],
-              body: list,
-            );
-          }
-          return ColoredBox(
-            color: AppColors.card,
-            child: SafeArea(
-              child: Column(
-                children: [
-                  Container(
-                    height: 56,
-                    padding: const EdgeInsets.only(left: 4, right: 12),
-                    child: Row(
-                      children: [
-                        AppIconButton(
-                          icon: LucideIcons.chevronDown,
-                          tooltip: 'Minimize workout',
-                          onPressed: () => Navigator.of(context).maybePop(),
-                        ),
-                        const SizedBox(width: 4),
-                        const Expanded(
-                          child: Text(
-                            'Log Workout',
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w600,
-                            ),
+            ],
+          ),
+        );
+        if (!live) {
+          return AppPage(
+            title: _date(w.startedAt),
+            actions: [
+              AppIconButton(
+                icon: LucideIcons.clock,
+                tooltip: 'Edit start time and duration',
+                onPressed: () => _editTimes(context, w),
+              ),
+              AppIconButton(
+                icon: LucideIcons.trash2,
+                tooltip: 'Delete Workout',
+                onPressed: () => _delete(context),
+              ),
+            ],
+            body: list,
+          );
+        }
+        return ColoredBox(
+          color: AppColors.card,
+          child: SafeArea(
+            child: Column(
+              children: [
+                Container(
+                  height: 56,
+                  padding: const EdgeInsets.only(left: 4, right: 12),
+                  child: Row(
+                    children: [
+                      AppIconButton(
+                        icon: LucideIcons.chevronDown,
+                        tooltip: 'Minimize workout',
+                        onPressed: () => Navigator.of(context).maybePop(),
+                      ),
+                      const SizedBox(width: 4),
+                      const Expanded(
+                        child: Text(
+                          'Log Workout',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                        ShadButton(
-                          height: 44,
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          onPressed: () async {
-                            await app.workoutLog.finishWorkout(workoutId);
-                            if (!context.mounted) return;
-                            await showAppSheet<void>(
-                                context, (sheet) => _CompleteSheet(app: app, workoutId: workoutId));
-                            if (context.mounted) Navigator.of(context).pop();
-                          },
-                          child: const Text('Finish'),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        bottom: MediaQuery.viewInsetsOf(context).bottom,
                       ),
-                      child: list,
-                    ),
+                      ShadButton(
+                        height: 44,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        onPressed: () async {
+                          await app.workoutLog.finishWorkout(workoutId);
+                          if (!context.mounted) return;
+                          await showAppSheet<void>(
+                            context,
+                            (sheet) =>
+                                _CompleteSheet(app: app, workoutId: workoutId),
+                          );
+                          if (context.mounted) Navigator.of(context).pop();
+                        },
+                        child: const Text('Finish'),
+                      ),
+                    ],
                   ),
-                  _RestBar(app: app),
-                ],
-              ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      bottom: MediaQuery.viewInsetsOf(context).bottom,
+                    ),
+                    child: list,
+                  ),
+                ),
+                _RestBar(app: app),
+              ],
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }
@@ -516,8 +517,9 @@ class _ExerciseSection extends StatelessWidget {
               ],
             ),
           ),
-          FutureBuilder<List<WorkoutSet>>(
-            future: log.previousSets(logged.exercise.id),
+          LiveQuery<List<WorkoutSet>>(
+            listenable: app,
+            load: () => log.previousSets(logged.exercise.id),
             builder: (context, snapshot) => Column(
               children: [
                 for (final (i, s) in logged.sets.indexed)
@@ -886,7 +888,8 @@ class _CompleteSheetState extends State<_CompleteSheet> {
     final app = widget.app;
     final w = await app.workoutLog.workout(widget.workoutId);
     final s = await app.trainingStats.summary(widget.workoutId);
-    final prs = (await app.trainingStats.recent(limit: 50)).where((r) => r.workout.id == widget.workoutId);
+    final prs = (await app.trainingStats.recent(limit: 50))
+        .where((r) => r.workout.id == widget.workoutId);
     if (s.caloriesBurnt != null) _kcal.text = '${s.caloriesBurnt!.round()}';
     return (s, w, prs.isEmpty ? 0 : prs.first.personalRecords);
   }();
@@ -898,77 +901,135 @@ class _CompleteSheetState extends State<_CompleteSheet> {
   }
 
   Widget _stat(String label, String value) => Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: AppText.caption),
-          const SizedBox(height: 2),
-          Text(value, style: AppText.stat.copyWith(fontSize: 24, height: 26 / 24)),
-        ]),
-      );
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: AppText.caption),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: AppText.stat.copyWith(fontSize: 24, height: 26 / 24),
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => FutureBuilder(
-        future: _data,
-        builder: (context, snapshot) {
-          final d = snapshot.data;
-          if (d == null) return const SizedBox(height: 120, child: AppLoading());
-          final (s, w, prs) = d;
-          final estimate = s.caloriesBurntIsEstimate ? s.caloriesBurnt?.round() : null;
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-            Row(children: [
+    future: _data,
+    builder: (context, snapshot) {
+      final d = snapshot.data;
+      if (d == null) return const SizedBox(height: 120, child: AppLoading());
+      final (s, w, prs) = d;
+      final estimate = s.caloriesBurntIsEstimate
+          ? s.caloriesBurnt?.round()
+          : null;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
               Container(
                 width: 44,
                 height: 44,
-                decoration: const BoxDecoration(color: AppColors.successTint, shape: BoxShape.circle),
-                child: const Icon(LucideIcons.check, size: 24, color: Color(0xFF15803D)),
+                decoration: const BoxDecoration(
+                  color: AppColors.successTint,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  LucideIcons.check,
+                  size: 24,
+                  color: Color(0xFF15803D),
+                ),
               ),
               const SizedBox(width: 12),
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Workout complete', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 2),
-                Text('Workout', style: AppText.bodySmall.copyWith(fontSize: 14)),
-              ]),
-            ]),
-            const SizedBox(height: 14),
-            Row(children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Workout complete',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Workout',
+                    style: AppText.bodySmall.copyWith(fontSize: 14),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
               _stat('Duration', '${w.duration!.inMinutes} min'),
               _stat('Volume', '${s.volumeKg.round()} kg'),
               _stat('PRs', '$prs'),
-            ]),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const ColoredBox(color: AppColors.border, child: SizedBox(height: 1)),
+          const SizedBox(height: 14),
+          AppField(
+            label: 'Calories Burnt',
+            controller: _kcal,
+            unit: 'kcal',
+            keyboardType: TextInputType.number,
+          ),
+          if (estimate != null) ...[
             const SizedBox(height: 14),
-            const ColoredBox(color: AppColors.border, child: SizedBox(height: 1)),
-            const SizedBox(height: 14),
-            AppField(
-              label: 'Calories Burnt',
-              controller: _kcal,
-              unit: 'kcal',
-              keyboardType: TextInputType.number,
-            ),
-            if (estimate != null) ...[
-              const SizedBox(height: 14),
-              Row(children: [
-                const Icon(LucideIcons.flame, size: 16, color: Color(0xFFB45309)),
+            Row(
+              children: [
+                const Icon(
+                  LucideIcons.flame,
+                  size: 16,
+                  color: Color(0xFFB45309),
+                ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text('Estimate from duration and your weight: ~$estimate kcal',
-                      style: AppText.bodySmall),
+                  child: Text(
+                    'Estimate from duration and your weight: ~$estimate kcal',
+                    style: AppText.bodySmall,
+                  ),
                 ),
-                AppButton('Use estimate',
-                    kind: AppButtonKind.text, expand: false, onPressed: () => _kcal.text = '$estimate'),
-              ]),
-            ],
-            const SizedBox(height: 14),
-            AppButton('Save workout', onPressed: () async {
+                AppButton(
+                  'Use estimate',
+                  kind: AppButtonKind.text,
+                  expand: false,
+                  onPressed: () => _kcal.text = '$estimate',
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 14),
+          AppButton(
+            'Save workout',
+            onPressed: () async {
               final typed = double.tryParse(_kcal.text.trim());
-              if (_kcal.text.trim().isNotEmpty && (typed == null || typed < 0)) return;
+              if (_kcal.text.trim().isNotEmpty && (typed == null || typed < 0)) {
+                return;
+              }
               // An unchanged estimate stays an estimate; a typed value replaces it.
-              if (typed != null && typed != estimate) await widget.app.workoutLog.setCaloriesBurnt(widget.workoutId, typed);
+              if (typed != null && typed != estimate) {
+                await widget.app.workoutLog.setCaloriesBurnt(
+                  widget.workoutId,
+                  typed,
+                );
+              }
               if (context.mounted) Navigator.pop(context);
-            }),
-            const SizedBox(height: 14),
-            AppButton('Skip calories', kind: AppButtonKind.text, onPressed: () => Navigator.pop(context)),
-          ]);
-        },
+            },
+          ),
+          const SizedBox(height: 14),
+          AppButton(
+            'Skip calories',
+            kind: AppButtonKind.text,
+            onPressed: () => Navigator.pop(context),
+          ),
+        ],
       );
+    },
+  );
 }
 
 /// Shows Calories Burnt of a finished Workout, marks an estimate, and edits or clears the typed value.
@@ -1013,8 +1074,9 @@ class _CaloriesBurnt extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<WorkoutSummary>(
-    future: app.trainingStats.summary(workoutId),
+  Widget build(BuildContext context) => LiveQuery<WorkoutSummary>(
+    listenable: app,
+    load: () => app.trainingStats.summary(workoutId),
     builder: (context, snapshot) {
       final s = snapshot.data;
       if (s == null) return const SizedBox.shrink();
@@ -1197,56 +1259,52 @@ class ActiveWorkoutBar extends StatelessWidget {
   final AppLayer app;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
+  Widget build(BuildContext context) => LiveQuery<Workout?>(
     listenable: app,
-    builder: (context, _) => FutureBuilder<Workout?>(
-      future: app.workoutLog.activeWorkout(),
-      builder: (context, snapshot) {
-        final w = snapshot.data;
-        if (w == null) return const SizedBox.shrink();
-        final theme = ShadTheme.of(context);
-        return GestureDetector(
-          key: const Key('active-workout-bar'),
-          behavior: HitTestBehavior.opaque,
-          onTap: () => pushScreen<void>(
-            context,
-            WorkoutScreen(app: app, workoutId: w.id),
-          ),
-          child: Container(
-            color: theme.colorScheme.primary,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: StreamBuilder(
-              stream: Stream<void>.periodic(const Duration(seconds: 1)),
-              builder: (context, _) {
-                final rest = app.restTimer.remaining;
-                return DefaultTextStyle(
-                  style: TextStyle(color: theme.colorScheme.primaryForeground),
-                  child: Row(
-                    children: [
-                      Icon(
-                        LucideIcons.dumbbell,
-                        size: 16,
-                        color: theme.colorScheme.primaryForeground,
-                      ),
-                      const SizedBox(width: 8),
+    load: app.workoutLog.activeWorkout,
+    builder: (context, snapshot) {
+      final w = snapshot.data;
+      if (w == null) return const SizedBox.shrink();
+      final theme = ShadTheme.of(context);
+      return GestureDetector(
+        key: const Key('active-workout-bar'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () =>
+            pushScreen<void>(context, WorkoutScreen(app: app, workoutId: w.id)),
+        child: Container(
+          color: theme.colorScheme.primary,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: StreamBuilder(
+            stream: Stream<void>.periodic(const Duration(seconds: 1)),
+            builder: (context, _) {
+              final rest = app.restTimer.remaining;
+              return DefaultTextStyle(
+                style: TextStyle(color: theme.colorScheme.primaryForeground),
+                child: Row(
+                  children: [
+                    Icon(
+                      LucideIcons.dumbbell,
+                      size: 16,
+                      color: theme.colorScheme.primaryForeground,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Workout ${_mmss(DateTime.now().difference(w.startedAt))}',
+                    ),
+                    const Spacer(),
+                    if (rest != null)
                       Text(
-                        'Workout ${_mmss(DateTime.now().difference(w.startedAt))}',
+                        rest == Duration.zero
+                            ? 'Rest over'
+                            : 'Rest ${_mmss(rest)}',
                       ),
-                      const Spacer(),
-                      if (rest != null)
-                        Text(
-                          rest == Duration.zero
-                              ? 'Rest over'
-                              : 'Rest ${_mmss(rest)}',
-                        ),
-                    ],
-                  ),
-                );
-              },
-            ),
+                  ],
+                ),
+              );
+            },
           ),
-        );
-      },
-    ),
+        ),
+      );
+    },
   );
 }
