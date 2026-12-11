@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
+import 'ai_prompts/coach_prompt.dart';
 import 'ai_prompts/meal_prompt.dart';
 import 'backup/backup.dart';
 import 'database.dart';
@@ -18,6 +19,7 @@ import 'training/training.dart';
 import 'training/rest_timer.dart';
 import 'training/workout_log.dart';
 
+export 'ai_prompts/coach_prompt.dart';
 export 'ai_prompts/label.dart';
 export 'ai_prompts/meal_prompt.dart';
 export 'backup/backup.dart';
@@ -61,6 +63,8 @@ class AppLayer extends ChangeNotifier {
   late final trainingStats = TrainingStats(workoutLog, profile);
   late final weeklyReview =
       WeeklyReview(_db, _clock, _reviewNotifier, review, foodLog, workoutLog, trainingStats, targets);
+
+  late final coachPrompt = CoachPrompt(profile, weeklyReview);
 
   Future<Profile?> profile() async {
     final row = await _db.select(_db.profiles).getSingleOrNull();
