@@ -4,11 +4,12 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'app_layer.dart';
 import 'database.dart';
 import 'screens/backup_screen.dart';
-import 'screens/exercises_screen.dart';
 import 'screens/food_log_screen.dart';
 import 'screens/food_screen.dart';
+import 'screens/meal_slots_screen.dart';
+import 'screens/profile_shortcuts.dart';
+import 'screens/saved_meals_screen.dart';
 import 'screens/targets_screen.dart';
-import 'screens/weight_screen.dart';
 import 'training/android_rest_notifier.dart';
 import 'screens/workout_screen.dart';
 
@@ -58,11 +59,15 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     final app = widget.app;
     return Scaffold(
+      // HeroMode: hidden tabs each have a FAB with the default Hero tag, which breaks page pushes.
       body: IndexedStack(index: _index, children: [
-        HomeTab(app: app),
-        FoodTab(app: app),
-        WorkoutTab(app: app),
-        ProfileTab(app: app),
+        for (final (i, tab) in [
+          HomeTab(app: app),
+          FoodTab(app: app),
+          WorkoutTab(app: app),
+          ProfileTab(app: app),
+        ].indexed)
+          HeroMode(enabled: i == _index, child: tab),
       ]),
       bottomNavigationBar: SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -137,26 +142,6 @@ class HomeTab extends StatelessWidget {
   }
 }
 
-class _MenuTab extends StatelessWidget {
-  const _MenuTab({required this.title, required this.items});
-
-  final String title;
-  final List<(String, IconData, Widget Function())> items;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(title)),
-        body: ListView(children: [
-          for (final (label, icon, screen) in items)
-            ListTile(
-              leading: Icon(icon),
-              title: Text(label),
-              onTap: () => _push(context, screen()),
-            ),
-        ]),
-      );
-}
-
 /// Workouts list, with a shortcut to Exercises.
 class WorkoutTab extends StatelessWidget {
   const WorkoutTab({super.key, required this.app});
@@ -167,18 +152,78 @@ class WorkoutTab extends StatelessWidget {
   Widget build(BuildContext context) => WorkoutsScreen(app: app);
 }
 
+/// Goal summary, 2x2 shortcut grid and settings list. Rebuilds on profile changes only.
 class ProfileTab extends StatelessWidget {
   const ProfileTab({super.key, required this.app});
 
   final AppLayer app;
 
   @override
-  Widget build(BuildContext context) => _MenuTab(title: 'Profile', items: [
-        ('Edit profile and Goal', LucideIcons.user, () => _ProfileLoader(app: app)),
-        ('Weight', LucideIcons.scale, () => WeightScreen(app: app)),
-        ('Exercises', LucideIcons.dumbbell, () => ExercisesScreen(app: app)),
-        ('Backup', LucideIcons.archive, () => BackupScreen(app: app)),
-      ]);
+  Widget build(BuildContext context) {
+    final grid = <(String, IconData, Widget Function())>[
+      ('Statistics', LucideIcons.chartColumn, () => const StatisticsPage()),
+      ('Exercises', LucideIcons.dumbbell, () => const ExercisesShortcutPage()),
+      ('Measures', LucideIcons.scale, () => const MeasuresPage()),
+      ('Calendar', LucideIcons.calendar, () => const CalendarPage()),
+    ];
+    final settings = <(String, IconData, Widget Function())>[
+      ('Profile and Goal', LucideIcons.user, () => _ProfileLoader(app: app)),
+      ('Calorie Target', LucideIcons.target, () => TargetsScreen(app: app)),
+      ('Meal Slots', LucideIcons.utensils, () => MealSlotsScreen(app: app)),
+      ('Saved Meals', LucideIcons.bookmark, () => SavedMealsScreen(app: app)),
+      ('Backup', LucideIcons.archive, () => BackupScreen(app: app)),
+    ];
+    return Scaffold(
+      appBar: AppBar(title: const Text('Profile')),
+      body: ValueListenableBuilder<int>(
+        valueListenable: app.profileChanges,
+        builder: (context, _, _) => FutureBuilder<Profile?>(
+          future: app.profile(),
+          builder: (context, snapshot) {
+            final p = snapshot.data;
+            return ListView(padding: const EdgeInsets.all(16), children: [
+              ShadCard(
+                title: const Text('Your Goal'),
+                description: Text(p == null
+                    ? 'Not set yet'
+                    : '${p.goal.name[0].toUpperCase()}${p.goal.name.substring(1)}'
+                        '${p.goal == Goal.maintain ? '' : ' ${p.rateKgPerWeek} kg per week'}'
+                        ' · ${p.calorieTarget} kcal per day'),
+              ),
+              const SizedBox(height: 16),
+              GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 1.6,
+                children: [
+                  for (final (label, icon, page) in grid)
+                    GestureDetector(
+                      onTap: () => _push(context, page()),
+                      child: ShadCard(
+                        child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [Icon(icon), const SizedBox(height: 8), Text(label)]),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              for (final (label, icon, screen) in settings)
+                ListTile(
+                  leading: Icon(icon),
+                  title: Text(label),
+                  trailing: const Icon(LucideIcons.chevronRight),
+                  onTap: () => _push(context, screen()),
+                ),
+            ]);
+          },
+        ),
+      ),
+    );
+  }
 }
 
 /// Loads the cached profile, then shows the edit form.
