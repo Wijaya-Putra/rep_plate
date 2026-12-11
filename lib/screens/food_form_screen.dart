@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_layer.dart';
 import 'food_log_screen.dart';
 import 'label_prompt_screen.dart';
+import 'meal_prompt_screen.dart';
 
 /// Lists the user's Foods; tap one to log it, or create a new one.
 class FoodPickerScreen extends StatelessWidget {
@@ -18,6 +19,12 @@ class FoodPickerScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Choose a Food'), actions: [
+        IconButton(
+          icon: const Icon(Icons.photo_camera),
+          tooltip: 'Meal photo AI Prompt',
+          onPressed: () => Navigator.of(context)
+              .push(MaterialPageRoute<void>(builder: (_) => MealPromptScreen(app: app))),
+        ),
         IconButton(
           icon: const Icon(Icons.document_scanner),
           tooltip: 'Add from label photo',

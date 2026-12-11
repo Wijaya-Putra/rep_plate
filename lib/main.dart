@@ -6,9 +6,7 @@ import 'database.dart';
 import 'screens/backup_screen.dart';
 import 'screens/exercises_screen.dart';
 import 'screens/food_log_screen.dart';
-import 'screens/meal_prompt_screen.dart';
-import 'screens/meal_slots_screen.dart';
-import 'screens/saved_meals_screen.dart';
+import 'screens/food_screen.dart';
 import 'screens/targets_screen.dart';
 import 'screens/weight_screen.dart';
 import 'training/android_rest_notifier.dart';
@@ -160,19 +158,6 @@ class _MenuTab extends StatelessWidget {
             ),
         ]),
       );
-}
-
-class FoodTab extends StatelessWidget {
-  const FoodTab({super.key, required this.app});
-
-  final AppLayer app;
-
-  @override
-  Widget build(BuildContext context) => _MenuTab(title: 'Food', items: [
-        ('Meal Slots', LucideIcons.utensils, () => MealSlotsScreen(app: app)),
-        ('Meal photo AI Prompt', LucideIcons.camera, () => MealPromptScreen(app: app)),
-        ('Saved Meals', LucideIcons.bookmark, () => SavedMealsScreen(app: app)),
-      ]);
 }
 
 class ProfileTab extends StatelessWidget {

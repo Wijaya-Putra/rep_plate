@@ -87,10 +87,50 @@ void main() {
     final bench = await exercise('Bench', ExerciseType.weightReps);
     final w = await workout(bench, [(SetType.normal, 80, 5)], hours: 0.5);
     expect(
-      (await app.trainingStats.summary(w)).caloriesBurned,
+      (await app.trainingStats.summary(w)).caloriesBurnt,
       closeTo(weightTrainingMet * 80 * 0.5, 0.01),
     );
+    expect((await app.trainingStats.summary(w)).caloriesBurntIsEstimate, isTrue);
     expect(await app.calorieTarget(), 2209);
+  });
+
+  test('a typed Calories Burnt replaces the estimate, clears back to it, and leaves the Calorie Target alone',
+      () async {
+    final bench = await exercise('Bench', ExerciseType.weightReps);
+    final w = await workout(bench, [(SetType.normal, 80, 5)], hours: 0.5);
+    final target = await app.calorieTarget();
+
+    await app.workoutLog.setCaloriesBurnt(w, 123);
+    var s = await app.trainingStats.summary(w);
+    expect((s.caloriesBurnt, s.caloriesBurntIsEstimate), (123, false));
+    expect(await app.calorieTarget(), target);
+
+    await app.workoutLog.setCaloriesBurnt(w, null);
+    s = await app.trainingStats.summary(w);
+    expect(s.caloriesBurnt, closeTo(200, 0.01));
+    expect(s.caloriesBurntIsEstimate, isTrue);
+  });
+
+  test('a Workout from before the update (no stored value) shows the estimate and keeps its data', () async {
+    final db = AppDatabase(NativeDatabase.memory(setup: (raw) {
+      raw.execute('CREATE TABLE workouts (id INTEGER PRIMARY KEY AUTOINCREMENT, '
+          'started_at INTEGER NOT NULL, duration_seconds INTEGER)');
+      raw.execute('INSERT INTO workouts (started_at, duration_seconds) VALUES (1765000000, 3600)');
+      raw.execute('PRAGMA user_version = 7');
+    }));
+    final old = AppLayer(db, clock: clock);
+    await old.saveProfile(const Profile(
+        sex: Sex.male,
+        ageYears: 30,
+        heightCm: 180,
+        weightKg: 80,
+        activity: ActivityLevel.moderate,
+        goal: Goal.lose,
+        rateKgPerWeek: 0.5));
+    final s = await old.trainingStats.summary(1);
+    expect((s.caloriesBurnt, s.caloriesBurntIsEstimate), (weightTrainingMet * 80, true));
+    expect((await old.workoutLog.workout(1)).duration, const Duration(hours: 1));
+    await old.close();
   });
 
   test('Personal Records skip warm-ups', () async {

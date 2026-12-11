@@ -169,6 +169,7 @@ class WorkoutScreen extends StatelessWidget {
                 if (live) _Elapsed(app: app, startedAt: w.startedAt),
                 if (live) _RestBar(app: app),
                 if (!live) Text('Duration: ${_duration(w.duration!)}', textAlign: TextAlign.center),
+                if (!live) _CaloriesBurnt(app: app, workoutId: workoutId),
                 for (final (i, e) in w.exercises.indexed)
                   _ExerciseCard(app: app, logged: e, index: i, count: w.exercises.length),
               ],
@@ -362,6 +363,55 @@ class _SetRowState extends State<_SetRow> {
       ],
     );
   }
+}
+
+/// Shows Calories Burnt of a finished Workout, marks an estimate, and edits or clears the typed value.
+class _CaloriesBurnt extends StatelessWidget {
+  const _CaloriesBurnt({required this.app, required this.workoutId});
+
+  final AppLayer app;
+  final int workoutId;
+
+  Future<void> _edit(BuildContext context, WorkoutSummary s) async {
+    final field = TextEditingController(text: s.caloriesBurntIsEstimate ? '' : '${s.caloriesBurnt?.round()}');
+    final result = await showShadDialog<({double? kcal})>(
+      context: context,
+      builder: (context) => ShadDialog(
+        title: const Text('Calories Burnt (kcal)'),
+        actions: [
+          ShadButton.outline(
+              onPressed: () => Navigator.pop(context, (kcal: null)), child: const Text('Use estimate')),
+          ShadButton(
+            onPressed: () {
+              final k = double.tryParse(field.text.trim());
+              if (k != null && k >= 0) Navigator.pop(context, (kcal: k));
+            },
+            child: const Text('Save'),
+          ),
+        ],
+        child: ShadInput(controller: field, keyboardType: TextInputType.number, autofocus: true),
+      ),
+    );
+    field.dispose();
+    if (result != null) await app.workoutLog.setCaloriesBurnt(workoutId, result.kcal);
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<WorkoutSummary>(
+        future: app.trainingStats.summary(workoutId),
+        builder: (context, snapshot) {
+          final s = snapshot.data;
+          if (s == null) return const SizedBox.shrink();
+          final kcal = s.caloriesBurnt;
+          return ShadButton.ghost(
+            onPressed: () => _edit(context, s),
+            child: Text(kcal == null
+                ? 'Calories Burnt: add'
+                : 'Calories Burnt: ${s.caloriesBurntIsEstimate ? '~' : ''}${kcal.round()} kcal'
+                    '${s.caloriesBurntIsEstimate ? ' (estimate)' : ''}'),
+          );
+        },
+      );
 }
 
 class _MinutesDialog extends StatefulWidget {

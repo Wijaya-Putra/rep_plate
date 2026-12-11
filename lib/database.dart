@@ -40,11 +40,17 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'rep_plate'));
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onUpgrade: (m, from, to) async {
+          // Workouts exists from version 2; older databases get it below with the column.
+          // Skip when present: test fixtures build old versions from the current schema.
+          final columns = await customSelect('PRAGMA table_info(workouts)').get();
+          if (columns.isNotEmpty && !columns.any((c) => c.read<String>('name') == 'calories_burnt_override')) {
+            await m.addColumn(workouts, workouts.caloriesBurntOverride);
+          }
           for (final t in allTables) {
             await m.createTable(t);
           }
