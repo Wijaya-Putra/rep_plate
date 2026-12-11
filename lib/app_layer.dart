@@ -23,6 +23,7 @@ export 'ai_prompts/meal_prompt.dart';
 export 'backup/backup.dart';
 export 'data_deletion/data_deletion.dart';
 export 'food_log/food_log.dart';
+export 'nutrition/label_scan.dart';
 export 'nutrition/nutrition.dart';
 export 'nutrition/recipe.dart';
 export 'review/review.dart';
