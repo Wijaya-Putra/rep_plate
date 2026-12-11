@@ -32,11 +32,53 @@ class WorkoutLog {
   final void Function() _changed;
   final Clock _clock;
 
-  /// Starts an empty Workout now. Returns its id.
-  Future<int> startWorkout() async {
-    final id = await _db.into(_db.workouts).insert(WorkoutsCompanion.insert(startedAt: _clock.now()));
+  /// Starts a Workout now. With [routineId], copies the Routine's Exercises and target Sets
+  /// into it; the Workout then lives on its own. Returns its id.
+  Future<int> startWorkout({int? routineId}) async {
+    final id = await _db.transaction(() async {
+      final id = await _db.into(_db.workouts).insert(WorkoutsCompanion.insert(startedAt: _clock.now()));
+      if (routineId != null) {
+        final exercises = await (_db.select(_db.routineExercises)
+              ..where((e) => e.routineId.equals(routineId))
+              ..orderBy([(e) => OrderingTerm(expression: e.position)]))
+            .get();
+        for (final e in exercises) {
+          final logged = await addExercise(id, e.exerciseId);
+          final sets = await (_db.select(_db.routineSets)
+                ..where((s) => s.routineExerciseId.equals(e.id))
+                ..orderBy([(s) => OrderingTerm(expression: s.id)]))
+              .get();
+          for (final s in sets) {
+            await addSet(logged,
+                type: s.type,
+                weightKg: s.weightKg,
+                reps: s.reps,
+                durationSeconds: s.durationSeconds,
+                distanceKm: s.distanceKm);
+          }
+        }
+      }
+      return id;
+    });
     _changed();
     return id;
+  }
+
+  /// The Sets of [exerciseId] in the latest finished Workout that has it, in order. Empty if none.
+  /// Set n of the new Workout shows previous Set n.
+  Future<List<WorkoutSet>> previousSets(int exerciseId) async {
+    final latest = await (_db.select(_db.workoutExercises).join([
+      innerJoin(_db.workouts, _db.workouts.id.equalsExp(_db.workoutExercises.workoutId)),
+    ])
+          ..where(_db.workoutExercises.exerciseId.equals(exerciseId) & _db.workouts.durationSeconds.isNotNull())
+          ..orderBy([OrderingTerm.desc(_db.workouts.startedAt)])
+          ..limit(1))
+        .getSingleOrNull();
+    if (latest == null) return [];
+    return (_db.select(_db.workoutSets)
+          ..where((s) => s.workoutExerciseId.equals(latest.readTable(_db.workoutExercises).id))
+          ..orderBy([(s) => OrderingTerm(expression: s.id)]))
+        .get();
   }
 
   /// The Workout in progress, if any.

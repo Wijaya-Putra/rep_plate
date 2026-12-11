@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_layer.dart';
+import 'routines_screen.dart';
 
 String _duration(Duration d) =>
     d.inHours > 0 ? '${d.inHours} h ${d.inMinutes % 60} min' : '${d.inMinutes} min';
@@ -8,6 +9,13 @@ String _duration(Duration d) =>
 String _date(DateTime t) =>
     '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')} '
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+String _previous(WorkoutSet s) => [
+      if (s.weightKg != null) '${s.weightKg} kg',
+      if (s.reps != null) '${s.reps} reps',
+      if (s.durationSeconds != null) '${s.durationSeconds! ~/ 60} min',
+      if (s.distanceKm != null) '${s.distanceKm} km',
+    ].join(' x ');
 
 /// Past Workouts, and the button that starts or resumes the Workout in progress.
 class WorkoutsScreen extends StatelessWidget {
@@ -28,7 +36,14 @@ class WorkoutsScreen extends StatelessWidget {
           final active = snapshot.data?[0] as Workout?;
           final past = snapshot.data?[1] as List<Workout>?;
           return Scaffold(
-            appBar: AppBar(title: const Text('Workouts')),
+            appBar: AppBar(title: const Text('Workouts'), actions: [
+              IconButton(
+                icon: const Icon(Icons.list_alt),
+                tooltip: 'Routines',
+                onPressed: () => Navigator.of(context)
+                    .push(MaterialPageRoute<void>(builder: (_) => RoutinesScreen(app: app))),
+              ),
+            ]),
             floatingActionButton: snapshot.data == null
                 ? null
                 : FloatingActionButton.extended(
@@ -71,7 +86,7 @@ class WorkoutScreen extends StatelessWidget {
 
   Future<void> _addExercise(BuildContext context) async {
     final picked = await Navigator.of(context)
-        .push(MaterialPageRoute<Exercise>(builder: (_) => _ExercisePicker(app: app)));
+        .push(MaterialPageRoute<Exercise>(builder: (_) => ExercisePicker(app: app)));
     if (picked != null) await app.workoutLog.addExercise(workoutId, picked.id);
   }
 
@@ -222,7 +237,19 @@ class _ExerciseCard extends StatelessWidget {
               ],
             ),
             Text(type.label, style: Theme.of(context).textTheme.bodySmall),
-            for (final s in logged.sets) _SetRow(key: ValueKey(s.id), app: app, set: s, type: type),
+            FutureBuilder<List<WorkoutSet>>(
+              future: log.previousSets(logged.exercise.id),
+              builder: (context, snapshot) => Column(children: [
+                for (final (i, s) in logged.sets.indexed)
+                  _SetRow(
+                    key: ValueKey(s.id),
+                    app: app,
+                    set: s,
+                    type: type,
+                    previous: (snapshot.data?.length ?? 0) > i ? _previous(snapshot.data![i]) : null,
+                  ),
+              ]),
+            ),
             TextButton.icon(
               icon: const Icon(Icons.add),
               label: const Text('Add Set'),
@@ -245,7 +272,10 @@ class _ExerciseCard extends StatelessWidget {
 
 /// One Set: Set Type, the fields of the Exercise Type, a tick, and remove. Saves on each change.
 class _SetRow extends StatefulWidget {
-  const _SetRow({super.key, required this.app, required this.set, required this.type});
+  const _SetRow({super.key, required this.app, required this.set, required this.type, this.previous});
+
+  /// The same Set in the last Workout, e.g. "80 kg x 5".
+  final String? previous;
 
   final AppLayer app;
   final WorkoutSet set;
@@ -310,6 +340,7 @@ class _SetRowState extends State<_SetRow> {
             _save();
           },
         ),
+        if (widget.previous != null) Text(widget.previous!, style: Theme.of(context).textTheme.bodySmall),
         if (t.hasWeight)
           _field(_weight, t == ExerciseType.assistedBodyweight ? 'Assist kg' : t == ExerciseType.weightedBodyweight ? '+kg' : 'kg'),
         if (t.hasReps) _field(_reps, 'Reps'),
@@ -365,16 +396,16 @@ class _MinutesDialogState extends State<_MinutesDialog> {
 }
 
 /// Search the Exercise library and pick one.
-class _ExercisePicker extends StatefulWidget {
-  const _ExercisePicker({required this.app});
+class ExercisePicker extends StatefulWidget {
+  const ExercisePicker({super.key, required this.app});
 
   final AppLayer app;
 
   @override
-  State<_ExercisePicker> createState() => _ExercisePickerState();
+  State<ExercisePicker> createState() => _ExercisePickerState();
 }
 
-class _ExercisePickerState extends State<_ExercisePicker> {
+class _ExercisePickerState extends State<ExercisePicker> {
   String _query = '';
 
   @override

@@ -32,12 +32,13 @@ class Profiles extends Table {
 }
 
 @DriftDatabase(tables: [Profiles, WeightEntries, Foods, MealSlots, FoodLogEntries, Exercises, Servings, EntryServings,
-    TargetOverrides, Workouts, WorkoutExercises, WorkoutSets])
+    TargetOverrides, Workouts, WorkoutExercises, WorkoutSets,
+    Routines, RoutineExercises, RoutineSets])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'rep_plate'));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
