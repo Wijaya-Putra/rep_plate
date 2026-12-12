@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import '../database.dart';
 import '../food_log/food_log.dart';
 import '../nutrition/nutrition.dart';
 
@@ -8,7 +7,10 @@ export '../nutrition/nutrients.dart' show Nutrient, Nutrients;
 
 /// One food the AI saw in a meal photo.
 class MealItem {
-  const MealItem(this.name, this.grams, this.per100g);
+  const MealItem(this.name, this.grams, this.per100g, {this.foodId});
+
+  /// Set for a Food that the user already has; saving then makes no new Food.
+  final int? foodId;
   final String name;
   final double grams;
   final Nutrients per100g;
@@ -19,9 +21,8 @@ typedef MealParse = ({List<MealItem> items, List<String> errors});
 
 /// The meal-photo AI Prompt (schema `repplate.meal.v1`) and its reply parser.
 class MealPrompt {
-  MealPrompt(this._db, this._nutrition, this._foodLog);
+  MealPrompt(this._nutrition, this._foodLog);
 
-  final AppDatabase _db;
   final Nutrition _nutrition;
   final FoodLog _foodLog;
 
@@ -107,12 +108,17 @@ Do not add any other keys.''';
     return MealItem((name as String).trim(), (grams as num).toDouble(), values);
   }
 
-  /// Saves each item as a Food and a Low-accuracy Food Log Entry.
-  Future<void> save(List<MealItem> items, {required DateTime at, required int slot}) =>
-      _db.transaction(() async {
-        for (final i in items) {
-          final food = await _nutrition.addFood(i.name, FoodSource.mealPhoto, i.per100g);
-          await _foodLog.log(food, grams: i.grams, at: at, slot: slot);
-        }
-      });
+  /// Saves each item as a Low-accuracy Food Log Entry, with a new Food unless it has one.
+  Future<void> save(List<MealItem> items, {required DateTime at, required int slot}) async {
+    // No outer transaction: the listeners of addFood would query inside it after it closes.
+    final rows = <(Food, double)>[];
+    for (final i in items) {
+      // The mealPhoto source on the entry makes it Low accuracy, also for a Food that the user has.
+      final food = i.foodId == null
+          ? await _nutrition.addFood(i.name, FoodSource.mealPhoto, i.per100g)
+          : Food(i.foodId!, i.name, FoodSource.mealPhoto, i.per100g);
+      rows.add((food, i.grams));
+    }
+    await _foodLog.logAll(rows, at: at, slot: slot);
+  }
 }
