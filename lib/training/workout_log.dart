@@ -26,10 +26,19 @@ class Workout {
 
 /// One Exercise in a Workout. [id] is the id for the add/remove/move/addSet operations.
 class LoggedExercise {
-  const LoggedExercise(this.id, this.exercise, this.sets);
+  const LoggedExercise(this.id, this.exercise, this.sets, {this.note, this.noteHint, this._oneOffRest});
   final int id;
   final Exercise exercise;
   final List<WorkoutSet> sets;
+  final String? note;
+
+  /// In a Workout in progress: the note from the latest finished Workout that has one for this Exercise.
+  final String? noteHint;
+  final Duration? _oneOffRest;
+
+  /// Rest time of this Exercise; zero is off, null uses the default.
+  Duration? get rest =>
+      _oneOffRest ?? (exercise.restSeconds == null ? null : Duration(seconds: exercise.restSeconds!));
 }
 
 /// Live Workouts and past Workouts.
@@ -40,6 +49,13 @@ class WorkoutLog {
   final void Function() _changed;
   final Clock _clock;
   final RestTimer _rest;
+
+  /// Rest times that are not remembered for the Exercise, by logged Exercise id.
+  /// shortcut: lost when the app process ends; needs a column on workout_exercises to survive.
+  final _oneOffRest = <int, Duration>{};
+
+  /// The logged Exercise of the latest ticked Set, whose rest timer runs.
+  int? _resting;
 
   /// Starts a Workout now. With [routineId], copies the Routine's name, Exercises and target Sets
   /// into it; the Workout then lives on its own. Returns its id.
@@ -144,6 +160,7 @@ class WorkoutLog {
           ..where(_db.workoutExercises.workoutId.equals(id))
           ..orderBy([OrderingTerm(expression: _db.workoutExercises.position)]))
         .get();
+    final live = row.durationSeconds == null;
     return Workout(row.id, row.startedAt,
         row.durationSeconds == null ? null : Duration(seconds: row.durationSeconds!), [
       for (final r in exercises)
@@ -154,6 +171,9 @@ class WorkoutLog {
                 ..where((s) => s.workoutExerciseId.equals(r.readTable(_db.workoutExercises).id))
                 ..orderBy([(s) => OrderingTerm(expression: s.id)]))
               .get(),
+          note: r.readTable(_db.workoutExercises).note,
+          noteHint: live ? await _latestNote(r.readTable(_db.exercises).id) : null,
+          oneOffRest: _oneOffRest[r.readTable(_db.workoutExercises).id],
         ),
     ], caloriesBurntOverride: row.caloriesBurntOverride, name: row.name ?? 'Workout');
   }
@@ -170,6 +190,76 @@ class WorkoutLog {
         .length;
     return _db.into(_db.workoutExercises).insert(
         WorkoutExercisesCompanion.insert(workoutId: workoutId, exerciseId: exerciseId, position: count));
+  }
+
+  Future<String?> _latestNote(int exerciseId) async {
+    final row = await (_db.select(_db.workoutExercises).join(
+            [innerJoin(_db.workouts, _db.workouts.id.equalsExp(_db.workoutExercises.workoutId))])
+          ..where(_db.workoutExercises.exerciseId.equals(exerciseId) &
+              _db.workoutExercises.note.isNotNull() &
+              _db.workouts.durationSeconds.isNotNull())
+          ..orderBy([OrderingTerm.desc(_db.workouts.startedAt)])
+          ..limit(1))
+        .getSingleOrNull();
+    return row?.readTable(_db.workoutExercises).note;
+  }
+
+  /// Changes the Exercise of a logged Exercise. Without ticked Sets it changes in place. With ticked
+  /// Sets, they stay under the old Exercise and the new one follows it with the other Sets.
+  /// Sets that move to the new Exercise are emptied: their values were for the old one.
+  Future<void> replaceExercise(int loggedExerciseId, int exerciseId) async {
+    await _db.transaction(() async {
+      final row = await (_db.select(_db.workoutExercises)..where((e) => e.id.equals(loggedExerciseId))).getSingle();
+      final done = await (_db.select(_db.workoutSets)
+            ..where((s) => s.workoutExerciseId.equals(loggedExerciseId) & s.done.equals(true)))
+          .get();
+      var target = loggedExerciseId;
+      if (done.isEmpty) {
+        await (_db.update(_db.workoutExercises)..where((e) => e.id.equals(loggedExerciseId)))
+            .write(WorkoutExercisesCompanion(exerciseId: Value(exerciseId), note: const Value(null)));
+        _oneOffRest.remove(loggedExerciseId);
+      } else {
+        target = await _insertExercise(row.workoutId, exerciseId);
+        await (_db.update(_db.workoutExercises)..where((e) => e.id.equals(target)))
+            .write(WorkoutExercisesCompanion(supersetGroup: Value(row.supersetGroup)));
+        await _renumber(row.workoutId,
+            (ids) => ids..remove(target)..insert(ids.indexOf(loggedExerciseId) + 1, target));
+      }
+      await (_db.update(_db.workoutSets)
+            ..where((s) => s.workoutExerciseId.equals(loggedExerciseId) & s.done.equals(false)))
+          .write(WorkoutSetsCompanion(
+              workoutExerciseId: Value(target),
+              weightKg: const Value(null),
+              reps: const Value(null),
+              durationSeconds: const Value(null),
+              distanceKm: const Value(null)));
+    });
+    _changed();
+  }
+
+  /// Sets the note of a logged Exercise. Empty removes it.
+  Future<void> setNote(int loggedExerciseId, String? note) async {
+    final text = note?.trim() ?? '';
+    await (_db.update(_db.workoutExercises)..where((e) => e.id.equals(loggedExerciseId)))
+        .write(WorkoutExercisesCompanion(note: Value(text.isEmpty ? null : text)));
+    _changed();
+  }
+
+  /// Sets the rest time of a logged Exercise; zero is off. With [remember] the Exercise keeps it for
+  /// later Workouts, else it holds for this logged Exercise only. A running rest of it restarts.
+  Future<void> setRest(int loggedExerciseId, Duration rest, {bool remember = true}) async {
+    if (remember) {
+      final row = await (_db.select(_db.workoutExercises)..where((e) => e.id.equals(loggedExerciseId))).getSingle();
+      await (_db.update(_db.exercises)..where((e) => e.id.equals(row.exerciseId)))
+          .write(ExercisesCompanion(restSeconds: Value(rest.inSeconds)));
+      _oneOffRest.remove(loggedExerciseId);
+    } else {
+      _oneOffRest[loggedExerciseId] = rest;
+    }
+    if (_resting == loggedExerciseId && (_rest.remaining ?? Duration.zero) > Duration.zero) {
+      await _rest.start(rest);
+    }
+    _changed();
   }
 
   /// Removes the logged Exercise and its Sets.
@@ -279,7 +369,17 @@ class WorkoutLog {
   Future<void> tickSet(int setId, {bool done = true}) async {
     await (_db.update(_db.workoutSets)..where((s) => s.id.equals(setId)))
         .write(WorkoutSetsCompanion(done: Value(done)));
-    if (done) await _rest.start();
+    if (done) {
+      final row = await (_db.select(_db.workoutSets).join([
+        innerJoin(_db.workoutExercises, _db.workoutExercises.id.equalsExp(_db.workoutSets.workoutExerciseId)),
+        innerJoin(_db.exercises, _db.exercises.id.equalsExp(_db.workoutExercises.exerciseId)),
+      ])
+            ..where(_db.workoutSets.id.equals(setId)))
+          .getSingle();
+      _resting = row.readTable(_db.workoutExercises).id;
+      final seconds = row.readTable(_db.exercises).restSeconds;
+      await _rest.start(_oneOffRest[_resting] ?? (seconds == null ? null : Duration(seconds: seconds)));
+    }
     _changed();
   }
 }
