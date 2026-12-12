@@ -29,6 +29,7 @@ void main() {
     addTearDown(() => tester.runAsync(app.close));
     await tester.runAsync(() => app.saveProfile(profile));
     await tester.pumpWidget(RepPlateApp(app: app));
+    await settle(tester); // past the splash
     await tester.tap(find.text('Profile'));
     await settle(tester);
     await tester.tap(find.byIcon(LucideIcons.settings));

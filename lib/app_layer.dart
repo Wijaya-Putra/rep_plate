@@ -120,6 +120,8 @@ class AppLayer extends ChangeNotifier {
       activity: row.activity,
       goal: row.goal,
       rateKgPerWeek: row.rateKgPerWeek,
+      name: row.name,
+      photoBase64: row.photoBase64,
     );
   }
 
@@ -133,6 +135,8 @@ class AppLayer extends ChangeNotifier {
       activity: p.activity,
       goal: p.goal,
       rateKgPerWeek: p.rateKgPerWeek,
+      name: Value(p.name),
+      photoBase64: Value(p.photoBase64),
     ));
     _profileChanged();
   }
