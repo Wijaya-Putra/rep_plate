@@ -77,4 +77,16 @@ void main() {
     expect((settings.weekStartDay, settings.foodReminderOn, settings.weightReminderOn), (DateTime.sunday, false, false));
     await app.close();
   });
+
+  test('v12 data survives the upgrade to v13', () async {
+    final file = await _oldDatabase(dir, 12, [
+      'ALTER TABLE workout_exercises DROP COLUMN rest_seconds',
+      'INSERT INTO workouts (id, started_at, duration_seconds) VALUES (5, 1700000000, 3600)',
+      'INSERT INTO workout_exercises (id, workout_id, exercise_id, position, note) VALUES (7, 5, 1, 0, \'slow\')',
+    ]);
+    final db = AppDatabase(NativeDatabase(file));
+    final row = await db.select(db.workoutExercises).getSingle();
+    expect((row.id, row.workoutId, row.note, row.restSeconds), (7, 5, 'slow', null));
+    await db.close();
+  });
 }
