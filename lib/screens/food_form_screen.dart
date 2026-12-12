@@ -6,6 +6,7 @@ import '../design.dart';
 import 'barcode_screen.dart';
 import 'food_log_screen.dart';
 import 'scan_label_screen.dart';
+import 'serving_form_screen.dart';
 import 'meal_prompt_screen.dart';
 import 'meal_slot_sheet.dart';
 import 'saved_meals_screen.dart';
@@ -442,6 +443,37 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
   };
   late FoodSource _source = (widget.food ?? widget.draft)?.source ?? FoodSource.label;
   bool _applyToPastEntries = false;
+  List<Serving> _servings = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadServings();
+  }
+
+  Future<void> _loadServings() async {
+    final food = widget.food;
+    if (food == null) return;
+    final s = await widget.app.nutrition.servings(food);
+    if (mounted) setState(() => _servings = s);
+  }
+
+  Future<void> _editServing(Serving s) async {
+    await pushScreen<Serving>(context, ServingFormScreen(app: widget.app, food: widget.food!, serving: s));
+    await _loadServings();
+  }
+
+  Future<void> _delete() async {
+    final food = widget.food!;
+    final ok = await confirmDialog(context,
+        title: 'Delete ${food.name}?',
+        body: 'Entries already logged stay. Saved Meals lose this food.',
+        confirm: 'Delete',
+        destructive: true);
+    if (!ok) return;
+    await widget.app.foodLog.deleteFood(food.id);
+    if (mounted) Navigator.of(context).pop();
+  }
 
   @override
   void dispose() {
@@ -498,9 +530,9 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
   Widget build(BuildContext context) {
     final editing = widget.food != null;
     return AppPage(
-      title: editing ? 'Edit Food' : 'New Food',
+      title: editing ? 'Edit food' : 'New Food',
       close: true,
-      footer: AppButton('Save food', onPressed: _save),
+      footer: AppButton(editing ? 'Save changes' : 'Save and log it', onPressed: _save),
       body: ShadForm(
         key: _form,
         child: ListView(
@@ -545,6 +577,16 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
               onChanged: (s) => setState(() => _source = s),
             ),
             const SizedBox(height: 12),
+            if (_servings.isNotEmpty) ...[
+              const Text('Serving sizes', style: AppText.cardTitle),
+              const SizedBox(height: 8),
+              AppGroup(children: [
+                for (final s in _servings)
+                  AppTile(
+                      title: s.name, subtitle: servingLine(s, widget.food!.per100g), onTap: () => _editServing(s)),
+              ]),
+              const SizedBox(height: 12),
+            ],
             AppGroup(children: [
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -587,6 +629,11 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
                   ]),
                 ),
             ]),
+            // TKPI Foods come with the app; the user did not make them.
+            if (editing && widget.food!.source != FoodSource.tkpi) ...[
+              const SizedBox(height: 14),
+              DeleteRow('Delete food', onTap: _delete),
+            ],
           ],
         ),
       ),
