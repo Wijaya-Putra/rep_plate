@@ -9,6 +9,7 @@ import 'scan_label_screen.dart';
 import 'serving_form_screen.dart';
 import 'meal_prompt_screen.dart';
 import 'meal_slot_sheet.dart';
+import 'quick_add_screen.dart';
 import 'saved_meals_screen.dart';
 import 'ui.dart';
 
@@ -42,7 +43,8 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
   List<int> _recent = [];
 
   /// Entries added from this screen and not undone.
-  final _added = <({int id, int foodId, int slot})>[];
+  /// [foodId] is null for a Quick Add.
+  final _added = <({int id, int? foodId, int slot})>[];
   bool _adding = false;
 
   AppLayer get app => widget.app;
@@ -97,7 +99,7 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
   Future<void> _log(Food food) async {
     final added = await pushScreen<AddedEntry>(
         context, EntryScreen(app: app, foodName: food.name, food: food, day: widget.day, slot: _slot, now: widget.now));
-    if (added != null && mounted) _wasAdded(food, added);
+    if (added != null && mounted) _wasAdded(food.name, food.id, added);
   }
 
   Future<void> _pickSlot() async {
@@ -112,14 +114,14 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
     final slot = _slot!;
     try {
       final id = await app.foodLog.logPick(pick, at: _at, slot: slot);
-      if (mounted) _wasAdded(pick.food, (id: id, slot: slot));
+      if (mounted) _wasAdded(pick.food.name, pick.food.id, (id: id, slot: slot));
     } finally {
       _adding = false;
     }
   }
 
-  void _wasAdded(Food food, AddedEntry entry) {
-    setState(() => _added.add((id: entry.id, foodId: food.id, slot: entry.slot)));
+  void _wasAdded(String name, int? foodId, AddedEntry entry) {
+    setState(() => _added.add((id: entry.id, foodId: foodId, slot: entry.slot)));
     final toaster = ShadToaster.of(context);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     toaster.show(ShadToast(
@@ -136,7 +138,7 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
         const Icon(LucideIcons.check, size: 20, color: Color(0xFF4ADE80)),
         const SizedBox(width: 10),
         Expanded(
-          child: Text('${food.name} added to ${_nameOf(entry.slot)}',
+          child: Text('$name added to ${_nameOf(entry.slot)}',
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 15, color: Color(0xFFFFFFFF))),
@@ -173,6 +175,12 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
   Future<void> _scanBarcode() async {
     final food = await pushScreen<Food>(context, BarcodeScreen(app: app));
     if (food != null && mounted) await _log(food);
+  }
+
+  Future<void> _justCalories() async {
+    final added = await pushScreen<(String, AddedEntry)>(
+        context, QuickAddScreen(app: app, day: widget.day, slot: _slot, now: widget.now));
+    if (added != null && mounted) _wasAdded(added.$1, null, added.$2);
   }
 
   void _mealPhoto() =>
@@ -230,6 +238,7 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
                           FoodSource.mealPhoto => 'Meal photo',
                           FoodSource.tkpi => 'TKPI',
                           FoodSource.barcode => 'Barcode',
+                          FoodSource.quickAdd => 'Quick add', // No Food has this source.
                         },
                         style: AppText.caption.copyWith(fontWeight: FontWeight.w600)),
                   ),
@@ -341,6 +350,11 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
           AppButton('Type it in', kind: AppButtonKind.tint, icon: LucideIcons.pencil, onPressed: _newFood),
           const SizedBox(height: 8),
           AppButton('Estimate from a meal photo', kind: AppButtonKind.outline, onPressed: _mealPhoto),
+          ShadButton.link(
+              height: 44,
+              foregroundColor: AppColors.primaryDark,
+              onPressed: _justCalories,
+              child: fitLabel(const Text('Just add calories'))),
         ]),
       );
 
