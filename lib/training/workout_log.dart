@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:drift/drift.dart';
 
 import '../database.dart';
@@ -22,15 +24,22 @@ class Workout {
 
   /// The Routine's name at the start, or what the user typed. 'Workout' when there is none.
   final String name;
+
+  /// The last Exercise of the Superset of [e]: its rest time is the one that runs. [e] itself when alone.
+  LoggedExercise lastOfSuperset(LoggedExercise e) =>
+      e.supersetGroup == null ? e : exercises.lastWhere((o) => o.supersetGroup == e.supersetGroup);
 }
 
 /// One Exercise in a Workout. [id] is the id for the add/remove/move/addSet operations.
 class LoggedExercise {
-  const LoggedExercise(this.id, this.exercise, this.sets, {this.note, this.noteHint, this._oneOffRest});
+  const LoggedExercise(this.id, this.exercise, this.sets, {this.note, this.noteHint, this._oneOffRest, this.supersetGroup});
   final int id;
   final Exercise exercise;
   final List<WorkoutSet> sets;
   final String? note;
+
+  /// Exercises of a Workout with the same number are one Superset. Null: not in one.
+  final int? supersetGroup;
 
   /// In a Workout in progress: the note from the latest finished Workout that has one for this Exercise.
   final String? noteHint;
@@ -174,6 +183,7 @@ class WorkoutLog {
           note: r.readTable(_db.workoutExercises).note,
           noteHint: live ? await _latestNote(r.readTable(_db.exercises).id) : null,
           oneOffRest: _oneOffRest[r.readTable(_db.workoutExercises).id],
+          supersetGroup: r.readTable(_db.workoutExercises).supersetGroup,
         ),
     ], caloriesBurntOverride: row.caloriesBurntOverride, name: row.name ?? 'Workout');
   }
@@ -269,6 +279,7 @@ class WorkoutLog {
       await (_db.delete(_db.workoutSets)..where((s) => s.workoutExerciseId.equals(loggedExerciseId))).go();
       await (_db.delete(_db.workoutExercises)..where((e) => e.id.equals(loggedExerciseId))).go();
       await _renumber(row.workoutId, (ids) => ids);
+      await _dissolveLone(row.workoutId);
     });
     _changed();
   }
@@ -283,13 +294,70 @@ class WorkoutLog {
     _changed();
   }
 
+  /// Puts two logged Exercises of one Workout, and the Supersets they are in, into one Superset.
+  /// Its Exercises move next to each other, at the place of the first one.
+  Future<void> linkSuperset(int loggedExerciseId, int otherId) async {
+    await _db.transaction(() async {
+      final rows = await _rows(await _workoutId(loggedExerciseId));
+      final picked = rows.where((r) => r.id == loggedExerciseId || r.id == otherId).toList();
+      final old = {for (final r in picked) ?r.supersetGroup};
+      final group = old.firstOrNull ?? rows.fold(0, (m, r) => max(m, r.supersetGroup ?? 0)) + 1;
+      final members = [
+        for (final r in rows)
+          if (picked.contains(r) || old.contains(r.supersetGroup)) r.id,
+      ];
+      await (_db.update(_db.workoutExercises)..where((e) => e.id.isIn(members)))
+          .write(WorkoutExercisesCompanion(supersetGroup: Value(group)));
+      await _renumber(rows.first.workoutId, (ids) {
+        final at = ids.indexOf(members.first);
+        return ids..removeWhere(members.contains)..insertAll(at, members);
+      });
+    });
+    _changed();
+  }
+
+  /// Takes the logged Exercise out of its Superset. It moves below the Exercises that stay.
+  Future<void> unlinkSuperset(int loggedExerciseId) async {
+    await _db.transaction(() async {
+      final rows = await _rows(await _workoutId(loggedExerciseId));
+      final row = rows.singleWhere((r) => r.id == loggedExerciseId);
+      if (row.supersetGroup == null) return;
+      final members = rows.where((r) => r.supersetGroup == row.supersetGroup);
+      final last = members.last.id;
+      // A pair ends here, so there is nothing to move below.
+      if (members.length > 2 && last != row.id) {
+        await _renumber(row.workoutId, (ids) => ids..remove(row.id)..insert(ids.indexOf(last) + 1, row.id));
+      }
+      await (_db.update(_db.workoutExercises)..where((e) => e.id.equals(row.id)))
+          .write(const WorkoutExercisesCompanion(supersetGroup: Value(null)));
+      await _dissolveLone(row.workoutId);
+    });
+    _changed();
+  }
+
+  /// A Superset needs two Exercises: clears the group of one that is alone.
+  Future<void> _dissolveLone(int workoutId) async {
+    final rows = await _rows(workoutId);
+    final lone = [
+      for (final r in rows)
+        if (r.supersetGroup != null && rows.where((o) => o.supersetGroup == r.supersetGroup).length == 1) r.id,
+    ];
+    await (_db.update(_db.workoutExercises)..where((e) => e.id.isIn(lone)))
+        .write(const WorkoutExercisesCompanion(supersetGroup: Value(null)));
+  }
+
+  Future<int> _workoutId(int loggedExerciseId) async =>
+      (await (_db.select(_db.workoutExercises)..where((e) => e.id.equals(loggedExerciseId))).getSingle()).workoutId;
+
+  /// The logged Exercises of a Workout, in order.
+  Future<List<WorkoutExerciseRow>> _rows(int workoutId) => (_db.select(_db.workoutExercises)
+        ..where((e) => e.workoutId.equals(workoutId))
+        ..orderBy([(e) => OrderingTerm(expression: e.position)]))
+      .get();
+
   /// Writes positions 0, 1, 2... in the order [reorder] returns.
   Future<void> _renumber(int workoutId, List<int> Function(List<int> ids) reorder) async {
-    final rows = await (_db.select(_db.workoutExercises)
-          ..where((e) => e.workoutId.equals(workoutId))
-          ..orderBy([(e) => OrderingTerm(expression: e.position)]))
-        .get();
-    final ids = reorder([for (final r in rows) r.id]);
+    final ids = reorder([for (final r in await _rows(workoutId)) r.id]);
     for (final (i, id) in ids.indexed) {
       await (_db.update(_db.workoutExercises)..where((e) => e.id.equals(id)))
           .write(WorkoutExercisesCompanion(position: Value(i)));
@@ -376,9 +444,14 @@ class WorkoutLog {
       ])
             ..where(_db.workoutSets.id.equals(setId)))
           .getSingle();
-      _resting = row.readTable(_db.workoutExercises).id;
-      final seconds = row.readTable(_db.exercises).restSeconds;
-      await _rest.start(_oneOffRest[_resting] ?? (seconds == null ? null : Duration(seconds: seconds)));
+      final logged = row.readTable(_db.workoutExercises);
+      // In a Superset, the next Exercise follows at once: only the last one starts a rest.
+      final group = logged.supersetGroup;
+      if (group == null || (await _rows(logged.workoutId)).lastWhere((r) => r.supersetGroup == group).id == logged.id) {
+        _resting = logged.id;
+        final seconds = row.readTable(_db.exercises).restSeconds;
+        await _rest.start(_oneOffRest[_resting] ?? (seconds == null ? null : Duration(seconds: seconds)));
+      }
     }
     _changed();
   }
