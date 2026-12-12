@@ -83,6 +83,10 @@ Lose, Maintain, or Gain, with a target rate in kg per week.
 The daily kcal amount that the app derives from your profile and Goal, or that you set by hand.
 _Avoid_: Budget, limit
 
+**Calories Burnt**:
+The estimated kcal that a Workout burns. The app estimates it from the Workout's duration and your body weight, and you can replace the estimate by hand. It is information only and does not change the Calorie Target.
+_Avoid_: Calories out, expenditure
+
 **Weight Entry**:
 One body-weight measurement on a date.
 

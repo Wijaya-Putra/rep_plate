@@ -87,10 +87,50 @@ void main() {
     final bench = await exercise('Bench', ExerciseType.weightReps);
     final w = await workout(bench, [(SetType.normal, 80, 5)], hours: 0.5);
     expect(
-      (await app.trainingStats.summary(w)).caloriesBurned,
+      (await app.trainingStats.summary(w)).caloriesBurnt,
       closeTo(weightTrainingMet * 80 * 0.5, 0.01),
     );
+    expect((await app.trainingStats.summary(w)).caloriesBurntIsEstimate, isTrue);
     expect(await app.calorieTarget(), 2209);
+  });
+
+  test('a typed Calories Burnt replaces the estimate, clears back to it, and leaves the Calorie Target alone',
+      () async {
+    final bench = await exercise('Bench', ExerciseType.weightReps);
+    final w = await workout(bench, [(SetType.normal, 80, 5)], hours: 0.5);
+    final target = await app.calorieTarget();
+
+    await app.workoutLog.setCaloriesBurnt(w, 123);
+    var s = await app.trainingStats.summary(w);
+    expect((s.caloriesBurnt, s.caloriesBurntIsEstimate), (123, false));
+    expect(await app.calorieTarget(), target);
+
+    await app.workoutLog.setCaloriesBurnt(w, null);
+    s = await app.trainingStats.summary(w);
+    expect(s.caloriesBurnt, closeTo(200, 0.01));
+    expect(s.caloriesBurntIsEstimate, isTrue);
+  });
+
+  test('a Workout from before the update (no stored value) shows the estimate and keeps its data', () async {
+    final db = AppDatabase(NativeDatabase.memory(setup: (raw) {
+      raw.execute('CREATE TABLE workouts (id INTEGER PRIMARY KEY AUTOINCREMENT, '
+          'started_at INTEGER NOT NULL, duration_seconds INTEGER)');
+      raw.execute('INSERT INTO workouts (started_at, duration_seconds) VALUES (1765000000, 3600)');
+      raw.execute('PRAGMA user_version = 7');
+    }));
+    final old = AppLayer(db, clock: clock);
+    await old.saveProfile(const Profile(
+        sex: Sex.male,
+        ageYears: 30,
+        heightCm: 180,
+        weightKg: 80,
+        activity: ActivityLevel.moderate,
+        goal: Goal.lose,
+        rateKgPerWeek: 0.5));
+    final s = await old.trainingStats.summary(1);
+    expect((s.caloriesBurnt, s.caloriesBurntIsEstimate), (weightTrainingMet * 80, true));
+    expect((await old.workoutLog.workout(1)).duration, const Duration(hours: 1));
+    await old.close();
   });
 
   test('Personal Records skip warm-ups', () async {
@@ -126,5 +166,43 @@ void main() {
       (SetType.warmUp, 5, 5),
     ]);
     expect((await app.trainingStats.records(assisted)).bestWeightKg, 20);
+  });
+
+  test('weekly series: Duration, Volume and Reps per Monday-start week, oldest first', () async {
+    final bench = await exercise('Bench', ExerciseType.weightReps);
+    // Mon 7 Dec 2026 is "now". Last week: Mon 30 Nov.
+    clock.time = DateTime(2026, 12, 2, 10);
+    await workout(bench, [(SetType.normal, 100, 3), (SetType.warmUp, 20, 10)], hours: 0.5);
+    clock.time = DateTime(2026, 12, 7, 9);
+    await workout(bench, [(SetType.normal, 80, 5)], hours: 1);
+    await workout(bench, [(SetType.normal, 60, 10)], hours: 1);
+    final now = DateTime(2026, 12, 7, 18);
+    final stats = app.trainingStats;
+    expect(await stats.weeklySeries(WeekMeasure.volume, now: now, weeks: 3), [0, 300, 1000]);
+    expect(await stats.weeklySeries(WeekMeasure.reps, now: now, weeks: 3), [0, 3, 15]);
+    expect(await stats.weeklySeries(WeekMeasure.duration, now: now, weeks: 3), [0, 30, 120]);
+  });
+
+  test('caloriesBurntOn adds the Workouts of one day; recent marks Personal Records', () async {
+    final bench = await exercise('Bench', ExerciseType.weightReps);
+    clock.time = DateTime(2026, 12, 1, 9);
+    await workout(bench, [(SetType.normal, 80, 5)]);
+    clock.time = DateTime(2026, 12, 7, 9);
+    await workout(bench, [(SetType.normal, 90, 5)]);
+    final stats = app.trainingStats;
+    expect(await stats.caloriesBurntOn(DateTime(2026, 12, 7)), 5.0 * 80 * 1);
+    expect(await stats.caloriesBurntOn(DateTime(2026, 12, 5)), 0);
+    final recent = await stats.recent(limit: 5);
+    expect([for (final r in recent) r.personalRecords], [1, 0]);
+    expect(recent.first.summary.volumeKg, 450);
+  });
+
+  test('the Calories Burnt estimate uses the newest Weight Entry, else the profile weight', () async {
+    final bench = await exercise('Bench', ExerciseType.weightReps);
+    final w = await workout(bench, [(SetType.normal, 80, 5)]);
+    expect((await app.trainingStats.summary(w)).caloriesBurnt, closeTo(weightTrainingMet * 80, 0.01));
+    await app.review.logWeight(70, date: DateTime(2026, 12, 1));
+    await app.review.logWeight(75, date: DateTime(2026, 12, 5));
+    expect((await app.trainingStats.summary(w)).caloriesBurnt, closeTo(weightTrainingMet * 75, 0.01));
   });
 }

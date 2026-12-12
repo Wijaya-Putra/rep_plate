@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.wijayaputra.rep_plate"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

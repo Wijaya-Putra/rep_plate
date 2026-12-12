@@ -73,9 +73,9 @@ void main() {
       expect((a.level, a.reason), (AccuracyLevel.low, 'Estimated values, guessed amount'));
     });
 
-    test('AI meal-photo values are Low, even when weighed', () async {
+    test('AI food-photo values are Low, even when weighed', () async {
       final a = await accuracyOf(FoodSource.mealPhoto);
-      expect((a.level, a.reason), (AccuracyLevel.low, 'AI meal-photo estimate'));
+      expect((a.level, a.reason), (AccuracyLevel.low, 'AI food-photo estimate'));
     });
   });
 

@@ -139,4 +139,33 @@ void main() {
     final totals = await app.foodLog.dayTotals(today);
     expect(totals[Nutrient.energyKcal].toString(), '0 kcal');
   });
+
+  test('lastEntryOf gives the newest entry of a Food with its Serving; null when never logged', () async {
+    final rice = await app.nutrition.addFood('Nasi', FoodSource.label, {Nutrient.energyKcal: 180});
+    expect(await app.foodLog.lastEntryOf(rice.id), isNull);
+    await app.foodLog.log(rice, grams: 100, at: lunchTime, slot: slot['Lunch']!);
+    final piring = await app.nutrition.addServing(rice, '1 piring', 200, weighed: true);
+    await app.foodLog.logServing(rice, piring, count: 1, at: lunchTime.add(const Duration(hours: 1)), slot: slot['Lunch']!);
+    final last = (await app.foodLog.lastEntryOf(rice.id))!;
+    expect((last.grams, last.serving?.name), (200.0, '1 piring'));
+  });
+
+  test('updateServingCount scales grams and keeps the Serving', () async {
+    final rice = await app.nutrition.addFood('Nasi', FoodSource.label, {Nutrient.energyKcal: 180});
+    final piring = await app.nutrition.addServing(rice, '1 piring', 200, weighed: false);
+    final id = await app.foodLog.logServing(rice, piring, count: 1, at: lunchTime, slot: slot['Lunch']!);
+    await app.foodLog.updateServingCount(id, count: 1.5, at: lunchTime, slot: slot['Dinner']!);
+    final e = (await app.foodLog.entries(today)).single;
+    expect((e.grams, e.serving?.count, e.serving?.name, e.slotId), (300.0, 1.5, '1 piring', slot['Dinner']));
+  });
+
+  test('updateServingCount rejects a count of 0 and an entry logged in grams', () async {
+    final rice = await app.nutrition.addFood('Nasi', FoodSource.label, {Nutrient.energyKcal: 180});
+    final piring = await app.nutrition.addServing(rice, '1 piring', 200, weighed: false);
+    final id = await app.foodLog.logServing(rice, piring, count: 1, at: lunchTime, slot: slot['Lunch']!);
+    expect(() => app.foodLog.updateServingCount(id, count: 0, at: lunchTime, slot: slot['Lunch']!), throwsArgumentError);
+    final grams = await app.foodLog.log(rice, grams: 100, at: lunchTime, slot: slot['Lunch']!);
+    expect(() => app.foodLog.updateServingCount(grams, count: 2, at: lunchTime, slot: slot['Lunch']!), throwsStateError);
+    expect((await app.foodLog.entries(today)).map((e) => e.grams), unorderedEquals([200.0, 100.0]));
+  });
 }

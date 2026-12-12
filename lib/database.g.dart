@@ -5399,8 +5399,24 @@ class $WorkoutsTable extends Workouts
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _caloriesBurntOverrideMeta =
+      const VerificationMeta('caloriesBurntOverride');
   @override
-  List<GeneratedColumn> get $columns => [id, startedAt, durationSeconds];
+  late final GeneratedColumn<double> caloriesBurntOverride =
+      GeneratedColumn<double>(
+        'calories_burnt_override',
+        aliasedName,
+        true,
+        type: DriftSqlType.double,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    startedAt,
+    durationSeconds,
+    caloriesBurntOverride,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -5433,6 +5449,15 @@ class $WorkoutsTable extends Workouts
         ),
       );
     }
+    if (data.containsKey('calories_burnt_override')) {
+      context.handle(
+        _caloriesBurntOverrideMeta,
+        caloriesBurntOverride.isAcceptableOrUnknown(
+          data['calories_burnt_override']!,
+          _caloriesBurntOverrideMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -5454,6 +5479,10 @@ class $WorkoutsTable extends Workouts
         DriftSqlType.int,
         data['${effectivePrefix}duration_seconds'],
       ),
+      caloriesBurntOverride: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}calories_burnt_override'],
+      ),
     );
   }
 
@@ -5467,10 +5496,14 @@ class WorkoutRow extends DataClass implements Insertable<WorkoutRow> {
   final int id;
   final DateTime startedAt;
   final int? durationSeconds;
+
+  /// Typed Calories Burnt (kcal). Null means the app estimates it.
+  final double? caloriesBurntOverride;
   const WorkoutRow({
     required this.id,
     required this.startedAt,
     this.durationSeconds,
+    this.caloriesBurntOverride,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5479,6 +5512,9 @@ class WorkoutRow extends DataClass implements Insertable<WorkoutRow> {
     map['started_at'] = Variable<DateTime>(startedAt);
     if (!nullToAbsent || durationSeconds != null) {
       map['duration_seconds'] = Variable<int>(durationSeconds);
+    }
+    if (!nullToAbsent || caloriesBurntOverride != null) {
+      map['calories_burnt_override'] = Variable<double>(caloriesBurntOverride);
     }
     return map;
   }
@@ -5490,6 +5526,9 @@ class WorkoutRow extends DataClass implements Insertable<WorkoutRow> {
       durationSeconds: durationSeconds == null && nullToAbsent
           ? const Value.absent()
           : Value(durationSeconds),
+      caloriesBurntOverride: caloriesBurntOverride == null && nullToAbsent
+          ? const Value.absent()
+          : Value(caloriesBurntOverride),
     );
   }
 
@@ -5502,6 +5541,9 @@ class WorkoutRow extends DataClass implements Insertable<WorkoutRow> {
       id: serializer.fromJson<int>(json['id']),
       startedAt: serializer.fromJson<DateTime>(json['startedAt']),
       durationSeconds: serializer.fromJson<int?>(json['durationSeconds']),
+      caloriesBurntOverride: serializer.fromJson<double?>(
+        json['caloriesBurntOverride'],
+      ),
     );
   }
   @override
@@ -5511,6 +5553,9 @@ class WorkoutRow extends DataClass implements Insertable<WorkoutRow> {
       'id': serializer.toJson<int>(id),
       'startedAt': serializer.toJson<DateTime>(startedAt),
       'durationSeconds': serializer.toJson<int?>(durationSeconds),
+      'caloriesBurntOverride': serializer.toJson<double?>(
+        caloriesBurntOverride,
+      ),
     };
   }
 
@@ -5518,12 +5563,16 @@ class WorkoutRow extends DataClass implements Insertable<WorkoutRow> {
     int? id,
     DateTime? startedAt,
     Value<int?> durationSeconds = const Value.absent(),
+    Value<double?> caloriesBurntOverride = const Value.absent(),
   }) => WorkoutRow(
     id: id ?? this.id,
     startedAt: startedAt ?? this.startedAt,
     durationSeconds: durationSeconds.present
         ? durationSeconds.value
         : this.durationSeconds,
+    caloriesBurntOverride: caloriesBurntOverride.present
+        ? caloriesBurntOverride.value
+        : this.caloriesBurntOverride,
   );
   WorkoutRow copyWithCompanion(WorkoutsCompanion data) {
     return WorkoutRow(
@@ -5532,6 +5581,9 @@ class WorkoutRow extends DataClass implements Insertable<WorkoutRow> {
       durationSeconds: data.durationSeconds.present
           ? data.durationSeconds.value
           : this.durationSeconds,
+      caloriesBurntOverride: data.caloriesBurntOverride.present
+          ? data.caloriesBurntOverride.value
+          : this.caloriesBurntOverride,
     );
   }
 
@@ -5540,45 +5592,54 @@ class WorkoutRow extends DataClass implements Insertable<WorkoutRow> {
     return (StringBuffer('WorkoutRow(')
           ..write('id: $id, ')
           ..write('startedAt: $startedAt, ')
-          ..write('durationSeconds: $durationSeconds')
+          ..write('durationSeconds: $durationSeconds, ')
+          ..write('caloriesBurntOverride: $caloriesBurntOverride')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, startedAt, durationSeconds);
+  int get hashCode =>
+      Object.hash(id, startedAt, durationSeconds, caloriesBurntOverride);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is WorkoutRow &&
           other.id == this.id &&
           other.startedAt == this.startedAt &&
-          other.durationSeconds == this.durationSeconds);
+          other.durationSeconds == this.durationSeconds &&
+          other.caloriesBurntOverride == this.caloriesBurntOverride);
 }
 
 class WorkoutsCompanion extends UpdateCompanion<WorkoutRow> {
   final Value<int> id;
   final Value<DateTime> startedAt;
   final Value<int?> durationSeconds;
+  final Value<double?> caloriesBurntOverride;
   const WorkoutsCompanion({
     this.id = const Value.absent(),
     this.startedAt = const Value.absent(),
     this.durationSeconds = const Value.absent(),
+    this.caloriesBurntOverride = const Value.absent(),
   });
   WorkoutsCompanion.insert({
     this.id = const Value.absent(),
     required DateTime startedAt,
     this.durationSeconds = const Value.absent(),
+    this.caloriesBurntOverride = const Value.absent(),
   }) : startedAt = Value(startedAt);
   static Insertable<WorkoutRow> custom({
     Expression<int>? id,
     Expression<DateTime>? startedAt,
     Expression<int>? durationSeconds,
+    Expression<double>? caloriesBurntOverride,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (startedAt != null) 'started_at': startedAt,
       if (durationSeconds != null) 'duration_seconds': durationSeconds,
+      if (caloriesBurntOverride != null)
+        'calories_burnt_override': caloriesBurntOverride,
     });
   }
 
@@ -5586,11 +5647,14 @@ class WorkoutsCompanion extends UpdateCompanion<WorkoutRow> {
     Value<int>? id,
     Value<DateTime>? startedAt,
     Value<int?>? durationSeconds,
+    Value<double?>? caloriesBurntOverride,
   }) {
     return WorkoutsCompanion(
       id: id ?? this.id,
       startedAt: startedAt ?? this.startedAt,
       durationSeconds: durationSeconds ?? this.durationSeconds,
+      caloriesBurntOverride:
+          caloriesBurntOverride ?? this.caloriesBurntOverride,
     );
   }
 
@@ -5606,6 +5670,11 @@ class WorkoutsCompanion extends UpdateCompanion<WorkoutRow> {
     if (durationSeconds.present) {
       map['duration_seconds'] = Variable<int>(durationSeconds.value);
     }
+    if (caloriesBurntOverride.present) {
+      map['calories_burnt_override'] = Variable<double>(
+        caloriesBurntOverride.value,
+      );
+    }
     return map;
   }
 
@@ -5614,7 +5683,8 @@ class WorkoutsCompanion extends UpdateCompanion<WorkoutRow> {
     return (StringBuffer('WorkoutsCompanion(')
           ..write('id: $id, ')
           ..write('startedAt: $startedAt, ')
-          ..write('durationSeconds: $durationSeconds')
+          ..write('durationSeconds: $durationSeconds, ')
+          ..write('caloriesBurntOverride: $caloriesBurntOverride')
           ..write(')'))
         .toString();
   }
@@ -12997,11 +13067,13 @@ typedef $$WorkoutsTableCreateCompanionBuilder = WorkoutsCompanion Function({
   Value<int> id,
   required DateTime startedAt,
   Value<int?> durationSeconds,
+  Value<double?> caloriesBurntOverride,
 });
 typedef $$WorkoutsTableUpdateCompanionBuilder = WorkoutsCompanion Function({
   Value<int> id,
   Value<DateTime> startedAt,
   Value<int?> durationSeconds,
+  Value<double?> caloriesBurntOverride,
 });
 
 final class $$WorkoutsTableReferences
@@ -13050,6 +13122,11 @@ class $$WorkoutsTableFilterComposer
 
   ColumnFilters<int> get durationSeconds => $composableBuilder(
     column: $table.durationSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get caloriesBurntOverride => $composableBuilder(
+    column: $table.caloriesBurntOverride,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -13102,6 +13179,11 @@ class $$WorkoutsTableOrderingComposer
     column: $table.durationSeconds,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<double> get caloriesBurntOverride => $composableBuilder(
+    column: $table.caloriesBurntOverride,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$WorkoutsTableAnnotationComposer
@@ -13121,6 +13203,11 @@ class $$WorkoutsTableAnnotationComposer
 
   GeneratedColumn<int> get durationSeconds => $composableBuilder(
     column: $table.durationSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get caloriesBurntOverride => $composableBuilder(
+    column: $table.caloriesBurntOverride,
     builder: (column) => column,
   );
 
@@ -13181,20 +13268,24 @@ class $$WorkoutsTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<DateTime> startedAt = const Value.absent(),
                 Value<int?> durationSeconds = const Value.absent(),
+                Value<double?> caloriesBurntOverride = const Value.absent(),
               }) => WorkoutsCompanion(
                 id: id,
                 startedAt: startedAt,
                 durationSeconds: durationSeconds,
+                caloriesBurntOverride: caloriesBurntOverride,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 required DateTime startedAt,
                 Value<int?> durationSeconds = const Value.absent(),
+                Value<double?> caloriesBurntOverride = const Value.absent(),
               }) => WorkoutsCompanion.insert(
                 id: id,
                 startedAt: startedAt,
                 durationSeconds: durationSeconds,
+                caloriesBurntOverride: caloriesBurntOverride,
               ),
           withReferenceMapper: (p0) => p0
               .map(

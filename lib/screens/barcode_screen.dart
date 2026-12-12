@@ -1,11 +1,13 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import 'food_form_screen.dart';
-import 'label_prompt_screen.dart';
+import 'scan_label_screen.dart';
+import 'ui.dart';
 
-/// Scans a barcode and pops with the Food. If the product is unknown, offers the label-photo AI Prompt or manual entry.
+/// Scans a barcode and pops with the Food. If the product is unknown, offers a label scan or manual entry.
 class BarcodeScreen extends StatefulWidget {
   const BarcodeScreen({super.key, required this.app});
 
@@ -29,21 +31,21 @@ class _BarcodeScreenState extends State<BarcodeScreen> {
       failed = true;
     }
     if (food == null && mounted) {
-      final label = await showDialog<bool>(
+      final label = await showShadDialog<bool>(
         context: context,
-        builder: (c) => AlertDialog(
+        builder: (c) => ShadDialog.alert(
           title: Text(failed ? 'Lookup failed' : 'Product not found'),
-          content: Text('${failed ? 'Open Food Facts could not be reached. Scan again later, or add' : 'Add'} '
-              'it from a label photo with an AI Prompt, or enter the values by hand.'),
+          description: Text('${failed ? 'Open Food Facts could not be reached. Scan again later, or add' : 'Add'} '
+              'it from a label scan, or enter the values by hand.'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Enter by hand')),
-            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Label photo')),
+            ShadButton.outline(onPressed: () => Navigator.pop(c, false), child: const Text('Enter by hand')),
+            ShadButton(onPressed: () => Navigator.pop(c, true), child: const Text('Scan label')),
           ],
         ),
       );
       if (label != null && mounted) {
-        food = await Navigator.of(context).push<Food>(MaterialPageRoute(
-            builder: (_) => label ? LabelPromptScreen(app: widget.app) : FoodFormScreen(app: widget.app)));
+        food = await pushScreen<Food>(
+            context, label ? ScanLabelScreen(app: widget.app) : FoodFormScreen(app: widget.app));
         if (food != null) await widget.app.barcodes.attach(food, code);
       }
     }
@@ -56,8 +58,8 @@ class _BarcodeScreenState extends State<BarcodeScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Scan barcode')),
+  Widget build(BuildContext context) => AppPage(
+        title: 'Scan barcode',
         body: MobileScanner(
           onDetect: (capture) {
             final code = capture.barcodes.map((b) => b.rawValue).whereType<String>().firstOrNull;

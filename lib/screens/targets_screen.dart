@@ -1,51 +1,14 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 
 import '../app_layer.dart';
+import '../design.dart';
+import '../main.dart' show ProfileScreen;
+import 'ui.dart';
 
-const _labels = {
-  Target.kcal: 'Calorie Target (kcal)',
-  Target.proteinG: 'Protein (g)',
-  Target.fatG: 'Fat (g)',
-  Target.carbsG: 'Carbohydrates (g)',
-};
+/// 2150 -> "2,150".
+String thousands(int n) => n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
 
-int _value(DailyTargets t, Target k) => switch (k) {
-      Target.kcal => t.kcal,
-      Target.proteinG => t.proteinG,
-      Target.fatG => t.fatG,
-      Target.carbsG => t.carbsG,
-    };
-
-/// Shows the Calorie Target and macro targets on the Today screen. Tap to edit.
-class TargetsSummary extends StatelessWidget {
-  const TargetsSummary({super.key, required this.app});
-
-  final AppLayer app;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return FutureBuilder<DailyTargets?>(
-      future: app.targets.today(),
-      builder: (context, snapshot) {
-        final t = snapshot.data;
-        if (t == null) return const SizedBox.shrink();
-        return InkWell(
-          onTap: () => Navigator.of(context)
-              .push(MaterialPageRoute<void>(builder: (_) => TargetsScreen(app: app))),
-          child: Column(children: [
-            Text('Calorie Target', style: text.titleMedium),
-            Text('${t.kcal} kcal', style: text.displayMedium),
-            Text('Protein ${t.proteinG} g · Fat ${t.fatG} g · Carbohydrates ${t.carbsG} g',
-                textAlign: TextAlign.center, style: text.bodyLarge),
-          ]),
-        );
-      },
-    );
-  }
-}
-
-/// Edit each target. An empty field or the reset button uses the default.
+/// The Calorie Target: use the suggestion or type one. Macros follow the Calorie Target.
 class TargetsScreen extends StatefulWidget {
   const TargetsScreen({super.key, required this.app});
 
@@ -56,8 +19,9 @@ class TargetsScreen extends StatefulWidget {
 }
 
 class _TargetsScreenState extends State<TargetsScreen> {
-  final _fields = {for (final k in Target.values) k: TextEditingController()};
-  DailyTargets? _current;
+  final _kcal = TextEditingController();
+  DailyTargets? _suggested;
+  bool _byHand = false;
 
   @override
   void initState() {
@@ -66,73 +30,124 @@ class _TargetsScreenState extends State<TargetsScreen> {
   }
 
   Future<void> _load() async {
-    final t = await widget.app.targets.today();
-    if (!mounted || t == null) return;
+    final suggested = await widget.app.targets.suggested();
+    final current = await widget.app.targets.today();
+    if (!mounted || suggested == null || current == null) return;
     setState(() {
-      _current = t;
-      for (final k in Target.values) {
-        _fields[k]!.text = '${_value(t, k)}';
-      }
+      _suggested = suggested;
+      _byHand = current.overridden.contains(Target.kcal);
+      _kcal.text = '${current.kcal}';
     });
   }
 
   @override
   void dispose() {
-    for (final c in _fields.values) {
-      c.dispose();
-    }
+    _kcal.dispose();
     super.dispose();
   }
 
-  Future<void> _reset(Target k) async {
-    await widget.app.targets.override(k, null);
-    await _load();
-  }
-
   Future<void> _save() async {
-    final t = _current!;
-    for (final k in Target.values) {
-      final text = _fields[k]!.text.trim();
-      final v = int.tryParse(text);
-      if (text.isEmpty) {
-        await widget.app.targets.override(k, null);
-      } else if (v != null && v >= 0 && v != _value(t, k)) {
-        await widget.app.targets.override(k, v);
-      }
+    final v = int.tryParse(_kcal.text.trim());
+    if (_byHand && (v == null || v <= 0)) {
+      showToast(context, 'Enter the Calorie Target as a whole number above 0.');
+      return;
+    }
+    final targets = widget.app.targets;
+    await targets.override(Target.kcal, _byHand ? v : null);
+    // The screen no longer sets macros by hand: they follow the Calorie Target.
+    for (final t in [Target.proteinG, Target.fatG, Target.carbsG]) {
+      await targets.override(t, null);
     }
     if (mounted) Navigator.of(context).pop();
   }
 
+  Future<void> _editProfile() async {
+    final profile = await widget.app.profile();
+    if (!mounted) return;
+    await pushScreen<void>(context, ProfileScreen(app: widget.app, initial: profile));
+    await _load();
+  }
+
+  Widget _macro(String label, int g) => Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: AppText.caption),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text('$g g', style: AppText.stat.copyWith(fontSize: 24, height: 26 / 24)),
+          ),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
-    final t = _current;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Targets')),
-      body: t == null
-          ? const Center(child: CircularProgressIndicator())
+    final s = _suggested;
+    return AppPage(
+      title: 'Calorie Target',
+      footer: s == null ? null : AppButton('Save', onPressed: _save),
+      body: s == null
+          ? const AppLoading()
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                for (final k in Target.values)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: TextField(
-                      controller: _fields[k],
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: _labels[k],
-                        helperText: t.overridden.contains(k) ? 'Set by hand' : 'Default',
-                        suffixIcon: t.overridden.contains(k)
-                            ? IconButton(
-                                icon: const Icon(Icons.restart_alt),
-                                tooltip: 'Reset to default',
-                                onPressed: () => _reset(k),
-                              )
-                            : null,
+                AppCard(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Suggested from your profile and Goal', style: AppText.label),
+                    const SizedBox(height: 4),
+                    Text.rich(TextSpan(
+                      style: AppText.stat.copyWith(fontSize: 44, height: 46 / 44),
+                      children: [
+                        TextSpan(text: '${thousands(s.kcal)} '),
+                        TextSpan(
+                            text: 'kcal per day',
+                            style: AppText.body.copyWith(fontSize: 16, color: AppColors.inkMuted)),
+                      ],
+                    )),
+                    Container(
+                      margin: const EdgeInsets.only(top: 14),
+                      padding: const EdgeInsets.only(top: 14),
+                      decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.border))),
+                      child: Row(spacing: 10, children: [
+                        _macro('Protein', s.proteinG),
+                        _macro('Carbs', s.carbsG),
+                        _macro('Fat', s.fatG),
+                      ]),
+                    ),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _editProfile,
+                      child: Container(
+                        height: 44,
+                        margin: const EdgeInsets.only(top: 6),
+                        alignment: Alignment.centerLeft,
+                        child: Text('Change profile or Goal',
+                            style: AppText.cardTitle.copyWith(fontSize: 14, color: AppColors.primary)),
                       ),
                     ),
-                  ),
-                FilledButton(onPressed: _save, child: const Text('Save')),
+                  ]),
+                ),
+                const SizedBox(height: 12),
+                const Text('Calorie Target', style: AppText.label),
+                const SizedBox(height: 6),
+                AppSegmented<bool>(
+                  value: _byHand,
+                  onChanged: (v) => setState(() {
+                    _byHand = v;
+                    if (!v) _kcal.text = '${s.kcal}';
+                  }),
+                  options: const [(false, 'Use suggested'), (true, 'Set by hand')],
+                ),
+                const SizedBox(height: 12),
+                AppField(
+                  label: 'Calorie Target',
+                  controller: _kcal,
+                  unit: 'kcal per day',
+                  keyboardType: TextInputType.number,
+                  readOnly: !_byHand,
+                ),
+                const SizedBox(height: 12),
+                Text('Macros keep the same split when you set calories by hand.',
+                    style: AppText.bodySmall.copyWith(height: 18 / 13)),
               ],
             ),
     );

@@ -1,6 +1,10 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
+import '../design.dart';
+import 'food_log_screen.dart';
+import 'ui.dart';
 
 /// List, create, edit, delete and log Saved Meals.
 class SavedMealsScreen extends StatelessWidget {
@@ -8,51 +12,87 @@ class SavedMealsScreen extends StatelessWidget {
 
   final AppLayer app;
 
-  Future<void> _edit(BuildContext context, SavedMeal? meal) => Navigator.of(context)
-      .push(MaterialPageRoute<void>(builder: (_) => _SavedMealForm(app: app, meal: meal)));
+  Future<void> _edit(BuildContext context, SavedMeal? meal) => pushScreen<void>(context, _SavedMealForm(app: app, meal: meal));
 
+  /// Logs the whole meal now, into the Meal Slot that fits the time of day.
   Future<void> _log(BuildContext context, SavedMeal meal) async {
     final slots = await app.foodLog.mealSlots();
-    if (!context.mounted) return;
-    final slot = await showDialog<int>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: Text('Log ${meal.name} as'),
-        children: [
-          for (final s in slots)
-            SimpleDialogOption(onPressed: () => Navigator.pop(context, s.id), child: Text(s.name)),
-        ],
-      ),
-    );
-    if (slot != null) await app.savedMeals.log(meal.id, at: DateTime.now(), slot: slot);
+    final now = DateTime.now();
+    final slot = slots.firstWhere((s) => s.id == defaultSlotFor(now, slots));
+    await app.savedMeals.log(meal.id, at: now, slot: slot.id);
+    if (context.mounted) showToast(context, 'Logged ${meal.name} to ${slot.name}');
+  }
+
+  Future<void> _options(BuildContext context, SavedMeal meal) => showAppSheet<void>(
+        context,
+        (sheet) => AppGroup(children: [
+          AppTile(
+              title: 'Edit',
+              icon: LucideIcons.pencil,
+              onTap: () {
+                Navigator.pop(sheet);
+                _edit(context, meal);
+              }),
+          AppTile(
+              title: 'Delete',
+              icon: LucideIcons.trash2,
+              destructive: true,
+              onTap: () async {
+                Navigator.pop(sheet);
+                final ok = await confirmDialog(context,
+                    title: 'Delete ${meal.name}?',
+                    body: 'Entries already logged stay.',
+                    confirm: 'Delete',
+                    destructive: true);
+                if (ok) await app.savedMeals.delete(meal.id);
+              }),
+        ]),
+      );
+
+  String _kcal(SavedMeal m) {
+    final known = m.items.where((i) => i.food.per100g[Nutrient.energyKcal] != null);
+    if (known.isEmpty) return 'N/A';
+    return '${formatAmount(known.fold(0.0, (t, i) => t + i.food.per100g[Nutrient.energyKcal]! * i.grams / 100))} kcal';
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Saved Meals')),
-    floatingActionButton: FloatingActionButton(
-      tooltip: 'Add Saved Meal',
-      onPressed: () => _edit(context, null),
-      child: const Icon(Icons.add),
-    ),
+  Widget build(BuildContext context) => AppPage(
+    title: 'Saved Meals',
+    actions: [AppIconButton(icon: LucideIcons.plus, tooltip: 'New Saved Meal', onPressed: () => _edit(context, null))],
     body: ListenableBuilder(
       listenable: app,
       builder: (context, _) => FutureBuilder(
         future: app.savedMeals.all(),
         builder: (context, snapshot) => ListView(
+          padding: const EdgeInsets.all(16),
           children: [
             for (final m in snapshot.data ?? <SavedMeal>[])
-              ListTile(
-                title: Text(m.name),
-                subtitle: Text(m.items.map((i) => '${i.food.name} ${i.grams.round()} g').join(', ')),
-                onTap: () => _edit(context, m),
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  IconButton(
-                      icon: const Icon(Icons.playlist_add), tooltip: 'Log', onPressed: () => _log(context, m)),
-                  IconButton(
-                      icon: const Icon(Icons.delete), tooltip: 'Delete', onPressed: () => app.savedMeals.delete(m.id)),
-                ]),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: AppCard(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 6, 14),
+                  child: Row(children: [
+                    Expanded(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _edit(context, m),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(m.name, style: AppText.cardTitle.copyWith(fontSize: 16)),
+                          const SizedBox(height: 2),
+                          Text(m.items.map((i) => i.food.name).join(', '), style: AppText.bodySmall),
+                          const SizedBox(height: 6),
+                          Text(_kcal(m), style: AppText.cardTitle.copyWith(fontSize: 14)),
+                        ]),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    AppButton('Log', kind: AppButtonKind.tint, small: true, expand: false, onPressed: () => _log(context, m)),
+                    AppIconButton(icon: LucideIcons.ellipsis, tooltip: '${m.name} options', onPressed: () => _options(context, m)),
+                  ]),
+                ),
               ),
+            const Text('Tap Log to add a whole meal to today in one step.',
+                style: TextStyle(fontSize: 13, height: 18 / 13, color: AppColors.inkMuted)),
           ],
         ),
       ),
@@ -76,22 +116,28 @@ class _SavedMealFormState extends State<_SavedMealForm> {
     for (final i in widget.meal?.items ?? <SavedMealItem>[]) (food: i.food, grams: TextEditingController(text: '${i.grams}')),
   ];
 
+  @override
+  void dispose() {
+    name.dispose();
+    for (final i in items) {
+      i.grams.dispose();
+    }
+    super.dispose();
+  }
+
   Future<void> _addFood() async {
     final foods = await widget.app.nutrition.foods();
     if (!mounted) return;
-    final food = await showDialog<Food>(
-      context: context,
-      builder: (context) => SimpleDialog(title: const Text('Add Food'), children: [
-        for (final f in foods) SimpleDialogOption(onPressed: () => Navigator.pop(context, f), child: Text(f.name)),
-      ]),
-    );
+    final food = await pickOne<Food>(context, 'Add Food', [for (final f in foods) (f, f.name)]);
     if (food != null) setState(() => items.add((food: food, grams: TextEditingController())));
   }
+
+  void _remove(int n) => setState(() => items.removeAt(n).grams.dispose());
 
   Future<void> _save() async {
     final list = [
       for (final i in items)
-        if (double.tryParse(i.grams.text) case final g? when g > 0) (i.food.id, g),
+        if (double.tryParse(i.grams.text.trim().replaceAll(',', '.')) case final g? when g > 0) (i.food.id, g),
     ];
     if (name.text.trim().isEmpty || list.isEmpty) return;
     final meal = widget.meal;
@@ -104,25 +150,32 @@ class _SavedMealFormState extends State<_SavedMealForm> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.meal == null ? 'Add Saved Meal' : 'Edit Saved Meal'), actions: [
-      IconButton(icon: const Icon(Icons.check), tooltip: 'Save', onPressed: _save),
-    ]),
+  Widget build(BuildContext context) => AppPage(
+    title: widget.meal == null ? 'Add Saved Meal' : 'Edit Saved Meal',
+    footer: AppButton('Save', onPressed: _save),
     body: ListView(padding: const EdgeInsets.all(16), children: [
-      TextField(controller: name, decoration: const InputDecoration(labelText: 'Name')),
-      for (final (n, i) in items.indexed)
-        Row(children: [
-          Expanded(child: Text(i.food.name)),
-          SizedBox(
-              width: 100,
-              child: TextField(
-                  controller: i.grams,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(suffixText: 'g'))),
-          IconButton(
-              icon: const Icon(Icons.close), tooltip: 'Remove', onPressed: () => setState(() => items.removeAt(n))),
+      AppField(label: 'Name', controller: name, placeholder: 'Name'),
+      const SizedBox(height: 16),
+      const AppSectionLabel('Foods'),
+      const SizedBox(height: 8),
+      if (items.isNotEmpty)
+        AppGroup(children: [
+          for (final (n, i) in items.indexed)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
+              child: Row(spacing: 8, children: [
+                Expanded(child: Text(i.food.name, style: AppText.body)),
+                SizedBox(
+                    width: 100,
+                    child: ShadInput(
+                        controller: i.grams,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        trailing: const Text('g'))),
+                AppIconButton(icon: LucideIcons.x, tooltip: 'Remove', onPressed: () => _remove(n)),
+              ]),
+            ),
         ]),
-      TextButton.icon(onPressed: _addFood, icon: const Icon(Icons.add), label: const Text('Add Food')),
+      AppButton('Add Food', kind: AppButtonKind.text, icon: LucideIcons.plus, small: true, onPressed: _addFood),
     ]),
   );
 }

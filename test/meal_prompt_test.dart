@@ -1,7 +1,10 @@
 import 'dart:convert';
 
 import 'package:drift/native.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+import 'package:rep_plate/screens/meal_prompt_screen.dart';
 import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
 
@@ -62,5 +65,25 @@ void main() {
     expect(entries.map((e) => e.foodName), ['Nasi goreng', 'Es teh']);
     expect(entries.every((e) => e.accuracy.level == AccuracyLevel.low), isTrue);
     expect(entries.first.amount(Nutrient.energyKcal), 420);
+  });
+
+  testWidgets('screen saves into the chosen Meal Slot and day', (t) async {
+    t.view.physicalSize = const Size(800, 4000);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final slots = await app.foodLog.mealSlots();
+    final dinner = slots.last.id;
+    final day = DateTime(2026, 12, 5);
+    await t.pumpWidget(ShadApp(
+        home: MealPromptScreen(app: app, day: day, slot: dinner, now: DateTime(2026, 12, 10, 8))));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(EditableText).first, reply([item()]));
+    await t.tap(find.text('Check reply'));
+    await t.pumpAndSettle();
+    expect(find.text('Low accuracy'), findsOneWidget);
+    await t.tap(find.text('Save entry'));
+    await t.pumpAndSettle();
+    final e = (await app.foodLog.entries(day)).single;
+    expect(e.slotId, dinner);
   });
 }

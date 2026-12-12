@@ -1,8 +1,11 @@
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
+import '../design.dart';
 import '../format.dart';
+import 'ui.dart';
 
 class WeeklyReviewScreen extends StatefulWidget {
   const WeeklyReviewScreen({super.key, required this.app});
@@ -16,6 +19,8 @@ class WeeklyReviewScreen extends StatefulWidget {
 class _WeeklyReviewScreenState extends State<WeeklyReviewScreen> {
   static const _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
+  late Future<(ReviewSettings, WeeklyReviewResult, TargetSuggestion?, String?)> _data = _load();
+
   // The backup retry runs here too, so its warning stays visible until the write works.
   Future<(ReviewSettings, WeeklyReviewResult, TargetSuggestion?, String?)> _load() async => (
         await widget.app.weeklyReview.settings(),
@@ -24,89 +29,85 @@ class _WeeklyReviewScreenState extends State<WeeklyReviewScreen> {
         await widget.app.autoBackup.runIfDue(),
       );
 
-  Future<void> _answer(Future<void> Function() action) async {
+  Future<void> _run(Future<void> Function() action) async {
     await action();
-    setState(() {});
+    if (mounted) {
+      setState(() {
+        _data = _load();
+      });
+    }
   }
 
-  Future<void> _save(ReviewSettings s) async {
-    await widget.app.weeklyReview.saveSettings(s);
-    setState(() {});
+  Future<void> _save(ReviewSettings s) => _run(() => widget.app.weeklyReview.saveSettings(s));
+
+  Future<void> _pickDay(String title, ValueChanged<int> onPicked) async {
+    final day = await pickOne<int>(context, title, [for (var i = 1; i <= 7; i++) (i, _days[i - 1])]);
+    if (day != null) onPicked(day);
   }
 
   String _kg(double? v) => v == null ? 'N/A' : '${v > 0 ? '+' : ''}${v.toStringAsFixed(1)} kg';
 
+  Widget _value(String label, String value) => AppTile(title: label, trailing: Text(value, style: AppText.cardTitle));
+
+  Widget _setting(String label, String value, VoidCallback onTap) =>
+      AppTile(title: label, trailing: Text(value, style: AppText.cardTitle), onTap: onTap);
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Weekly Review')),
+  Widget build(BuildContext context) => AppPage(
+        title: 'Weekly Review',
         body: FutureBuilder(
-          future: _load(),
+          future: _data,
           builder: (context, snap) {
-            if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+            if (!snap.hasData) return const AppLoading();
             final (s, r, suggestion, warning) = snap.data!;
             final kcal = r.avgKcal == null ? 'N/A' : '${r.avgKcal!.round()} kcal';
             final target = r.calorieTarget == null ? '' : ' of ${r.calorieTarget} kcal target';
             final protein = r.avgProteinG == null ? 'N/A' : '${r.avgProteinG!.round()} g';
             final high = r.highAccuracyShare == null ? 'N/A' : '${(r.highAccuracyShare! * 100).round()} %';
+            final time = '${s.hour.toString().padLeft(2, '0')}:${s.minute.toString().padLeft(2, '0')}';
             return ListView(padding: const EdgeInsets.all(16), children: [
-              Text('Week of ${isoDate(r.start)}',
-                  style: Theme.of(context).textTheme.titleMedium),
-              ListTile(title: const Text('Workouts'), trailing: Text('${r.workouts}')),
-              ListTile(title: const Text('Volume'), trailing: Text('${r.volumeKg.round()} kg')),
-              ListTile(title: const Text('Average daily energy'), subtitle: Text('$kcal$target'), trailing: null),
-              ListTile(title: const Text('Average protein'), trailing: Text(protein)),
-              ListTile(title: const Text('Weight trend change'), trailing: Text(_kg(r.trendChangeKg))),
-              ListTile(title: const Text('Energy from High-accuracy entries'), trailing: Text(high)),
-              if (warning != null) ListTile(leading: const Icon(Icons.warning), title: Text(warning)),
-              if (suggestion != null)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Suggested Calorie Target: ${suggestion.kcal} kcal',
-                          style: Theme.of(context).textTheme.titleMedium),
-                      Text('Estimated energy use: ${suggestion.energyUse.round()} kcal per day'),
-                      Row(children: [
-                        FilledButton(
-                            onPressed: () => _answer(widget.app.adaptiveTarget.confirm), child: const Text('Confirm')),
-                        const SizedBox(width: 8),
-                        OutlinedButton(
-                            onPressed: () => _answer(widget.app.adaptiveTarget.reject), child: const Text('Reject')),
-                      ]),
-                    ]),
-                  ),
+              Text('Week of ${isoDate(r.start)}', style: AppText.sectionTitle),
+              const SizedBox(height: 8),
+              AppGroup(children: [
+                _value('Workouts', '${r.workouts}'),
+                _value('Volume', '${r.volumeKg.round()} kg'),
+                AppTile(title: 'Average daily energy', subtitle: '$kcal$target'),
+                _value('Average protein', protein),
+                _value('Weight trend change', _kg(r.trendChangeKg)),
+                _value('Energy from High-accuracy entries', high),
+              ]),
+              if (warning != null) ...[
+                const SizedBox(height: 12),
+                AppCard(child: Text(warning, style: AppText.body.copyWith(color: AppColors.warningInk))),
+              ],
+              if (suggestion != null) ...[
+                const SizedBox(height: 12),
+                AppCard(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+                    Text('Suggested Calorie Target: ${suggestion.kcal} kcal', style: AppText.cardTitle),
+                    Text('Estimated energy use: ${suggestion.energyUse.round()} kcal per day', style: AppText.bodySmall),
+                    AppButton('Confirm', onPressed: () => _run(widget.app.adaptiveTarget.confirm)),
+                    AppButton('Reject',
+                        kind: AppButtonKind.outline, onPressed: () => _run(widget.app.adaptiveTarget.reject)),
+                  ]),
                 ),
-              const Divider(),
-              OutlinedButton(
-                onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: await widget.app.coachPrompt.text()));
-                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Prompt copied')));
-                },
-                child: const Text('Copy prompt for AI coach'),
-              ),
-              const Divider(),
-              DropdownButtonFormField<int>(
-                initialValue: s.weekStartDay,
-                decoration: const InputDecoration(labelText: 'Week starts on'),
-                items: [for (var i = 1; i <= 7; i++) DropdownMenuItem(value: i, child: Text(_days[i - 1]))],
-                onChanged: (d) => _save(s.copyWith(weekStartDay: d)),
-              ),
-              DropdownButtonFormField<int>(
-                initialValue: s.reviewDay,
-                decoration: const InputDecoration(labelText: 'Review day'),
-                items: [for (var i = 1; i <= 7; i++) DropdownMenuItem(value: i, child: Text(_days[i - 1]))],
-                onChanged: (d) => _save(s.copyWith(reviewDay: d)),
-              ),
-              ListTile(
-                title: const Text('Review time'),
-                trailing: Text(TimeOfDay(hour: s.hour, minute: s.minute).format(context)),
-                onTap: () async {
-                  final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: s.hour, minute: s.minute));
-                  if (t != null) {
-                    await _save(s.copyWith(hour: t.hour, minute: t.minute));
-                  }
-                },
-              ),
+              ],
+              const SizedBox(height: 12),
+              AppButton('Copy prompt for AI coach', kind: AppButtonKind.tint, icon: LucideIcons.copy, onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: await widget.app.coachPrompt.text()));
+                if (context.mounted) showToast(context, 'Prompt copied');
+              }),
+              const SizedBox(height: 12),
+              AppGroup(children: [
+                _setting('Week starts on', _days[s.weekStartDay - 1],
+                    () => _pickDay('Week starts on', (d) => _save(s.copyWith(weekStartDay: d)))),
+                _setting('Review day', _days[s.reviewDay - 1],
+                    () => _pickDay('Review day', (d) => _save(s.copyWith(reviewDay: d)))),
+                _setting('Review time', time, () async {
+                  final t = await pickTime(context, DateTime(2000, 1, 1, s.hour, s.minute));
+                  if (t != null) await _save(s.copyWith(hour: t.hour, minute: t.minute));
+                }),
+              ]),
             ]);
           },
         ),

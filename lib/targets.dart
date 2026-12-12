@@ -37,6 +37,11 @@ class Profile {
   /// Always positive; [goal] gives the direction.
   final double rateKgPerWeek;
 
+  /// One line for the Profile tab, such as "Lose 0.5 kg per week · 2209 kcal per day".
+  String get goalSummary => '${goal.name[0].toUpperCase()}${goal.name.substring(1)}'
+      '${goal == Goal.maintain ? '' : ' $rateKgPerWeek kg per week'}'
+      ' · $calorieTarget kcal per day';
+
   /// Mifflin-St Jeor BMR × activity factor, in kcal per day.
   double get energyUse =>
       (10 * weightKg + 6.25 * heightCm - 5 * ageYears + (sex == Sex.male ? 5 : -161)) *

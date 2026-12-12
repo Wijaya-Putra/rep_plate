@@ -99,4 +99,15 @@ void main() {
     expect((await app.routines.all()).single.exercises.single.sets.single.reps, 5);
     await app.close();
   });
+
+  test('updateSet edits the weight and reps of a target Set in place', () async {
+    final app = AppLayer(AppDatabase(NativeDatabase.memory()));
+    addTearDown(app.close);
+    final r = await app.routines.create('Push Day');
+    final item = await app.routines.addExercise(r, await exerciseId(app, 'Barbell Bench Press - Medium Grip'));
+    final id = await app.routines.addSet(item, weightKg: 60, reps: 8);
+    await app.routines.updateSet(id, type: SetType.normal, weightKg: 62.5, reps: 6);
+    final s = (await app.routines.routine(r)).exercises.single.sets.single;
+    expect((s.id, s.weightKg, s.reps), (id, 62.5, 6));
+  });
 }

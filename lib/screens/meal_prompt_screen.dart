@@ -1,13 +1,22 @@
-import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 
 import '../app_layer.dart';
+import '../design.dart';
+import 'food_log_screen.dart';
+import 'prompt_steps.dart';
+import 'ui.dart';
 
-/// Copy the meal-photo AI Prompt, paste the reply, edit the items, save them.
+/// Copy the meal-photo AI Prompt, paste the reply, check the items, save them as Low accuracy entries.
+/// Saves on [day] (default today) into the Meal Slot [slot] (default from the time of day).
 class MealPromptScreen extends StatefulWidget {
-  const MealPromptScreen({super.key, required this.app});
+  const MealPromptScreen({super.key, required this.app, this.day, this.slot, this.now});
 
   final AppLayer app;
+  final DateTime? day;
+  final int? slot;
+
+  /// Test hook for "now".
+  final DateTime? now;
 
   @override
   State<MealPromptScreen> createState() => _MealPromptScreenState();
@@ -16,64 +25,71 @@ class MealPromptScreen extends StatefulWidget {
 class _MealPromptScreenState extends State<MealPromptScreen> {
   final _reply = TextEditingController();
   List<String> _errors = [];
-  List<(TextEditingController, TextEditingController, Nutrients)> _items = [];
+  List<MealItem> _items = [];
+  List<MealSlot> _slots = [];
+  late final DateTime _now = widget.now ?? DateTime.now();
+  late int? _slot = widget.slot;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.app.foodLog.mealSlots().then((s) {
+      if (mounted) setState(() => (_slots = s, _slot ??= defaultSlotFor(_now, s)));
+    });
+  }
+
+  @override
+  void dispose() {
+    _reply.dispose();
+    super.dispose();
+  }
 
   void _check() => setState(() {
         final r = widget.app.mealPrompt.parse(_reply.text);
         _errors = r.errors;
-        _items = [
-          for (final i in r.items)
-            (TextEditingController(text: i.name), TextEditingController(text: formatAmount(i.grams)), i.per100g),
-        ];
+        _items = r.items;
       });
 
   Future<void> _save() async {
-    final items = <MealItem>[];
-    for (final (name, grams, per100g) in _items) {
-      final g = double.tryParse(grams.text.trim().replaceAll(',', '.'));
-      if (name.text.trim().isEmpty || g == null || g < 0) {
-        setState(() => _errors = ['Each item needs a name and a grams value of 0 or more']);
-        return;
-      }
-      items.add(MealItem(name.text.trim(), g, per100g));
-    }
-    final slot = (await widget.app.foodLog.mealSlots()).first.id;
-    await widget.app.mealPrompt.save(items, at: DateTime.now(), slot: slot);
+    final slot = _slot ?? defaultSlotFor(_now, await widget.app.foodLog.mealSlots());
+    final d = widget.day ?? _now;
+    await widget.app.mealPrompt.save(_items, at: DateTime(d.year, d.month, d.day, _now.hour, _now.minute), slot: slot);
     if (mounted) Navigator.of(context).pop();
   }
 
+  String get _slotName => _slots.where((s) => s.id == _slot).firstOrNull?.name ?? '';
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Meal photo AI Prompt')),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
-          OutlinedButton.icon(
-            icon: const Icon(Icons.copy),
-            label: const Text('Copy prompt'),
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: widget.app.mealPrompt.text));
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Prompt copied')));
-              }
-            },
-          ),
+  Widget build(BuildContext context) {
+    return AppPage(
+      title: 'Food photo',
+      footer: _items.isEmpty ? null : AppButton('Save entry', onPressed: _save),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        PromptCard(
+          prompt: widget.app.mealPrompt.text,
+          askText: 'Paste the prompt and your food photo into your AI app.',
+          reply: _reply,
+          onCheck: _check,
+        ),
+        for (final e in _errors) Padding(padding: const EdgeInsets.only(top: 8), child: Text(e, style: const TextStyle(color: AppColors.destructive))),
+        if (_items.isNotEmpty) ...[
           const SizedBox(height: 16),
-          TextField(
-            controller: _reply,
-            minLines: 4,
-            maxLines: 10,
-            decoration: const InputDecoration(labelText: 'Paste the AI reply'),
-          ),
-          FilledButton(onPressed: _check, child: const Text('Check reply')),
-          for (final e in _errors) Text(e, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-          for (final (name, grams, _) in _items) ...[
-            TextField(controller: name, decoration: const InputDecoration(labelText: 'Food')),
-            TextField(
-              controller: grams,
-              decoration: const InputDecoration(labelText: 'Grams'),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            ),
-          ],
-          if (_items.isNotEmpty) FilledButton(onPressed: _save, child: const Text('Save as Low accuracy entries')),
-        ]),
-      );
+          const AppSectionLabel('Found in the reply'),
+          const SizedBox(height: 8),
+          AppGroup(children: [
+            for (final i in _items)
+              AppTile(
+                title: i.name,
+                subtitle: '${formatAmount(i.grams)} g · $_slotName',
+                trailing: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(color: AppColors.warningTint, borderRadius: BorderRadius.circular(999)),
+                  child: Text('Low accuracy', style: AppText.caption.copyWith(fontWeight: FontWeight.w600, color: AppColors.warningInk)),
+                ),
+              ),
+          ]),
+        ],
+      ]),
+    );
+  }
 }

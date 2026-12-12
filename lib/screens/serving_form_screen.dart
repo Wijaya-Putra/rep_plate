@@ -1,23 +1,29 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
+import '../design.dart';
 import 'food_log_screen.dart';
+import 'ui.dart';
 
 /// Adds a Serving to [food], such as "1 potong = 25 g". Pops with the new Serving.
 class ServingFormScreen extends StatefulWidget {
-  const ServingFormScreen({super.key, required this.app, required this.food});
+  const ServingFormScreen({super.key, required this.app, required this.food, this.grams});
 
   final AppLayer app;
   final Food food;
+
+  /// Weight to start with, such as the amount typed on the Log food screen.
+  final double? grams;
 
   @override
   State<ServingFormScreen> createState() => _ServingFormScreenState();
 }
 
 class _ServingFormScreenState extends State<ServingFormScreen> {
-  final _form = GlobalKey<FormState>();
+  final _form = GlobalKey<ShadFormState>();
   final _name = TextEditingController();
-  final _grams = TextEditingController();
+  late final _grams = TextEditingController(text: widget.grams?.toString().replaceAll(RegExp(r'\.0$'), ''));
   bool _weighed = true;
 
   @override
@@ -35,42 +41,64 @@ class _ServingFormScreenState extends State<ServingFormScreen> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _name.addListener(() => setState(() {}));
+    _grams.addListener(() => setState(() {}));
+  }
+
+  @override
   Widget build(BuildContext context) {
-    const gap = SizedBox(height: 16);
-    return Scaffold(
-      appBar: AppBar(title: Text('New Serving of ${widget.food.name}')),
-      body: Form(
+    const gap = SizedBox(height: 14);
+    final kcal = widget.food.per100g[Nutrient.energyKcal];
+    final g = parseNumber(_grams.text);
+    final name = _name.text.trim();
+    return AppPage(
+      title: 'New serving',
+      close: true,
+      footer: AppButton('Save serving', onPressed: _save),
+      body: ShadForm(
         key: _form,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            TextFormField(
-              controller: _name,
-              autofocus: true,
-              decoration: const InputDecoration(labelText: 'Name', hintText: '1 potong'),
-              validator: (s) => (s ?? '').trim().isEmpty ? 'Enter a name' : null,
+            Text.rich(
+              TextSpan(style: AppText.bodySmall.copyWith(fontSize: 14, height: 20 / 14), children: [
+                const TextSpan(text: 'A serving size for '),
+                TextSpan(text: widget.food.name, style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w600)),
+                const TextSpan(text: ', so you can log it without weighing next time.'),
+              ]),
             ),
             gap,
-            TextFormField(
-              controller: _grams,
-              decoration: const InputDecoration(labelText: 'Weight (g)'),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              validator: (s) {
-                final v = parseNumber(s);
-                return v == null || v <= 0 || v > 10000 ? 'Enter grams from 0 to 10000' : null;
-              },
+            appFormField('Name', _name,
+                autofocus: true, placeholder: '1 potong', validator: (s) => s.trim().isEmpty ? 'Enter a name' : null),
+            gap,
+            appFormField('Weight', _grams, unit: 'g', keyboardType: decimalKeyboard, validator: (s) {
+              final v = parseNumber(s);
+              return v == null || v <= 0 || v > 10000 ? 'Enter grams from 0 to 10000' : null;
+            }),
+            gap,
+            const Text('How you got the weight', style: AppText.label),
+            const SizedBox(height: 6),
+            AppSegmented<bool>(
+              value: _weighed,
+              semanticLabel: 'How you got the weight',
+              options: const [(true, 'I weighed it'), (false, 'I guessed it')],
+              onChanged: (v) => setState(() => _weighed = v),
             ),
             gap,
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: true, label: Text('I weighed it')),
-                ButtonSegment(value: false, label: Text('I guessed it')),
-              ],
-              selected: {_weighed},
-              onSelectionChanged: (s) => setState(() => _weighed = s.first),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                  color: AppColors.card,
+                  border: Border.all(color: AppColors.border),
+                  borderRadius: BorderRadius.circular(AppRadius.input)),
+              child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Flexible(child: Text(name.isEmpty ? 'This serving' : name, style: AppText.bodySmall.copyWith(fontSize: 14))),
+                Text(kcal == null ? 'N/A' : (g == null ? '- kcal' : '≈ ${formatAmount(kcal * g / 100)} kcal'),
+                    style: AppText.cardTitle.copyWith(fontSize: 14)),
+              ]),
             ),
-            gap,
-            FilledButton(onPressed: _save, child: const Text('Save')),
           ],
         ),
       ),

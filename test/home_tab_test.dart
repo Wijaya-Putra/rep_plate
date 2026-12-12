@@ -1,0 +1,92 @@
+import 'package:flutter/widgets.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rep_plate/app_layer.dart';
+import 'package:rep_plate/database.dart';
+import 'package:rep_plate/screens/home_screen.dart';
+import 'package:rep_plate/screens/workout_screen.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+
+class _Clock implements Clock {
+  DateTime time = DateTime(2026, 12, 10, 9);
+  @override
+  DateTime now() => time;
+}
+
+const _profile = Profile(sex: Sex.male, ageYears: 30, heightCm: 180, weightKg: 80,
+    activity: ActivityLevel.moderate, goal: Goal.lose, rateKgPerWeek: 0.5);
+
+void main() {
+  Future<void> settle(WidgetTester tester) async {
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+    await tester.pump();
+  }
+
+  testWidgets('new user sees empty states', (tester) async {
+    final app = AppLayer(AppDatabase(NativeDatabase.memory()), clock: _Clock());
+    addTearDown(() => tester.runAsync(app.close));
+    await tester.runAsync(() => app.saveProfile(_profile));
+    await tester.pumpWidget(ShadApp(home: HomeBody(app: app, now: DateTime(2026, 12, 10))));
+    await settle(tester);
+    expect(find.text('Welcome'), findsOneWidget);
+    expect(find.text('Nothing logged yet'), findsOneWidget);
+    expect(find.text('Get started'), findsOneWidget);
+    expect(find.text('Log your first food'), findsOneWidget);
+  });
+
+  testWidgets('shows today, recent Workouts and the chart toggle', (tester) async {
+    final clock = _Clock();
+    final app = AppLayer(AppDatabase(NativeDatabase.memory()), clock: clock);
+    addTearDown(() => tester.runAsync(app.close));
+    await tester.runAsync(() async {
+      await app.saveProfile(_profile);
+      final lunch = (await app.foodLog.mealSlots()).first.id;
+      final rice = await app.nutrition.addFood('Rice', FoodSource.label,
+          {Nutrient.energyKcal: 300, Nutrient.proteinG: 7});
+      await app.foodLog.log(rice, grams: 100, at: DateTime(2026, 12, 10, 12), slot: lunch);
+      final bench = (await app.training.createExercise(name: 'Bench', type: ExerciseType.weightReps)).id;
+      final w = await app.workoutLog.startWorkout();
+      final e = await app.workoutLog.addExercise(w, bench);
+      await app.workoutLog.addSet(e, type: SetType.normal, weightKg: 80, reps: 5);
+      clock.time = clock.time.add(const Duration(hours: 1));
+      await app.workoutLog.finishWorkout(w);
+    });
+    await tester.pumpWidget(ShadApp(home: HomeBody(app: app, now: DateTime(2026, 12, 10))));
+    await settle(tester);
+
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Thu 10 Dec'), findsOneWidget);
+    expect(find.text('Eaten'), findsOneWidget);
+    expect(find.text('+400'), findsOneWidget); // Calories Burnt
+    expect(find.text('Protein'), findsOneWidget);
+    expect(find.text('Volume this week'), findsOneWidget);
+    expect(find.text('7/12'), findsOneWidget); // this week's Monday
+    expect(find.text('19/10'), findsOneWidget); // 7 weeks earlier
+    expect(find.textContaining('400 kg'), findsWidgets); // recent Workout volume
+    expect(find.text('Last workout'), findsOneWidget);
+  });
+
+  testWidgets('Finish opens the Workout complete sheet; Save closes it', (tester) async {
+    final clock = _Clock();
+    final app = AppLayer(AppDatabase(NativeDatabase.memory()), clock: clock);
+    addTearDown(() => tester.runAsync(app.close));
+    late int id;
+    await tester.runAsync(() async {
+      await app.saveProfile(_profile);
+      id = await app.workoutLog.startWorkout();
+      clock.time = clock.time.add(const Duration(hours: 1));
+    });
+    await tester.pumpWidget(ShadApp(home: WorkoutScreen(app: app, workoutId: id)));
+    await settle(tester);
+    await tester.tap(find.text('Finish'));
+    await settle(tester);
+    await settle(tester);
+    expect(find.text('Workout complete'), findsOneWidget);
+    expect(find.textContaining('Estimate from duration'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText).last, '222');
+    await tester.tap(find.text('Save workout'));
+    await settle(tester);
+    expect(find.text('Workout complete'), findsNothing);
+  });
+}

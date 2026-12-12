@@ -5,6 +5,7 @@ import 'ai_prompts/coach_prompt.dart';
 import 'ai_prompts/meal_prompt.dart';
 import 'backup/auto_backup.dart';
 import 'backup/backup.dart';
+import 'data_deletion/data_deletion.dart';
 import 'barcode/barcode.dart';
 import 'database.dart';
 import 'food_log/food_log.dart';
@@ -27,8 +28,10 @@ export 'ai_prompts/label.dart';
 export 'ai_prompts/meal_prompt.dart';
 export 'backup/auto_backup.dart';
 export 'backup/backup.dart';
+export 'data_deletion/data_deletion.dart';
 export 'barcode/barcode.dart';
 export 'food_log/food_log.dart';
+export 'nutrition/label_scan.dart';
 export 'nutrition/nutrition.dart';
 export 'nutrition/recipe.dart';
 export 'review/adaptive_target.dart';
@@ -64,11 +67,12 @@ class AppLayer extends ChangeNotifier {
 
   late final training = Training(_db, notifyListeners);
   late final targets = Targets(_db, notifyListeners, profile);
-  late final backup = Backup(_db, notifyListeners);
+  late final backup = Backup(_db, _profileChanged);
+  late final dataDeletion = DataDeletion(_db, notifyListeners, restTimer);
   late final routines = Routines(_db, notifyListeners);
   late final restTimer = RestTimer(_restNotifier, notifyListeners, _clock);
   late final workoutLog = WorkoutLog(_db, notifyListeners, _clock, restTimer);
-  late final trainingStats = TrainingStats(workoutLog, profile);
+  late final trainingStats = TrainingStats(workoutLog, currentWeightKg);
   late final weeklyReview =
       WeeklyReview(_db, _clock, _reviewNotifier, review, foodLog, workoutLog, trainingStats, targets);
 
@@ -76,7 +80,20 @@ class AppLayer extends ChangeNotifier {
   late final coachPrompt = CoachPrompt(profile, weeklyReview);
   late final adaptiveTarget = AdaptiveTarget(_clock, review, foodLog, targets, profile);
 
-  Future<Profile?> profile() async {
+  /// Fires only when the profile changes (save or backup restore), so tabs can skip other updates.
+  final profileChanges = ValueNotifier<int>(0);
+  Future<Profile?>? _profile;
+
+  void _profileChanged() {
+    _profile = null;
+    profileChanges.value++;
+    notifyListeners();
+  }
+
+  /// Read once and cached until the profile changes.
+  Future<Profile?> profile() => _profile ??= _readProfile();
+
+  Future<Profile?> _readProfile() async {
     final row = await _db.select(_db.profiles).getSingleOrNull();
     if (row == null) return null;
     return Profile(
@@ -101,7 +118,13 @@ class AppLayer extends ChangeNotifier {
       goal: p.goal,
       rateKgPerWeek: p.rateKgPerWeek,
     ));
-    notifyListeners();
+    _profileChanged();
+  }
+
+  /// Newest Weight Entry, else the profile weight.
+  Future<double?> currentWeightKg() async {
+    final entries = await review.weightEntries();
+    return entries.isNotEmpty ? entries.last.kg : (await profile())?.weightKg;
   }
 
   Future<int?> calorieTarget() async => (await targets.today())?.kcal;

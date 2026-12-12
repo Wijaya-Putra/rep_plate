@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../database.dart';
+import '../dates.dart';
 import '../nutrition/nutrition.dart';
 import 'accuracy.dart';
 import 'tables.dart';
@@ -37,6 +38,18 @@ class FoodLogEntry {
       ? '${formatAmount(grams)} g'
       : '${formatAmount(serving!.count)} × ${serving!.name} (${formatAmount(grams)} g)';
 }
+
+/// One day of the Food tab: totals and entries grouped by Meal Slot.
+class FoodDay {
+  const FoodDay(this.day, this.totals, this.groups);
+  final DateTime day;
+  final Map<Nutrient, NutrientTotal> totals;
+
+  /// Meal Slots in the user's order; only those with entries on this day.
+  final List<(MealSlot, List<FoodLogEntry>)> groups;
+}
+
+enum FoodPeriod { day, week, month }
 
 /// Food Log Entries and the day view.
 class FoodLog {
@@ -89,6 +102,21 @@ class FoodLog {
     _changed();
   }
 
+  /// Changes the number of Servings of an entry logged in Servings; grams follow, the Serving stays.
+  Future<void> updateServingCount(int id, {required double count, required DateTime at, required int slot}) async {
+    if (!(count > 0)) throw ArgumentError.value(count, 'count', 'must be above 0');
+    await _db.transaction(() async {
+      final old = await (_db.select(_db.foodLogEntries)..where((e) => e.id.equals(id))).getSingle();
+      final s = await (_db.select(_db.entryServings)..where((s) => s.entryId.equals(id))).getSingleOrNull();
+      if (s == null || s.count <= 0) throw StateError('Entry $id was not logged in Servings');
+      await (_db.update(_db.entryServings)..where((s) => s.entryId.equals(id)))
+          .write(EntryServingsCompanion(count: Value(count)));
+      await (_db.update(_db.foodLogEntries)..where((e) => e.id.equals(id))).write(FoodLogEntriesCompanion(
+          grams: Value(old.grams / s.count * count), eatenAt: Value(at), slot: Value(slot)));
+    });
+    _changed();
+  }
+
   /// Changes a Food. With [applyToPastEntries], its logged entries take the new name and values;
   /// without it, they keep the copy from log time.
   Future<void> editFood(int foodId, String name, FoodSource source, Nutrients per100g,
@@ -125,6 +153,17 @@ class FoodLog {
     ];
   }
 
+  /// The newest entry of the Food with [foodId], or null when it was never logged.
+  Future<FoodLogEntry?> lastEntryOf(int foodId) async {
+    final rows = await ((_db.select(_db.foodLogEntries)
+          ..where((e) => e.foodId.equals(foodId))
+          ..orderBy([(e) => OrderingTerm.desc(e.eatenAt), (e) => OrderingTerm.desc(e.id)]))
+        .join([leftOuterJoin(_db.entryServings, _db.entryServings.entryId.equalsExp(_db.foodLogEntries.id))])
+      ..limit(1))
+        .get();
+    return rows.map(_toEntry).firstOrNull;
+  }
+
   Future<void> delete(int id) async {
     await _db.transaction(() async {
       await (_db.delete(_db.entryServings)..where((s) => s.entryId.equals(id))).go();
@@ -134,15 +173,80 @@ class FoodLog {
   }
 
   /// Entries eaten on the calendar day of [day], in time order.
-  Future<List<FoodLogEntry>> entries(DateTime day) async {
-    final rows = await (_dayQuery(day).join([
+  Future<List<FoodLogEntry>> entries(DateTime day) =>
+      _entriesIn(DateTime(day.year, day.month, day.day), DateTime(day.year, day.month, day.day + 1));
+
+  /// Days of [month] that have entries, newest first.
+  Future<List<FoodDay>> month(DateTime month) async {
+    final all = await _entriesIn(DateTime(month.year, month.month), DateTime(month.year, month.month + 1));
+    final slots = await mealSlots();
+    final byDay = <DateTime, List<FoodLogEntry>>{};
+    for (final e in all) {
+      byDay.putIfAbsent(dateOnly(e.at), () => []).add(e);
+    }
+    return [
+      for (final d in byDay.keys.toList()..sort((a, b) => b.compareTo(a)))
+        FoodDay(d, totalsOf(byDay[d]!.map((e) => e.amounts)), [
+          for (final s in slots)
+            if (byDay[d]!.any((e) => e.slotId == s.id)) (s, byDay[d]!.where((e) => e.slotId == s.id).toList()),
+        ]),
+    ];
+  }
+
+  static (DateTime, DateTime) _range(FoodPeriod period, DateTime anchor) {
+    final d = dateOnly(anchor);
+    return switch (period) {
+      FoodPeriod.day => (d, DateTime(d.year, d.month, d.day + 1)),
+      FoodPeriod.week => (
+          DateTime(d.year, d.month, d.day - (d.weekday - 1)),
+          DateTime(d.year, d.month, d.day - (d.weekday - 1) + 7)
+        ),
+      FoodPeriod.month => (DateTime(d.year, d.month), DateTime(d.year, d.month + 1)),
+    };
+  }
+
+  /// How many entries in the period have N/A energy, so [kcalBySlot] left them out.
+  Future<int> naEnergyCount(FoodPeriod period, DateTime anchor) async {
+    final (start, end) = _range(period, anchor);
+    return (await _entriesIn(start, end)).where((e) => e.amount(Nutrient.energyKcal) == null).length;
+  }
+
+  /// Energy per Meal Slot over the day, week (Monday to Sunday) or month of [anchor], largest first.
+  /// Entries with N/A energy add nothing, as in the day totals. Slots with no energy are left out.
+  Future<List<(MealSlot, double)>> kcalBySlot(FoodPeriod period, DateTime anchor) async {
+    final (start, end) = _range(period, anchor);
+    final entries = await _entriesIn(start, end);
+    final result = [
+      for (final s in await mealSlots())
+        (s, entries.where((e) => e.slotId == s.id).fold(0.0, (t, e) => t + (e.amount(Nutrient.energyKcal) ?? 0))),
+    ].where((e) => e.$2 > 0).toList();
+    return result..sort((a, b) => b.$2.compareTo(a.$2)); // stable: ties keep slot order
+  }
+
+  /// Energy of each day of the day, week (Monday to Sunday) or month of [anchor], N/A left out.
+  Future<List<(DateTime, double)>> kcalByDay(FoodPeriod period, DateTime anchor) async {
+    final (start, end) = _range(period, anchor);
+    final entries = await _entriesIn(start, end);
+    return [
+      for (var d = start; d.isBefore(end); d = DateTime(d.year, d.month, d.day + 1))
+        (d, entries.where((e) => dateOnly(e.at) == d).fold(0.0, (t, e) => t + (e.amount(Nutrient.energyKcal) ?? 0))),
+    ];
+  }
+
+  Future<List<FoodLogEntry>> _entriesIn(DateTime start, DateTime end) async {
+    final rows = await ((_db.select(_db.foodLogEntries)
+          ..where((e) => e.eatenAt.isBiggerOrEqualValue(start) & e.eatenAt.isSmallerThanValue(end))
+          ..orderBy([(e) => OrderingTerm.asc(e.eatenAt), (e) => OrderingTerm.asc(e.id)]))
+        .join([
       leftOuterJoin(_db.entryServings, _db.entryServings.entryId.equalsExp(_db.foodLogEntries.id)),
     ])).get();
-    return rows.map((row) {
-      final r = row.readTable(_db.foodLogEntries);
-      return FoodLogEntry(r.id, r.foodName, r.source, r.grams, r.eatenAt, r.slot, nutrientsOf(r),
-          serving: row.readTableOrNull(_db.entryServings));
-    }).toList();
+    return rows.map(_toEntry).toList();
+  }
+
+  FoodLogEntry _toEntry(TypedResult row) {
+    final r = row.readTable(_db.foodLogEntries);
+    return FoodLogEntry(r.id, r.foodName, r.source, r.grams, r.eatenAt, r.slot, nutrientsOf(r),
+        serving: row.readTableOrNull(_db.entryServings));
   }
 
   SimpleSelectStatement<$FoodLogEntriesTable, FoodLogEntryRow> _dayQuery(DateTime day) {
