@@ -9,7 +9,7 @@ import '../design.dart';
 import 'exercises_screen.dart';
 import 'food_screen.dart';
 import 'format_home.dart';
-import 'workout_screen.dart';
+import 'history_screens.dart';
 import 'ui.dart';
 import 'weight_screen.dart';
 
@@ -85,6 +85,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
       prs.add(_Pr(e.name, best != null ? '${_kg(best)} × ${r.mostRepsAtWeight[best] ?? ''}' : '$reps reps',
           session.isEmpty ? null : session.first.startedAt));
     }
+    prs.sort((a, b) => (b.date ?? DateTime(0)).compareTo(a.date ?? DateTime(0))); // newest first
     return _Stats(rows.length > 12 ? rows.sublist(rows.length - 12) : rows, prs);
   }
 
@@ -129,11 +130,14 @@ class _StatisticsPageState extends State<StatisticsPage> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   SizedBox(width: double.infinity, child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 8, children: [
                     Text('${label[_measure]} per Workout', style: AppText.cardTitle),
-                    Text(unit, style: AppText.caption),
+                    Text(_measure == WeekMeasure.duration ? 'minutes' : unit, style: AppText.caption),
                   ])),
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text('Last ${s.workouts.length} Workouts · warm-up Sets left out', style: AppText.bodySmall),
+                    child: Text(
+                        'Last ${s.workouts.length} Workouts · '
+                        '${_measure == WeekMeasure.duration ? 'average ${(values.reduce((a, b) => a + b) / values.length).round()} min' : 'warm-up Sets left out'}',
+                        style: AppText.bodySmall),
                   ),
                   const SizedBox(height: 12),
                   Wrap(crossAxisAlignment: WrapCrossAlignment.end, spacing: 6, children: [
@@ -157,7 +161,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                               Positioned(
                                 right: -22,
                                 top: -16,
-                                child: Text(_tick(t), style: const TextStyle(fontSize: 11, color: AppColors.inkMuted)),
+                                child: Text('${_tick(t)}${_measure == WeekMeasure.duration ? 'm' : ''}', style: const TextStyle(fontSize: 11, color: AppColors.inkMuted)),
                               ),
                             ]),
                           ),
@@ -242,29 +246,33 @@ class _DayData {
 
 /// A month grid. Days with a Workout have a dot (food-only days have none, as in the mockup). Tap a day to see it; today is selected first.
 class CalendarPage extends StatefulWidget {
-  const CalendarPage({super.key, required this.app, this.initialMonth});
+  const CalendarPage({super.key, required this.app, this.initialMonth, this.now});
   final AppLayer app;
   final DateTime? initialMonth;
+
+  /// Test hook for "today".
+  final DateTime? now;
 
   @override
   State<CalendarPage> createState() => _CalendarPageState();
 }
 
 class _CalendarPageState extends State<CalendarPage> {
-  final _today = dateOnly(DateTime.now());
+  late final _today = dateOnly(widget.now ?? DateTime.now());
   late DateTime _month = DateTime((widget.initialMonth ?? _today).year, (widget.initialMonth ?? _today).month);
   late DateTime _selected = _today;
 
   Future<_DayData> _load() async =>
       _DayData({for (final w in await widget.app.workoutLog.pastWorkouts()) dateOnly(w.startedAt)});
 
-  /// Workout and food rows of [day].
-  Future<List<Widget>> _rows(DateTime day) async {
+  /// The Workouts and food of [day]. A day without a Workout, up to today, is a rest day.
+  Future<Widget> _dayCard(DateTime day) async {
     final app = widget.app;
     final food = await app.foodLog.entries(day);
     final totals = food.isEmpty ? null : await app.foodLog.dayTotals(day);
     String g(Nutrient n) => formatAmount(totals![n]!.sum);
-    return [
+    final kcal = totals == null ? null : '${thousands(totals[Nutrient.energyKcal]!.sum)} kcal';
+    final workouts = [
       for (final w in await app.workoutLog.pastWorkouts())
         if (dateOnly(w.startedAt) == day)
           AppTile(
@@ -273,19 +281,47 @@ class _CalendarPageState extends State<CalendarPage> {
             subtitle: [
               if (w.duration != null) '${w.duration!.inMinutes} min',
               '${w.exercises.length} Exercises',
-              _kg((await app.trainingStats.summary(w.id)).volumeKg),
+              '${thousands((await app.trainingStats.summary(w.id)).volumeKg)} kg',
             ].join(' · '),
-            onTap: () => pushScreen<void>(context, WorkoutScreen(app: app, workoutId: w.id)),
+            onTap: () => pushScreen<void>(context, WorkoutDetailScreen(app: app, workoutId: w.id)),
           ),
+    ];
+    void seeFood() => pushScreen<void>(context, AppPage(title: 'Food', body: FoodDaily(app: app, day: day)));
+    if (workouts.isEmpty && !day.isAfter(_today)) {
+      return AppCard(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+          Text('Rest day. ${kcal == null ? 'No food' : 'Food: $kcal'} logged, no workout.',
+              style: AppText.body.copyWith(color: AppColors.inkMuted)),
+          Row(spacing: 10, children: [
+            Expanded(child: AppButton('See food', kind: AppButtonKind.tint, small: true, onPressed: seeFood)),
+            Expanded(
+              child: AppButton('Log a workout', kind: AppButtonKind.outline, small: true, onPressed: () => _logWorkout(day)),
+            ),
+          ]),
+        ]),
+      );
+    }
+    final rows = [
+      ...workouts,
       if (totals != null)
         AppTile(
           icon: LucideIcons.utensils,
           title: 'Food',
-          subtitle: '${g(Nutrient.energyKcal)} kcal · P ${g(Nutrient.proteinG)} · C ${g(Nutrient.carbohydrateG)}'
-              ' · F ${g(Nutrient.fatG)}',
-          onTap: () => pushScreen<void>(context, AppPage(title: 'Food', body: FoodDaily(app: app, day: day))),
+          subtitle: '$kcal · P ${g(Nutrient.proteinG)} · C ${g(Nutrient.carbohydrateG)} · F ${g(Nutrient.fatG)}',
+          onTap: seeFood,
         ),
     ];
+    return rows.isEmpty ? const AppCard(child: Text('Nothing logged')) : AppGroup(children: rows);
+  }
+
+  Future<void> _logWorkout(DateTime day) async {
+    final app = widget.app;
+    final id = await app.workoutLog.logPastWorkout(day);
+    if (!mounted) return;
+    final saved = await pushScreen<bool>(context, EditWorkoutScreen(app: app, workoutId: id));
+    // Closed without Save: no empty Workout stays behind.
+    if (saved == null) await app.workoutLog.deleteWorkout(id);
   }
 
   @override
@@ -367,14 +403,9 @@ class _CalendarPageState extends State<CalendarPage> {
               ),
               const SizedBox(height: 4),
               AppSectionLabel(dayLabel(_selected)),
-              FutureBuilder<List<Widget>>(
-                future: _rows(_selected),
-                builder: (context, snapshot) {
-                  final rows = snapshot.data;
-                  if (rows == null) return const SizedBox.shrink();
-                  if (rows.isEmpty) return const AppCard(child: Text('Nothing logged'));
-                  return AppGroup(children: rows);
-                },
+              FutureBuilder<Widget>(
+                future: _dayCard(_selected),
+                builder: (context, snapshot) => snapshot.data ?? const SizedBox.shrink(),
               ),
             ]);
           },
