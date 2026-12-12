@@ -24,6 +24,7 @@ import 'package:rep_plate/screens/food_screen.dart';
 import 'package:rep_plate/screens/home_screen.dart';
 import 'package:rep_plate/screens/label_prompt_screen.dart';
 import 'package:rep_plate/screens/meal_prompt_screen.dart';
+import 'package:rep_plate/screens/meal_review_screen.dart';
 import 'package:rep_plate/screens/meal_slot_sheet.dart';
 import 'package:rep_plate/screens/meal_slots_screen.dart';
 import 'package:rep_plate/screens/onboarding_screen.dart';
@@ -188,6 +189,11 @@ void main() {
       'Entry edit servings': () => EntryScreen(app: app, foodName: food.name, entry: entry),
       'LabelPrompt': () => LabelPromptScreen(app: app),
       'MealPrompt': () => MealPromptScreen(app: app),
+      'MealPrompt unreadable': () => MealPromptScreen(app: app),
+      'MealReview': () => MealReviewScreen(app: app, items: const [
+            MealItem('Nasi goreng spesial dengan telur ceplok dan ayam suwir', 1250, {Nutrient.energyKcal: 1680}),
+            MealItem('Bumbu kacang', 30, {}),
+          ]),
       'ScanLabel': () => ScanLabelScreen(app: app),
       'CameraPermission': () => ScanLabelScreen(app: app),
       'ScanFailed': () => ScanLabelScreen(app: app),
@@ -222,7 +228,7 @@ void main() {
     };
 
     // Typed into the first input once the screen is open; a result is then added with one tap.
-    const typed = {'FoodPicker results': 'nasi', 'FoodPicker no results': 'ayam bakar madu pedas manis'};
+    const typed = {'MealPrompt unreadable': 'Sure! That looks like a tasty plate of sate with rice.', 'FoodPicker results': 'nasi', 'FoodPicker no results': 'ayam bakar madu pedas manis'};
 
     // The label scanner asks the phone for the camera permission, a photo and its text.
     void phone(String screen) {
@@ -270,6 +276,16 @@ void main() {
           if (typed[s.key] case final text?) {
             await t.enterText(find.byType(EditableText).first, text);
             await t.pump();
+            if (s.key == 'MealPrompt unreadable') {
+              // The button is below the fold on the small sizes.
+              final check = find.text('Check reply');
+              await t.scrollUntilVisible(check, 100, scrollable: find.byType(Scrollable).first);
+              await Scrollable.ensureVisible(t.element(check), alignment: 0.5);
+              await t.pump();
+              await t.tap(check);
+              await t.pump();
+              expect(find.text('Copy prompt again', skipOffstage: false), findsOneWidget, reason: where);
+            }
             final add = find.byIcon(LucideIcons.plus).hitTestable();
             if (s.key == 'FoodPicker results' && add.evaluate().isNotEmpty) {
               await t.tap(add.first);
