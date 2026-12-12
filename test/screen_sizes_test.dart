@@ -17,6 +17,7 @@ import 'package:rep_plate/screens/food_log_screen.dart';
 import 'package:rep_plate/screens/food_screen.dart';
 import 'package:rep_plate/screens/label_prompt_screen.dart';
 import 'package:rep_plate/screens/meal_prompt_screen.dart';
+import 'package:rep_plate/screens/meal_slot_sheet.dart';
 import 'package:rep_plate/screens/meal_slots_screen.dart';
 import 'package:rep_plate/screens/profile_shortcuts.dart';
 import 'package:rep_plate/screens/routines_screen.dart';
@@ -107,6 +108,9 @@ void main() {
       'FoodTab': () => FoodTab(app: app),
       'FoodStats': () => FoodStats(app: app),
       'FoodPicker': () => FoodPickerScreen(app: app),
+      'FoodPicker results': () => FoodPickerScreen(app: app),
+      'FoodPicker no results': () => FoodPickerScreen(app: app),
+      'Popup Meal Slot': () => _Open((c) => pickMealSlot(c, app, day: DateTime.now(), selected: 0, pickedAt: DateTime(2026, 12, 12, 12, 30))),
       'FoodForm': () => FoodFormScreen(app: app),
       'Entry': () => EntryScreen(app: app, foodName: food.name, food: food),
       'ServingForm': () => ServingFormScreen(app: app, food: food),
@@ -135,6 +139,9 @@ void main() {
       'About': () => const AboutScreen(),
     };
 
+    // Typed into the first input once the screen is open; a result is then added with one tap.
+    const typed = {'FoodPicker results': 'nasi', 'FoodPicker no results': 'ayam bakar madu pedas manis'};
+
     final found = <String, Set<String>>{};
     var where = '';
     final old = FlutterError.onError;
@@ -160,6 +167,17 @@ void main() {
           for (var i = 0; i < 4; i++) {
             await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
             await t.pump(const Duration(milliseconds: 20));
+          }
+          if (typed[s.key] case final text?) {
+            await t.enterText(find.byType(EditableText).first, text);
+            await t.pump();
+            final add = find.byIcon(LucideIcons.plus).hitTestable();
+            if (s.key == 'FoodPicker results' && add.evaluate().isNotEmpty) {
+              await t.tap(add.first);
+              await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+            }
+            await t.pump(const Duration(milliseconds: 400));
+            await t.pump(const Duration(milliseconds: 400));
           }
         }
       }

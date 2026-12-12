@@ -50,17 +50,6 @@ void main() {
     expect((await app.foodLog.dayTotals(yesterday))[Nutrient.energyKcal].toString(), 'N/A');
   });
 
-  test('recent Foods are the last eaten Foods, newest first, each once', () async {
-    final rice = await riceLoggedYesterday();
-    final egg = await app.nutrition.addFood('Telur', FoodSource.label, {Nutrient.energyKcal: 150});
-    await app.nutrition.addFood('Never logged', FoodSource.label, {});
-    await app.foodLog.log(egg, grams: 50, at: DateTime(2026, 12, 10, 7), slot: 0);
-    await app.foodLog.log(rice, grams: 100, at: DateTime(2026, 12, 8, 12), slot: 1);
-
-    expect([for (final f in await app.foodLog.recentFoods()) f.name], ['Telur', 'Nasi']);
-    expect((await app.foodLog.recentFoods(limit: 1)).single.per100g, {Nutrient.energyKcal: 150.0});
-  });
-
   test('copied entries keep their Meal Slot, time and values, and get the new date', () async {
     final rice = await riceLoggedYesterday();
     final egg = await app.nutrition.addFood('Telur', FoodSource.label, {Nutrient.energyKcal: 150});
