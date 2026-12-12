@@ -652,7 +652,15 @@ Future<T?> pickOne<T>(BuildContext context, String title, List<(T, String)> opti
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             for (final (value, label) in options)
-              ShadButton.ghost(onPressed: () => Navigator.pop(context, value), child: Text(label)),
+              ShadButton.ghost(
+                width: double.infinity,
+                height: 48,
+                mainAxisAlignment: MainAxisAlignment.start,
+                foregroundColor:
+                    label.startsWith('Remove') || label.startsWith('Delete') ? AppColors.destructive : AppColors.ink,
+                onPressed: () => Navigator.pop(context, value),
+                child: Text(label),
+              ),
           ]),
         ),
       ),

@@ -64,6 +64,18 @@ ShadDecoration _box(Color fill, Color line, double radius) => ShadDecoration(
       border: ShadBorder.all(color: line, width: 1, radius: BorderRadius.circular(radius)),
     );
 
+/// A rounded card with side margins on phones too. ShadDialog's default there is a full-width square panel.
+const _dialog = ShadDialogTheme(
+  radius: BorderRadius.all(Radius.circular(AppRadius.hero)),
+  removeBorderRadiusWhenTiny: false,
+  constraints: BoxConstraints(maxWidth: 340),
+  backgroundColor: AppColors.card,
+  padding: EdgeInsets.all(20),
+  gap: 14,
+  titleTextAlign: TextAlign.start,
+  descriptionTextAlign: TextAlign.start,
+);
+
 ShadThemeData appTheme() {
   const r = AppRadius.button;
   final buttonRadius = BorderRadius.circular(r);
@@ -122,13 +134,7 @@ ShadThemeData appTheme() {
       constraints: const BoxConstraints(minHeight: 48),
       decoration: _box(AppColors.card, AppColors.border, AppRadius.input),
     ),
-    primaryDialogTheme: const ShadDialogTheme(
-      radius: BorderRadius.all(Radius.circular(AppRadius.hero)),
-      backgroundColor: AppColors.card,
-    ),
-    alertDialogTheme: const ShadDialogTheme(
-      radius: BorderRadius.all(Radius.circular(AppRadius.hero)),
-      backgroundColor: AppColors.card,
-    ),
+    primaryDialogTheme: _dialog,
+    alertDialogTheme: _dialog,
   );
 }
