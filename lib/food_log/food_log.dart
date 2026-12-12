@@ -87,6 +87,9 @@ class FoodLog {
   final void Function() _changed;
   final Settings _settings;
 
+  /// True after the first Food Log Entry: Home then stops its first-day view.
+  Future<bool> hasEntries() async => (await (_db.select(_db.foodLogEntries)..limit(1)).get()).isNotEmpty;
+
   /// Logs [grams] of [food] and keeps a copy of its values.
   Future<int> log(Food food, {required double grams, required DateTime at, required int slot}) async {
     final id = await _insert(food, grams, at, slot);

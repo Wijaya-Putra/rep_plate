@@ -102,7 +102,7 @@ class WorkoutTab extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
           ),
           child: const Icon(
-            LucideIcons.clipboardList,
+            LucideIcons.dumbbell,
             size: 28,
             color: AppColors.primary,
           ),
@@ -207,7 +207,7 @@ class WorkoutTab extends StatelessWidget {
               children: [
                 _WhiteButton(
                   'Start Empty Workout',
-                  LucideIcons.play,
+                  LucideIcons.plus,
                   () => _start(context, app),
                 ),
                 const SizedBox(height: 20),

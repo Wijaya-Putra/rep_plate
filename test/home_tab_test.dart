@@ -32,7 +32,7 @@ void main() {
     expect(find.text('Welcome'), findsOneWidget);
     expect(find.text('Nothing logged yet'), findsOneWidget);
     expect(find.text('Get started'), findsOneWidget);
-    expect(find.text('Log your first food'), findsOneWidget);
+    expect(find.text('Log your first meal'), findsOneWidget);
   });
 
   testWidgets('shows today, recent Workouts and the chart toggle', (tester) async {
