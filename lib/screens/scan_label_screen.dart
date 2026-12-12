@@ -22,8 +22,6 @@ class ScanLabelScreen extends StatefulWidget {
   State<ScanLabelScreen> createState() => _ScanLabelScreenState();
 }
 
-const _white = Color(0xFFFFFFFF);
-const _night = Color(0xFF0B1220);
 
 class _ScanLabelScreenState extends State<ScanLabelScreen> {
   bool _busy = false;
@@ -118,8 +116,8 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
           child: Container(
             width: 52,
             height: 52,
-            decoration: const BoxDecoration(color: Color(0x24FFFFFF), shape: BoxShape.circle),
-            child: Icon(icon, color: _white, size: 24),
+            decoration: const BoxDecoration(color: AppColors.nightChip, shape: BoxShape.circle),
+            child: Icon(icon, color: AppColors.white, size: 24),
           ),
         ),
       );
@@ -128,7 +126,7 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
   Widget _frame(double width, double height, Color color) => ConstrainedBox(
         constraints: BoxConstraints(maxWidth: width, maxHeight: height),
         child: DecoratedBox(
-          decoration: BoxDecoration(color: const Color(0x0AFFFFFF), borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: AppColors.nightPanel, borderRadius: BorderRadius.circular(16)),
           child: Stack(fit: StackFit.expand, children: [
             for (final corner in [Alignment.topLeft, Alignment.topRight, Alignment.bottomLeft, Alignment.bottomRight])
               Align(
@@ -200,7 +198,7 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
           child: Column(children: [
-            SizedBox(height: 260, child: _frame(240, 260, const Color(0xFFF87171))),
+            SizedBox(height: 260, child: _frame(240, 260, AppColors.destructiveSoft)),
             const SizedBox(height: 18),
             Semantics(
               liveRegion: true,
@@ -237,16 +235,16 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
   Widget _viewfinder() => Column(children: [
         Expanded(
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Flexible(child: _frame(280, 380, _white)),
+            Flexible(child: _frame(280, 380, AppColors.white)),
             const SizedBox(height: 20),
             Text(
               _busy ? 'Reading the label...' : 'Fit the nutrition table inside the frame.\nHold steady, avoid glare.',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 15, height: 22 / 15, color: Color(0xFFE2E8F0)),
+              style: const TextStyle(fontSize: 15, height: 22 / 15, color: AppColors.border),
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
-              Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFCA5A5))),
+              Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.destructiveDisabled)),
               AppButton('Use the AI Prompt instead',
                   kind: AppButtonKind.text, expand: false, onPressed: () => _open(LabelPromptScreen(app: widget.app))),
             ],
@@ -265,8 +263,8 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
                   width: 76,
                   height: 76,
                   padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: _white, width: 4)),
-                  child: const DecoratedBox(decoration: BoxDecoration(color: _white, shape: BoxShape.circle)),
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.white, width: 4)),
+                  child: const DecoratedBox(decoration: BoxDecoration(color: AppColors.white, shape: BoxShape.circle)),
                 ),
               ),
             ),
@@ -277,22 +275,22 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_allowed == null) return const ColoredBox(color: _night, child: SizedBox.expand());
+    if (_allowed == null) return const ColoredBox(color: AppColors.night, child: SizedBox.expand());
     if (_allowed == false) return _explanation();
     return ColoredBox(
-      color: _night,
+      color: AppColors.night,
       child: SafeArea(
         child: Column(children: [
           SizedBox(
             height: 56,
             child: Row(children: [
               AppIconButton(
-                  icon: LucideIcons.x, tooltip: 'Close camera', color: _white, onPressed: () => Navigator.of(context).pop()),
+                  icon: LucideIcons.x, tooltip: 'Close camera', color: AppColors.white, onPressed: () => Navigator.of(context).pop()),
               const Expanded(
                   child: Text('Scan nutrition label',
                       textAlign: TextAlign.center,
                       maxLines: 2,
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: _white))),
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.white))),
               const SizedBox(width: 44),
             ]),
           ),

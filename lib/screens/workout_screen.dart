@@ -743,7 +743,7 @@ class _SetRowState extends State<_SetRow> {
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: s.type == SetType.warmUp
-                          ? const Color(0xFFC2410C)
+                          ? AppColors.warmUp
                           : AppColors.ink,
                     ),
                   ),
@@ -996,7 +996,7 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
                 child: const Icon(
                   LucideIcons.check,
                   size: 24,
-                  color: Color(0xFF15803D),
+                  color: AppColors.successDeep,
                 ),
               ),
               const SizedBox(width: 12),
@@ -1045,7 +1045,7 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
                 const Icon(
                   LucideIcons.flame,
                   size: 16,
-                  color: Color(0xFFB45309),
+                  color: AppColors.warningDeep,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -1143,12 +1143,12 @@ class _RestBar extends StatelessWidget {
               Container(
                 height: 4,
                 alignment: Alignment.centerLeft,
-                color: const Color(0xFF1E40AF),
+                color: AppColors.primaryDeep,
                 child: FractionallySizedBox(
                   widthFactor: fraction,
                   child: const SizedBox(
                     height: 4,
-                    child: ColoredBox(color: Color(0xFF93C5FD)),
+                    child: ColoredBox(color: AppColors.primarySoft),
                   ),
                 ),
               ),
@@ -1256,7 +1256,7 @@ class ActiveWorkoutBar extends StatelessWidget {
                   width: 10,
                   height: 10,
                   decoration: const BoxDecoration(
-                    color: Color(0xFF4ADE80),
+                    color: AppColors.successBright,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -1294,7 +1294,7 @@ class ActiveWorkoutBar extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppText.bodySmall.copyWith(
-                                color: const Color(0xFFCBD5E1),
+                                color: AppColors.handle,
                               ),
                             ),
                         ],

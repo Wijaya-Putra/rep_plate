@@ -154,14 +154,14 @@ class _MealReviewScreenState extends State<MealReviewScreen> {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: AppColors.warningFaint, borderRadius: BorderRadius.circular(12)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Icon(LucideIcons.triangleAlert, size: 20, color: Color(0xFFB45309)),
+            const Icon(LucideIcons.triangleAlert, size: 20, color: AppColors.warningDeep),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                   "Photo estimates can be off by a lot. Check each amount; they'll be saved as low-accuracy entries.",
-                  style: AppText.bodySmall.copyWith(fontSize: 14, height: 20 / 14, color: const Color(0xFF78350F))),
+                  style: AppText.bodySmall.copyWith(fontSize: 14, height: 20 / 14, color: AppColors.warningDarkInk)),
             ),
           ]),
         ),

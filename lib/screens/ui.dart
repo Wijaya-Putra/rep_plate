@@ -263,7 +263,7 @@ class AppIconChip extends StatelessWidget {
         ),
         child: Icon(icon,
             size: size / 2 + 2,
-            color: dark ? const Color(0xFFFFFFFF) : (destructive ? AppColors.destructive : AppColors.primary)),
+            color: dark ? AppColors.white : (destructive ? AppColors.destructive : AppColors.primary)),
       );
 }
 
@@ -317,7 +317,7 @@ class AppHeroCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
       decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(AppRadius.hero)),
-      child: DefaultTextStyle.merge(style: const TextStyle(color: Color(0xFFFFFFFF)), child: child),
+      child: DefaultTextStyle.merge(style: const TextStyle(color: AppColors.white), child: child),
     );
     return onTap == null ? card : GestureDetector(onTap: onTap, child: card);
   }
@@ -481,7 +481,7 @@ class AppSegmented<T> extends StatelessWidget {
                           ? BoxDecoration(
                               color: AppColors.card,
                               borderRadius: BorderRadius.circular(9),
-                              boxShadow: const [BoxShadow(color: Color(0x1F0F172A), blurRadius: 2, offset: Offset(0, 1))])
+                              boxShadow: const [BoxShadow(color: AppColors.shadow, blurRadius: 2, offset: Offset(0, 1))])
                           : null,
                       child: Text(label,
                           style: TextStyle(
@@ -519,7 +519,7 @@ class AppUnderlineTabs<T> extends StatelessWidget {
                 margin: const EdgeInsets.only(right: 24),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                    border: Border(bottom: BorderSide(width: 2, color: v == value ? AppColors.primary : const Color(0x00000000)))),
+                    border: Border(bottom: BorderSide(width: 2, color: v == value ? AppColors.primary : AppColors.transparent))),
                 child: Text(label,
                     style: AppText.cardTitle.copyWith(color: v == value ? AppColors.ink : AppColors.inkMuted)),
               ),
@@ -586,7 +586,7 @@ Future<T?> showAppSheet<T>(BuildContext context, Widget Function(BuildContext) b
                         width: 40,
                         height: 5,
                         margin: const EdgeInsets.only(bottom: 14),
-                        decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(3)))),
+                        decoration: BoxDecoration(color: AppColors.handle, borderRadius: BorderRadius.circular(3)))),
                 Flexible(child: SingleChildScrollView(child: builder(context))),
               ]),
             ),

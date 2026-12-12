@@ -55,7 +55,7 @@ class _MealPromptScreenState extends State<MealPromptScreen> {
         liveRegion: true,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: AppColors.destructiveFaint, borderRadius: BorderRadius.circular(12)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Icon(LucideIcons.triangleAlert, size: 20, color: AppColors.destructive),
             const SizedBox(width: 10),
@@ -67,7 +67,7 @@ class _MealPromptScreenState extends State<MealPromptScreen> {
                       text: ' The AI didn\'t answer in the prompt\'s format. Ask it to '
                           '"answer using the format in my prompt", then paste the new reply.'),
                 ]),
-                style: AppText.bodySmall.copyWith(fontSize: 14, height: 20 / 14, color: const Color(0xFF7F1D1D)),
+                style: AppText.bodySmall.copyWith(fontSize: 14, height: 20 / 14, color: AppColors.destructiveInk),
               ),
             ),
           ]),

@@ -205,7 +205,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                           width: 32,
                           height: 32,
                           decoration: BoxDecoration(color: AppColors.warningTint, borderRadius: BorderRadius.circular(AppRadius.chip)),
-                          child: const Icon(LucideIcons.trophy, size: 18, color: Color(0xFFB45309)),
+                          child: const Icon(LucideIcons.trophy, size: 18, color: AppColors.warningDeep),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -418,7 +418,7 @@ class _CalendarPageState extends State<CalendarPage> {
     final marked = data?.workoutDays.contains(day) ?? false;
     final selected = day == _selected, today = day == _today;
     final fg = selected
-        ? const Color(0xFFFFFFFF)
+        ? AppColors.white
         : today
             ? AppColors.primaryDark
             : day.isAfter(_today)
@@ -447,7 +447,7 @@ class _CalendarPageState extends State<CalendarPage> {
                 key: ValueKey('mark-${_day(day)}'),
                 width: 5,
                 height: 5,
-                decoration: BoxDecoration(color: selected ? const Color(0xFFFFFFFF) : AppColors.primary, shape: BoxShape.circle),
+                decoration: BoxDecoration(color: selected ? AppColors.white : AppColors.primary, shape: BoxShape.circle),
               ),
             ),
         ]),

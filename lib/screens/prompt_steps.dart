@@ -20,7 +20,7 @@ class PromptStep extends StatelessWidget {
           height: 28,
           alignment: Alignment.center,
           decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-          child: Text('$number', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFFFFFFFF))),
+          child: Text('$number', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.white)),
         ),
         const SizedBox(width: 12),
         Expanded(

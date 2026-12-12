@@ -139,20 +139,20 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
       actionPadding: EdgeInsets.zero,
       closeIcon: const SizedBox.shrink(), // The default one is invisible and covers Undo.
       description: Row(children: [
-        const Icon(LucideIcons.check, size: 20, color: Color(0xFF4ADE80)),
+        const Icon(LucideIcons.check, size: 20, color: AppColors.successBright),
         const SizedBox(width: 10),
         Expanded(
           child: Text('$name added to ${_nameOf(slot)}',
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 15, color: Color(0xFFFFFFFF))),
+              style: const TextStyle(fontSize: 15, color: AppColors.white)),
         ),
       ]),
       action: ShadButton.ghost(
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        foregroundColor: const Color(0xFF93C5FD),
-        hoverForegroundColor: const Color(0xFF93C5FD),
-        hoverBackgroundColor: const Color(0x00000000),
+        foregroundColor: AppColors.primarySoft,
+        hoverForegroundColor: AppColors.primarySoft,
+        hoverBackgroundColor: AppColors.transparent,
         onPressed: () => _undo([for (final (id, _) in entries) id], toaster),
         child: const Text('Undo'),
       ),
@@ -282,7 +282,7 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
                   BoxDecoration(color: added == null ? AppColors.primaryTint : AppColors.success, shape: BoxShape.circle),
               child: added == null
                   ? const Icon(LucideIcons.plus, size: 20, color: AppColors.primary)
-                  : const Icon(LucideIcons.check, size: 20, color: Color(0xFFFFFFFF)),
+                  : const Icon(LucideIcons.check, size: 20, color: AppColors.white),
             ),
           ),
         ),
@@ -583,12 +583,12 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(AppRadius.input)),
                   child: const Row(children: [
-                    Icon(LucideIcons.scanText, size: 22, color: Color(0xFF1E3A8A)),
+                    Icon(LucideIcons.scanText, size: 22, color: AppColors.primaryInk),
                     SizedBox(width: 12),
                     Expanded(
                         child: Text('Fill in from a label photo',
-                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF1E3A8A)))),
-                    Icon(LucideIcons.chevronRight, size: 18, color: Color(0xFF1E3A8A)),
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.primaryInk))),
+                    Icon(LucideIcons.chevronRight, size: 18, color: AppColors.primaryInk),
                   ]),
                 ),
               ),

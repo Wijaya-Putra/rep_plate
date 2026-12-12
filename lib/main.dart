@@ -395,9 +395,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(AppRadius.input)),
                 child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 8, children: [
                   Text('New Calorie Target',
-                      style: AppText.cardTitle.copyWith(fontSize: 14, color: _targetInk)),
+                      style: AppText.cardTitle.copyWith(fontSize: 14, color: AppColors.primaryInk)),
                   Text(draft == null ? '—' : '${thousands(draft.calorieTarget)} kcal',
-                      style: AppText.sectionTitle.copyWith(color: _targetInk)),
+                      style: AppText.sectionTitle.copyWith(color: AppColors.primaryInk)),
                 ]),
               ),
             ],
@@ -409,4 +409,3 @@ class _ProfileScreenState extends State<ProfileScreen> {
 }
 
 // The mockup text color on the primary tint; not a shared token.
-const _targetInk = Color(0xFF1E3A8A);

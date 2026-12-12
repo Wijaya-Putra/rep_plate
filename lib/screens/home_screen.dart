@@ -117,10 +117,10 @@ class _HomeBodyState extends State<HomeBody> {
             ])),
             const SizedBox(height: 2),
             bigNumber(thousands(firstDay ? target : left), ' kcal',
-                size: 64, unitSize: 22, color: const Color(0xFFFFFFFF)),
+                size: 64, unitSize: 22, color: AppColors.white),
             const SizedBox(height: 12),
             AppProgressBar(firstDay ? 0 : used,
-                color: const Color(0xFFFFFFFF), track: AppColors.primaryBarTrack, height: 8),
+                color: AppColors.white, track: AppColors.primaryBarTrack, height: 8),
             const SizedBox(height: 12),
             if (firstDay)
               const Text('Your Calorie Target for today. Log a meal to start counting down.',
@@ -135,7 +135,7 @@ class _HomeBodyState extends State<HomeBody> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
-                      bigNumber(value, '', size: 24, unitSize: 24, color: const Color(0xFFFFFFFF)),
+                      bigNumber(value, '', size: 24, unitSize: 24, color: AppColors.white),
                     ]),
                   ),
               ]),

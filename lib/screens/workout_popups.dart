@@ -63,7 +63,7 @@ Future<T?> _ask<T>(
 Future<bool?> askUnticked(BuildContext context, int count) => _ask<bool?>(
   context,
   icon: LucideIcons.triangleAlert,
-  color: const Color(0xFFB45309),
+  color: AppColors.warningDeep,
   tint: AppColors.warningTint,
   title: count == 1 ? "1 Set isn't ticked" : "$count Sets aren't ticked",
   body:
@@ -137,7 +137,7 @@ void showNewRecord(BuildContext context, NewRecord r) {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF78350F),
+                      color: AppColors.warningDarkInk,
                     ),
                   ),
                   Text(

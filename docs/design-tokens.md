@@ -14,6 +14,16 @@ Import `../design.dart` and `ui.dart` in screens. Do not hard-code colors; use `
 | destructive (+Tint, +Disabled) | #DC2626 (#FEE2E2, #FCA5A5) | delete |
 | success (+Tint) | #16A34A (#DCFCE7) | done set |
 | warning (+Tint, +Ink), sky | #F59E0B (#FEF3C7, #92400E), #0EA5E9 | Fat bar, carbs bar |
+| superset (+Tint, +Ink) | #8B5CF6 (#EDE9FE, #6D28D9) | stripe and chip of a Superset |
+| scrim / scrimStrong / shadow | ink at 45 % / 50 % / 12 % | behind sheets and popups / shadow |
+| white / transparent | #FFFFFF / clear | text and icons on a filled or dark area |
+| successBright / successDeep / successInk | #4ADE80 / #15803D / #14532D | check on a dark message / text on green |
+| primaryInk, primaryDeep, primarySoft, selectedTint | #1E3A8A, #1E40AF, #93C5FD, #DBEAFE | text on a blue tint, link on a dark message, picked item |
+| warmUp | #C2410C | mark of a warm-up Set |
+| warningDeep, warningDarkInk, warningFaint | #B45309, #78350F, #FFFBEB | warning icon, text and banner |
+| destructiveSoft, destructiveFaint, destructiveLine, destructiveInk | #F87171, #FEF2F2, #FECACA, #7F1D1D | failed scan, error banner |
+| night, nightChip, nightPanel | #0B1220, white at 14 % / 4 % | camera screens |
+| panel, handle | #F8FAFC, #CBD5E1 | quiet box, sheet handle and inactive marks |
 
 The shadcn scheme maps: background=page, card=white, primary=blue, secondary=ink (dark button), muted=page, destructive=red, border=input=#E2E8F0, ring=blue.
 

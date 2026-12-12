@@ -9,7 +9,6 @@ import 'import_backup.dart';
 import 'profile_fields.dart';
 import 'ui.dart';
 
-const _white = Color(0xFFFFFFFF);
 const _heading = TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.52, color: AppColors.ink);
 
 /// Shown while the app reads the profile.
@@ -24,7 +23,7 @@ class SplashScreen extends StatelessWidget {
             // On blue, the blue square of the logo does not show: only the white dumbbell and plate.
             AppLogo(size: 120),
             SizedBox(height: 12),
-            Text('Rep & Plate', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: _white)),
+            Text('Rep & Plate', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.white)),
           ]),
         ),
       );
@@ -119,7 +118,7 @@ Widget _stepHeader(BuildContext context, int step) => Column(crossAxisAlignment:
                 width: i == step ? 24 : 8,
                 height: 8,
                 decoration: BoxDecoration(
-                    color: i <= step ? AppColors.primary : const Color(0xFFCBD5E1),
+                    color: i <= step ? AppColors.primary : AppColors.handle,
                     borderRadius: BorderRadius.circular(4)),
               ),
           ]),
@@ -229,7 +228,7 @@ class _GoalScreenState extends State<GoalScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('YOUR CALORIE TARGET',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0.78)),
-              bigNumber(thousands(t.kcal), ' kcal / day', size: 56, unitSize: 20, color: _white),
+              bigNumber(thousands(t.kcal), ' kcal / day', size: 56, unitSize: 20, color: AppColors.white),
               const SizedBox(height: 6),
               Text(
                   'Protein ${t.proteinG} g · Carbs ${t.carbsG} g · Fat ${t.fatG} g. You can change this any time in Profile.',

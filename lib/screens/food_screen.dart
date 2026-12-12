@@ -175,7 +175,7 @@ class FoodDailyState extends State<FoodDaily> {
   Widget _dayCell(DateTime d) {
     final selected = d == _day;
     final future = d.isAfter(_today);
-    final color = selected ? const Color(0xFFFFFFFF) : (future ? AppColors.placeholder : AppColors.inkMuted);
+    final color = selected ? AppColors.white : (future ? AppColors.placeholder : AppColors.inkMuted);
     return Expanded(
       child: Semantics(
         button: true,
@@ -407,7 +407,7 @@ class _DashedBorder extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFFCBD5E1)
+      ..color = AppColors.handle
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
     final path = Path()

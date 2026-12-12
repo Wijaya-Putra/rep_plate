@@ -129,7 +129,7 @@ class _DayPickerState extends State<_DayPicker> {
                       fontSize: 15,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                       color: selected
-                          ? const Color(0xFFFFFFFF)
+                          ? AppColors.white
                           : future
                               ? AppColors.placeholder
                               : AppColors.ink)),

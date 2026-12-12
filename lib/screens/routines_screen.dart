@@ -396,7 +396,7 @@ class _TargetSetRowState extends State<_TargetSetRow> {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: s.type == SetType.warmUp ? const Color(0xFFC2410C) : AppColors.ink,
+                      color: s.type == SetType.warmUp ? AppColors.warmUp : AppColors.ink,
                     ),
                   ),
                 ),

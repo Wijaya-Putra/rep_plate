@@ -135,7 +135,7 @@ Future<void> showExportDone(BuildContext context, String name, Uint8List bytes, 
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: AppColors.panel, borderRadius: BorderRadius.circular(14)),
           child: Row(spacing: 12, children: [
             Container(
               width: 40,
