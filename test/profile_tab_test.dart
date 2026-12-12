@@ -100,6 +100,8 @@ void main() {
   testWidgets('Delete all data works after typing DELETE', (tester) async {
     await openProfile(tester);
     await tester.runAsync(() => app.review.logWeight(70, date: DateTime(2026, 12, 10)));
+    // The tabs reload after the change; let their queries finish before the test clock goes on.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.tap(find.text('Delete data'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete all data…'));

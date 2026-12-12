@@ -23,16 +23,18 @@ class AndroidRestNotifier implements RestNotifier {
       }();
 
   @override
-  Future<void> schedule(DateTime at) async {
+  Future<void> schedule(DateTime at, {required bool vibrate}) async {
     await _init();
     await _plugin.zonedSchedule(
       id: _id,
       title: 'Rest is over',
       body: 'Start your next Set.',
       scheduledDate: tz.TZDateTime.from(at, tz.local),
-      notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails('rest_timer', 'Rest timer',
-              importance: Importance.high, priority: Priority.high)),
+      // Android fixes the vibration of a channel when it is created, so each choice has its own channel.
+      notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+              vibrate ? 'rest_timer' : 'rest_timer_still', vibrate ? 'Rest timer' : 'Rest timer (no vibration)',
+              enableVibration: vibrate, importance: Importance.high, priority: Priority.high)),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
     );
   }

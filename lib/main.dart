@@ -4,7 +4,6 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'app_layer.dart';
 import 'database.dart';
 import 'design.dart';
-import 'screens/about_screen.dart';
 import 'screens/backup_screen.dart';
 import 'screens/delete_data_screen.dart';
 import 'screens/food_screen.dart';
@@ -12,6 +11,7 @@ import 'screens/home_screen.dart';
 import 'screens/meal_slots_screen.dart';
 import 'screens/profile_shortcuts.dart';
 import 'screens/saved_meals_screen.dart';
+import 'screens/settings_screen.dart';
 import 'screens/targets_screen.dart' show TargetsScreen, thousands;
 import 'screens/ui.dart';
 import 'screens/weekly_review_screen.dart';
@@ -55,12 +55,16 @@ class RepPlateApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ShadApp(
-      navigatorKey: _navigator,
-      title: 'Rep & Plate',
-      theme: appTheme(),
-      builder: appBuilder,
-      home: AppShell(app: app),
+    return LiveQuery<AppSettings>(
+      listenable: app.settingsChanges,
+      load: app.settings.read,
+      builder: (context, settings) => ShadApp(
+        navigatorKey: _navigator,
+        title: 'Rep & Plate',
+        theme: appTheme(weekStartDay: settings.data?.weekStartDay ?? DateTime.monday),
+        builder: appBuilder,
+        home: AppShell(app: app),
+      ),
     );
   }
 }
@@ -200,6 +204,10 @@ class ProfileTab extends StatelessWidget {
         ]);
     return AppPage(
       title: 'Profile',
+      actions: [
+        AppIconButton(
+            icon: LucideIcons.settings, tooltip: 'Settings', onPressed: () => _push(context, SettingsScreen(app: app))),
+      ],
       body: ListenableBuilder(
         listenable: app,
         builder: (context, _) => FutureBuilder<(Profile?, int?, double?)>(
@@ -217,10 +225,10 @@ class ProfileTab extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 2, bottom: 4),
                   child: Row(children: [
                     Container(
-                      width: 48,
-                      height: 48,
-                      decoration: const BoxDecoration(color: AppColors.ink, shape: BoxShape.circle),
-                      child: const Icon(LucideIcons.user, size: 22, color: AppColors.card),
+                      width: 52,
+                      height: 52,
+                      decoration: const BoxDecoration(color: AppColors.primaryTint, shape: BoxShape.circle),
+                      child: const Icon(LucideIcons.user, size: 22, color: AppColors.primaryDark),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -295,7 +303,6 @@ class ProfileTab extends StatelessWidget {
                   ('Backup', LucideIcons.cloudDownload, () => BackupScreen(app: app), false),
                   ('Delete data', LucideIcons.trash2, () => DeleteDataScreen(app: app), true),
                 ]),
-                group([('About', LucideIcons.info, () => const AboutScreen(), false)]),
               ]),
             );
           },

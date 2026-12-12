@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
+import '../dates.dart';
 import '../design.dart';
 import 'food_form_screen.dart';
 import 'format_home.dart';
@@ -328,8 +329,8 @@ class _WeekBars extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Builder(builder: (_) {
-                // Week i starts on the Monday (series.length - 1 - i) weeks before this week's Monday.
-                final s = DateTime(now.year, now.month, now.day - (now.weekday - 1) - 7 * (series.length - 1 - i));
+                // Week i is (series.length - 1 - i) weeks before this week.
+                final s = startOfWeek(DateTime(now.year, now.month, now.day - 7 * (series.length - 1 - i)), weekStartDay(context));
                 final last = i == series.length - 1;
                 return Text('${s.day}/${s.month}',
                     style: TextStyle(

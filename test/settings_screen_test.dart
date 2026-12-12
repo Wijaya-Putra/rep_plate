@@ -1,0 +1,114 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:drift/native.dart';
+import 'package:rep_plate/app_layer.dart';
+import 'package:rep_plate/database.dart';
+import 'package:rep_plate/main.dart';
+import 'package:rep_plate/screens/about_screen.dart';
+import 'package:rep_plate/screens/settings_screen.dart';
+import 'package:rep_plate/screens/ui.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+
+import 'shell_test.dart' show profile;
+
+void main() {
+  late AppLayer app;
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 3; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+  }
+
+  Future<void> open(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    app = AppLayer(AppDatabase(NativeDatabase.memory()));
+    addTearDown(() => tester.runAsync(app.close));
+    await tester.runAsync(() => app.saveProfile(profile));
+    await tester.pumpWidget(RepPlateApp(app: app));
+    await tester.tap(find.text('Profile'));
+    await settle(tester);
+    await tester.tap(find.byIcon(LucideIcons.settings));
+    await settle(tester);
+  }
+
+  testWidgets('the Profile tab opens Settings; every option changes and shows the new value', (tester) async {
+    await open(tester);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.text('1min 30s'), findsOneWidget);
+    expect(find.text('lb'), findsNothing);
+
+    await tester.tap(find.text('Default Rest Timer'));
+    await settle(tester);
+    await tester.tap(find.text('2min 30s'));
+    await settle(tester);
+    expect(find.text('2min 30s'), findsOneWidget);
+
+    await tester.tap(find.text('Keep screen on during workouts'));
+    await settle(tester);
+    await tester.tap(find.byType(ShadSwitch).last);
+    await settle(tester);
+    expect(tester.widgetList<ShadSwitch>(find.byType(ShadSwitch)).map((s) => s.value), [false, false]);
+
+    final s = (await tester.runAsync(app.settings.read))!;
+    expect((s.defaultRest.inSeconds, s.keepScreenOn, s.vibrateOnRestEnd), (150, false, false));
+
+    await tester.tap(find.text('About Rep & Plate'));
+    await settle(tester);
+    expect(find.byType(AboutScreen), findsOneWidget);
+  });
+
+  testWidgets('the first day of the week moves the week strip, the calendar and the date picker', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('First day of the week'));
+    await settle(tester);
+    await tester.tap(find.text('Sunday'));
+    await settle(tester);
+    expect(find.text('Sunday'), findsOneWidget);
+    await tester.tap(find.byIcon(LucideIcons.arrowLeft));
+    await settle(tester);
+
+    bool sundayFirst() =>
+        tester.getCenter(find.text('Sun').first).dx < tester.getCenter(find.text('Mon').first).dx;
+    await tester.tap(find.text('Calendar'));
+    await settle(tester);
+    expect(sundayFirst(), isTrue);
+    await tester.tap(find.byIcon(LucideIcons.arrowLeft));
+    await settle(tester);
+
+    await tester.tap(find.text('Food'));
+    await settle(tester);
+    expect(sundayFirst(), isTrue);
+
+    pickDate(tester.element(find.text('Diary')),
+        title: 'Date', initial: DateTime(2026, 12, 12), first: DateTime(2026), last: DateTime(2027));
+    await settle(tester);
+    expect(tester.getCenter(find.text('Su')).dx, lessThan(tester.getCenter(find.text('Mo')).dx));
+  });
+
+  testWidgets('the screen stays on only while a Workout runs and the option is on', (tester) async {
+    final calls = <Object?>[];
+    const channel = MethodChannel('rep_plate/screen');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (c) async {
+      if (calls.lastOrNull != c.arguments) calls.add(c.arguments);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+    await open(tester);
+    expect(calls, [false]);
+    final w = (await tester.runAsync(app.workoutLog.startWorkout))!;
+    await settle(tester);
+    expect(calls, [false, true]);
+    await tester.runAsync(() => app.settings.save(keepScreenOn: false));
+    await settle(tester);
+    expect(calls, [false, true, false]);
+    await tester.runAsync(() => app.settings.save(keepScreenOn: true));
+    await settle(tester);
+    await tester.runAsync(() => app.workoutLog.finishWorkout(w));
+    await settle(tester);
+    expect(calls, [false, true, false, true, false]);
+  });
+}
