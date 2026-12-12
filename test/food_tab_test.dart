@@ -89,8 +89,54 @@ void main() {
     await tester.tap(find.text('Month'));
     await settle(tester);
     expect(find.text('December 2026'), findsOneWidget);
-    expect(rich('300 kcal · 60%'), findsOneWidget);
-    expect(rich('200 kcal · 40%'), findsOneWidget);
+    expect(find.text('2 of 10'), findsOneWidget); // days logged, up to today
+    expect(rich('250 kcal'), findsOneWidget); // daily average
+    expect(find.text('Average per day, by week'), findsOneWidget);
+    expect(find.text('Wk 2'), findsOneWidget);
+    expect(find.text('Under target'), findsOneWidget);
+    expect(find.text('Best streak'), findsOneWidget);
+    expect(rich('1 day'), findsOneWidget); // Dec 3 and Dec 10 are apart
+    expect(find.text('By Meal Slot'), findsNothing);
+  });
+
+  testWidgets('Stats, day: eaten, Calorie Target, macros and Meal Slot shares', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final app = AppLayer(AppDatabase(NativeDatabase.memory()));
+    addTearDown(() => tester.runAsync(app.close));
+    late int target;
+    await tester.runAsync(() async {
+      await app.saveProfile(const Profile(
+          sex: Sex.male,
+          ageYears: 30,
+          heightCm: 175,
+          weightKg: 80,
+          activity: ActivityLevel.sedentary,
+          goal: Goal.maintain,
+          rateKgPerWeek: 0));
+      target = (await app.calorieTarget())!;
+      final lunch = (await app.foodLog.mealSlots()).firstWhere((s) => s.name == 'Lunch').id;
+      final rice = await app.nutrition.addFood('Rice', FoodSource.label, {Nutrient.energyKcal: 100, Nutrient.proteinG: 10});
+      await app.foodLog.log(rice, grams: 300, at: DateTime(2026, 12, 10, 12), slot: lunch);
+    });
+
+    await tester.pumpWidget(ShadApp(home: FoodTab(app: app, now: DateTime(2026, 12, 10))));
+    await settle(tester);
+    await tester.tap(find.text('Stats'));
+    await settle(tester);
+    await tester.tap(find.text('Day'));
+    await settle(tester);
+    expect(find.text('Today, Thu 10 Dec'), findsOneWidget);
+    expect(rich('300 kcal'), findsOneWidget); // eaten
+    expect(find.text('Calorie Target'), findsOneWidget);
+    expect(find.textContaining('${formatAmount(target.toDouble())} kcal'), findsOneWidget);
+    expect(find.bySemanticsLabel('Protein 30 of 160 g'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Carbs N/A')), findsOneWidget);
+    expect(rich('300 kcal · 100%'), findsOneWidget);
+    await tester.tap(find.byIcon(LucideIcons.chevronRight)); // nothing after today
+    await settle(tester);
+    expect(find.text('Today, Thu 10 Dec'), findsOneWidget);
   });
 
   testWidgets('Stats: previous and next move the period; N/A entries are counted', (tester) async {
