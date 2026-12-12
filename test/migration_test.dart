@@ -70,6 +70,7 @@ void main() {
     expect((await app.profile())!.weightKg, 70);
     final workout = await db.select(db.workouts).getSingle();
     expect((workout.id, workout.durationSeconds, workout.name), (5, 3600, null));
+    expect((await app.workoutLog.workout(5)).name, 'Workout');
     expect((await app.weeklyReview.settings()).weekStartDay, DateTime.sunday);
     await app.close();
   });
