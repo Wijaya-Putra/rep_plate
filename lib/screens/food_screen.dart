@@ -8,6 +8,7 @@ import 'food_form_screen.dart';
 import 'food_log_screen.dart';
 import 'scan_label_screen.dart';
 import 'meal_slots_screen.dart';
+import 'quick_add_screen.dart';
 import 'saved_meals_screen.dart';
 import 'ui.dart';
 
@@ -251,7 +252,11 @@ class _FoodDailyState extends State<FoodDaily> {
     final kcal = e.amount(Nutrient.energyKcal);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => pushScreen<void>(context, EntryScreen(app: app, foodName: e.foodName, entry: e, now: widget.now)),
+      onTap: () => pushScreen<void>(
+          context,
+          e.isQuickAdd
+              ? QuickAddScreen(app: app, entry: e, now: widget.now)
+              : EntryScreen(app: app, foodName: e.foodName, entry: e, now: widget.now)),
       child: Container(
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -261,7 +266,7 @@ class _FoodDailyState extends State<FoodDaily> {
             child: Text.rich(
               TextSpan(style: const TextStyle(fontSize: 15, color: AppColors.ink), children: [
                 TextSpan(text: e.foodName),
-                TextSpan(text: ' · ${e.amountText}', style: AppText.bodySmall),
+                if (!e.isQuickAdd) TextSpan(text: ' · ${e.amountText}', style: AppText.bodySmall),
               ]),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

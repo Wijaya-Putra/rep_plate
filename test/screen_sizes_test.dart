@@ -27,6 +27,7 @@ import 'package:rep_plate/screens/meal_slots_screen.dart';
 import 'package:rep_plate/screens/onboarding_screen.dart';
 import 'package:rep_plate/screens/profile_fields.dart';
 import 'package:rep_plate/screens/profile_shortcuts.dart';
+import 'package:rep_plate/screens/quick_add_screen.dart';
 import 'package:rep_plate/screens/routines_screen.dart';
 import 'package:rep_plate/screens/scan_label_screen.dart';
 import 'package:rep_plate/screens/saved_meals_screen.dart';
@@ -84,7 +85,7 @@ void main() {
     final fresh = AppLayer(AppDatabase(NativeDatabase.memory())); // first day: a profile and nothing else
     late Food food;
     late Serving serving;
-    late FoodLogEntry entry;
+    late FoodLogEntry entry, quick;
     late int routine, past, active;
     late Workout live;
     late Exercise benchPress;
@@ -100,6 +101,9 @@ void main() {
       serving = await app.nutrition.addServing(food, '1 piring besar penuh sekali', 1250, weighed: false);
       await app.foodLog.logServing(food, serving, count: 2, at: DateTime.now(), slot: slot);
       entry = (await app.foodLog.entries(DateTime.now())).last;
+      await app.foodLog.quickAdd('Wedding buffet with far too many plates to name them all',
+          {Nutrient.energyKcal: 99999, Nutrient.proteinG: 9999}, at: DateTime.now(), slot: slot);
+      quick = (await app.foodLog.entries(DateTime.now())).firstWhere((e) => e.isQuickAdd);
       await app.review.logWeight(120.5, date: DateTime.now());
       await app.review.logWeight(121.5, date: DateTime.now().subtract(const Duration(days: 9)));
       routine = await app.routines.create('Upper body hypertrophy day with extra arm volume');
@@ -163,6 +167,8 @@ void main() {
       'FoodPicker no results': () => FoodPickerScreen(app: app),
       'Popup Meal Slot': () => _Open((c) => pickMealSlot(c, app, day: DateTime.now(), selected: 0, pickedAt: DateTime(2026, 12, 12, 12, 30))),
       'FoodForm': () => FoodFormScreen(app: app),
+      'QuickAdd': () => QuickAddScreen(app: app),
+      'QuickAdd edit': () => QuickAddScreen(app: app, entry: quick),
       'Entry': () => EntryScreen(app: app, foodName: food.name, food: food),
       'ServingForm': () => ServingFormScreen(app: app, food: food),
       'ServingForm edit': () => ServingFormScreen(app: app, food: food, serving: serving),
