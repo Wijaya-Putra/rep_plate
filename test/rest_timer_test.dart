@@ -57,7 +57,7 @@ void main() {
   });
 
   test('the user can change the duration, extend and skip', () async {
-    await app.restTimer.setDuration(const Duration(seconds: 120));
+    await app.settings.save(defaultRest: const Duration(seconds: 120));
     await app.workoutLog.tickSet(setId);
     expect(notifier.scheduled, DateTime(2026, 12, 10, 18, 2));
     await app.restTimer.extend(const Duration(seconds: 30));

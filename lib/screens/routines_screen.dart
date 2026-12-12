@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import 'exercise_options.dart';
 import 'exercises_screen.dart';
 import 'ui.dart';
 import 'workout_screen.dart';
@@ -74,6 +75,8 @@ class RoutineScreen extends StatelessWidget {
                         count: r.exercises.length,
                         onMove: app.routines.moveExercise,
                         onRemove: app.routines.removeExercise,
+                        onRest: () => showRestSheet(context, app, LoggedExercise(e.id, e.exercise, const []),
+                            forWorkout: false),
                         onAddSet: app.routines.addSet,
                         onSaveSet: app.routines.updateSet,
                         onRemoveSet: app.routines.removeSet,
