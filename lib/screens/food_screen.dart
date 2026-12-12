@@ -611,8 +611,8 @@ class _FoodStatsState extends State<FoodStats> {
 
   Widget _slotRow(String name, double kcal, double share, Color color) =>
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Expanded(child: Text(name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500))),
+        Wrap(alignment: WrapAlignment.spaceBetween, spacing: 8, children: [
+          Text(name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
           Text.rich(TextSpan(style: const TextStyle(fontSize: 14, color: AppColors.inkMuted), children: [
             TextSpan(text: '${formatAmount(kcal)} kcal · '),
             TextSpan(
