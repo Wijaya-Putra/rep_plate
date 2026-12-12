@@ -139,15 +139,21 @@ class WorkoutScreen extends StatelessWidget {
               _Stats(workout: w),
               if (!live) _CaloriesBurnt(app: app, workoutId: workoutId),
               for (final (i, e) in w.exercises.indexed)
-                _ExerciseSection(
+                ExerciseSection(
                   app: app,
                   logged: e,
                   index: i,
                   count: w.exercises.length,
+                  onMove: app.workoutLog.moveExercise,
+                  onRemove: app.workoutLog.removeExercise,
+                  onAddSet: app.workoutLog.addSet,
+                  onSaveSet: app.workoutLog.updateSet,
+                  onRemoveSet: app.workoutLog.removeSet,
+                  onTick: app.workoutLog.tickSet,
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: _BlockButton(
+                child: BlockButton(
                   label: '+ Add Exercise',
                   background: AppColors.primaryTint,
                   color: AppColors.primaryDark,
@@ -321,8 +327,9 @@ class _Stats extends StatelessWidget {
   }
 }
 
-class _BlockButton extends StatelessWidget {
-  const _BlockButton({
+class BlockButton extends StatelessWidget {
+  const BlockButton({
+    super.key,
     required this.label,
     required this.onTap,
     required this.background,
@@ -367,21 +374,43 @@ String _rest(Duration d) {
   return [if (m > 0) '${m}min', if (s > 0 || m == 0) '${s}s'].join(' ');
 }
 
-class _ExerciseSection extends StatelessWidget {
-  const _ExerciseSection({
+/// Saves a Set's type and fields (a null field is cleared).
+typedef SaveSet = void Function(int setId,
+    {required SetType type, double? weightKg, int? reps, int? durationSeconds, double? distanceKm});
+
+/// Adds a Set to one Exercise of a Workout or Routine.
+typedef AddSet = Future<int> Function(int itemId,
+    {SetType type, double? weightKg, int? reps, int? durationSeconds, double? distanceKm});
+
+/// One Exercise with its Set table. The Workout and the Routine editor both use it.
+/// The Routine editor passes no [onTick], so the tick column stays empty.
+class ExerciseSection extends StatelessWidget {
+  const ExerciseSection({
+    super.key,
     required this.app,
     required this.logged,
     required this.index,
     required this.count,
+    required this.onMove,
+    required this.onRemove,
+    required this.onAddSet,
+    required this.onSaveSet,
+    required this.onRemoveSet,
+    this.onTick,
   });
 
   final AppLayer app;
+  final void Function(int itemId, int position) onMove;
+  final void Function(int itemId) onRemove;
+  final AddSet onAddSet;
+  final SaveSet onSaveSet;
+  final Future<void> Function(int setId) onRemoveSet;
+  final void Function(int setId, {bool done})? onTick;
   final LoggedExercise logged;
   final int index;
   final int count;
 
   Future<void> _options(BuildContext context) async {
-    final log = app.workoutLog;
     final choice = await pickOne<String>(context, logged.exercise.name, [
       if (index > 0) ('up', 'Move up'),
       if (index < count - 1) ('down', 'Move down'),
@@ -389,11 +418,11 @@ class _ExerciseSection extends StatelessWidget {
     ]);
     switch (choice) {
       case 'up':
-        await log.moveExercise(logged.id, index - 1);
+        onMove(logged.id, index - 1);
       case 'down':
-        await log.moveExercise(logged.id, index + 1);
+        onMove(logged.id, index + 1);
       case 'remove':
-        await log.removeExercise(logged.id);
+        onRemove(logged.id);
     }
   }
 
@@ -407,7 +436,6 @@ class _ExerciseSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final log = app.workoutLog;
     final type = logged.exercise.type;
     final cols = _columns(type);
     Widget head(String text, int flex) => Expanded(
@@ -504,29 +532,33 @@ class _ExerciseSection extends StatelessWidget {
                 head('SET', 14),
                 head('PREVIOUS', 30),
                 for (final c in cols) head(c.label, c.flex),
-                const Expanded(
+                Expanded(
                   flex: 14,
-                  child: Center(
-                    child: Icon(
-                      LucideIcons.check,
-                      size: 16,
-                      color: AppColors.inkMuted,
-                    ),
-                  ),
+                  child: onTick == null
+                      ? const SizedBox.shrink()
+                      : const Center(
+                          child: Icon(
+                            LucideIcons.check,
+                            size: 16,
+                            color: AppColors.inkMuted,
+                          ),
+                        ),
                 ),
               ],
             ),
           ),
           LiveQuery<List<WorkoutSet>>(
             listenable: app,
-            load: () => log.previousSets(logged.exercise.id),
+            load: () => app.workoutLog.previousSets(logged.exercise.id),
             builder: (context, snapshot) => Column(
               children: [
                 for (final (i, s) in logged.sets.indexed)
                   _SetRow(
                     key: ValueKey(s.id),
-                    app: app,
                     set: s,
+                    onSave: onSaveSet,
+                    onRemove: onRemoveSet,
+                    onTick: onTick,
                     type: type,
                     columns: cols,
                     number: numbers[s.id],
@@ -539,7 +571,7 @@ class _ExerciseSection extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: _BlockButton(
+            child: BlockButton(
               label: '+ Add Set',
               background: AppColors.divider,
               color: AppColors.ink,
@@ -547,7 +579,7 @@ class _ExerciseSection extends StatelessWidget {
               // A new Set starts with the values of the last Set, so the user only changes what differs.
               onTap: () {
                 final last = logged.sets.lastOrNull;
-                log.addSet(
+                onAddSet(
                   logged.id,
                   weightKg: last?.weightKg,
                   reps: last?.reps,
@@ -568,15 +600,19 @@ class _ExerciseSection extends StatelessWidget {
 class _SetRow extends StatefulWidget {
   const _SetRow({
     super.key,
-    required this.app,
     required this.set,
+    required this.onSave,
+    required this.onRemove,
+    required this.onTick,
     required this.type,
     required this.columns,
     this.number,
     this.previous,
   });
 
-  final AppLayer app;
+  final SaveSet onSave;
+  final Future<void> Function(int setId) onRemove;
+  final void Function(int setId, {bool done})? onTick;
   final WorkoutSet set;
   final ExerciseType type;
   final List<_Column> columns;
@@ -619,7 +655,7 @@ class _SetRowState extends State<_SetRow> {
   void _save([SetType? type]) {
     final t = widget.type;
     final minutes = _parse(_minutes.text);
-    widget.app.workoutLog.updateSet(
+    widget.onSave(
       widget.set.id,
       type: type ?? widget.set.type,
       weightKg: t.hasWeight ? _parse(_weight.text) : null,
@@ -638,7 +674,7 @@ class _SetRowState extends State<_SetRow> {
     ]);
     if (choice is SetType) _save(choice);
     if (choice == 'remove') {
-      await widget.app.workoutLog.removeSet(widget.set.id);
+      await widget.onRemove(widget.set.id);
     }
   }
 
@@ -736,14 +772,14 @@ class _SetRowState extends State<_SetRow> {
             ),
           Expanded(
             flex: 14,
-            child: Semantics(
+            child: widget.onTick == null ? const SizedBox.shrink() : Semantics(
               button: true,
               toggled: s.done,
               label: s.done ? 'Set done' : 'Mark set $_mark done',
               excludeSemantics: true,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => widget.app.workoutLog.tickSet(s.id, done: !s.done),
+                onTap: () => widget.onTick!(s.id, done: !s.done),
                 child: Center(
                   child: Container(
                     width: 30,

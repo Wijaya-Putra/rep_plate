@@ -146,10 +146,16 @@ class Routines {
     return id;
   }
 
-  /// Sets the weight and reps of a target Set in place. Null clears the value.
-  Future<void> updateSet(int setId, {double? weightKg, int? reps}) async {
-    await (_db.update(_db.routineSets)..where((s) => s.id.equals(setId)))
-        .write(RoutineSetsCompanion(weightKg: Value(weightKg), reps: Value(reps)));
+  /// Replaces a target Set's type and fields (a null field is cleared).
+  Future<void> updateSet(int setId,
+      {required SetType type, double? weightKg, int? reps, int? durationSeconds, double? distanceKm}) async {
+    await (_db.update(_db.routineSets)..where((s) => s.id.equals(setId))).write(RoutineSetsCompanion(
+          type: Value(type),
+          weightKg: Value(weightKg),
+          reps: Value(reps),
+          durationSeconds: Value(durationSeconds),
+          distanceKm: Value(distanceKm),
+        ));
     _changed();
   }
 

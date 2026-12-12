@@ -5,10 +5,9 @@ import '../app_layer.dart';
 import '../design.dart';
 import 'exercises_screen.dart';
 import 'ui.dart';
+import 'workout_screen.dart';
 
-String _num(num? v) => v == null ? '' : v.toString().replaceAll(RegExp(r'\.0$'), '');
-
-/// Edit Routine: rename, delete, and edit its Exercises and target Sets (weight and reps in place).
+/// Edit Routine: rename, delete, and edit its Exercises and target Sets, laid out like a Workout.
 class RoutineScreen extends StatelessWidget {
   const RoutineScreen({super.key, required this.app, required this.routineId});
 
@@ -50,125 +49,57 @@ class RoutineScreen extends StatelessWidget {
                   },
                 ),
               ],
-              footer: AppButton('Add Exercise', icon: LucideIcons.plus, onPressed: () async {
-                final picked = await pushScreen<List<Exercise>>(context, ExercisePicker(app: app));
-                for (final e in picked ?? const <Exercise>[]) {
-                  await app.routines.addExercise(r.id, e.id);
-                }
-              }),
-              body: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  if (r.exercises.isEmpty)
+              body: ColoredBox(
+                color: AppColors.card,
+                child: ListView(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  children: [
+                    for (final (i, e) in r.exercises.indexed)
+                      ExerciseSection(
+                        key: ValueKey(e.id),
+                        app: app,
+                        logged: LoggedExercise(e.id, e.exercise, [
+                          for (final s in e.sets)
+                            WorkoutSet(
+                                id: s.id,
+                                workoutExerciseId: e.id,
+                                type: s.type,
+                                weightKg: s.weightKg,
+                                reps: s.reps,
+                                durationSeconds: s.durationSeconds,
+                                distanceKm: s.distanceKm,
+                                done: false),
+                        ]),
+                        index: i,
+                        count: r.exercises.length,
+                        onMove: app.routines.moveExercise,
+                        onRemove: app.routines.removeExercise,
+                        onAddSet: app.routines.addSet,
+                        onSaveSet: app.routines.updateSet,
+                        onRemoveSet: app.routines.removeSet,
+                      ),
                     Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text('No Exercises yet. Add one to plan its target Sets.', style: AppText.bodySmall),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      child: BlockButton(
+                        label: '+ Add Exercise',
+                        background: AppColors.primaryTint,
+                        color: AppColors.primaryDark,
+                        fontSize: 15,
+                        onTap: () async {
+                          final picked = await pushScreen<List<Exercise>>(context, ExercisePicker(app: app));
+                          for (final e in picked ?? const <Exercise>[]) {
+                            await app.routines.addExercise(r.id, e.id);
+                          }
+                        },
+                      ),
                     ),
-                  for (final (i, e) in r.exercises.indexed) ...[
-                    Row(children: [
-                      Expanded(child: Text(e.exercise.name, style: AppText.cardTitle)),
-                      AppIconButton(
-                        icon: LucideIcons.arrowUp,
-                        tooltip: 'Move up',
-                        onPressed: i == 0 ? null : () => app.routines.moveExercise(e.id, i - 1),
-                      ),
-                      AppIconButton(
-                        icon: LucideIcons.arrowDown,
-                        tooltip: 'Move down',
-                        onPressed: i == r.exercises.length - 1 ? null : () => app.routines.moveExercise(e.id, i + 1),
-                      ),
-                      AppIconButton(
-                        icon: LucideIcons.x,
-                        tooltip: 'Remove Exercise',
-                        onPressed: () => app.routines.removeExercise(e.id),
-                      ),
-                    ]),
-                    const SizedBox(height: 4),
-                    if (e.sets.isNotEmpty)
-                      AppGroup(children: [
-                        for (final (n, s) in e.sets.indexed)
-                          _TargetSetRow(key: ValueKey(s.id), app: app, set: s, type: e.exercise.type, number: n + 1),
-                      ]),
-                    AppButton('Add Set', kind: AppButtonKind.text, icon: LucideIcons.plus, small: true, onPressed: () {
-                      // A new target Set copies the last one.
-                      final last = e.sets.lastOrNull;
-                      app.routines.addSet(e.id,
-                          weightKg: last?.weightKg,
-                          reps: last?.reps ?? (e.exercise.type.hasReps ? 8 : null),
-                          durationSeconds: last?.durationSeconds,
-                          distanceKm: last?.distanceKm);
-                    }),
-                    const SizedBox(height: 8),
                   ],
-                ],
+                ),
               ),
             );
           },
         ),
       );
-}
-
-/// One target Set. Weight and reps edit in place and save on each change.
-class _TargetSetRow extends StatefulWidget {
-  const _TargetSetRow({super.key, required this.app, required this.set, required this.type, required this.number});
-
-  final AppLayer app;
-  final RoutineSet set;
-  final ExerciseType type;
-  final int number;
-
-  @override
-  State<_TargetSetRow> createState() => _TargetSetRowState();
-}
-
-class _TargetSetRowState extends State<_TargetSetRow> {
-  late final _weight = TextEditingController(text: _num(widget.set.weightKg));
-  late final _reps = TextEditingController(text: _num(widget.set.reps));
-
-  @override
-  void dispose() {
-    _weight.dispose();
-    _reps.dispose();
-    super.dispose();
-  }
-
-  void _save() => widget.app.routines.updateSet(widget.set.id,
-      weightKg: widget.type.hasWeight ? double.tryParse(_weight.text.trim().replaceAll(',', '.')) : widget.set.weightKg,
-      reps: widget.type.hasReps ? int.tryParse(_reps.text.trim()) : widget.set.reps);
-
-  Widget _field(TextEditingController c, String label, {required bool decimal}) => SizedBox(
-        width: 84,
-        child: ShadInput(
-          controller: c,
-          onChanged: (_) => _save(),
-          keyboardType: TextInputType.numberWithOptions(decimal: decimal),
-          trailing: Text(label, style: AppText.caption),
-        ),
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    final s = widget.set;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
-      child: Row(spacing: 8, children: [
-        SizedBox(
-          width: 56,
-          child: Text('Set ${widget.number}${s.type == SetType.normal ? '' : '\n${s.type.label}'}', style: AppText.label),
-        ),
-        const Spacer(),
-        if (widget.type.hasWeight) _field(_weight, 'kg', decimal: true),
-        if (widget.type.hasReps) _field(_reps, 'reps', decimal: false),
-        if (widget.type.hasDuration && s.durationSeconds != null) Text('${s.durationSeconds! ~/ 60} min', style: AppText.body),
-        if (widget.type.hasDistance && s.distanceKm != null) Text('${_num(s.distanceKm)} km', style: AppText.body),
-        AppIconButton(
-          icon: LucideIcons.circleMinus,
-          tooltip: 'Remove Set',
-          onPressed: () => widget.app.routines.removeSet(s.id),
-        ),
-      ]),
-    );
-  }
 }
 
 /// Asks for a name, creates the Routine and opens its editor.

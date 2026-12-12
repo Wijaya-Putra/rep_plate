@@ -117,7 +117,8 @@ ShadThemeData appTheme() {
     inputTheme: ShadInputTheme(
       style: AppText.input,
       placeholderStyle: AppText.input.copyWith(color: AppColors.placeholder),
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      // ShadInput puts its content at the top, so equal vertical padding centres the text.
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       constraints: const BoxConstraints(minHeight: 48),
       decoration: _box(AppColors.card, AppColors.border, AppRadius.input),
     ),
