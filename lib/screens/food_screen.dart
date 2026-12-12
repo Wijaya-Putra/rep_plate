@@ -609,29 +609,29 @@ class _FoodStatsState extends State<FoodStats> {
               if (_period == FoodPeriod.day)
                 FoodDayCard(totals: d[4] as Map<Nutrient, NutrientTotal>, targets: d[3] as DailyTargets?)
               else
-              AppCard(
-                padding: const EdgeInsets.all(16),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('Daily average', style: AppText.bodySmall),
-                        AppStat(formatAmount(logged == 0 ? total : total / logged), unit: 'kcal', size: 34),
+                AppCard(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          const Text('Daily average', style: AppText.bodySmall),
+                          AppStat(formatAmount(logged == 0 ? total : total / logged), unit: 'kcal', size: 34),
+                        ]),
+                      ),
+                      Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                        const Text('Week total', style: AppText.bodySmall),
+                        Text('${formatAmount(total)} kcal', style: AppText.cardTitle),
                       ]),
-                    ),
-                    Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      const Text('Week total', style: AppText.bodySmall),
-                      Text('${formatAmount(total)} kcal', style: AppText.cardTitle),
                     ]),
+                    _chart(days, target),
+                    if (target != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text('Dashed line: Calorie Target (${formatAmount(target.toDouble())})', style: AppText.caption),
+                      ),
                   ]),
-                  _chart(days, target),
-                  if (target != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text('Dashed line: Calorie Target (${formatAmount(target.toDouble())})', style: AppText.caption),
-                    ),
-                ]),
-              ),
+                ),
               const SizedBox(height: 10),
               AppCard(
                 padding: const EdgeInsets.all(16),
