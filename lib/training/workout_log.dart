@@ -50,6 +50,12 @@ class LoggedExercise {
       _oneOffRest ?? (exercise.restSeconds == null ? null : Duration(seconds: exercise.restSeconds!));
 }
 
+/// The values of a Set, as the edit screen of a past Workout saves them.
+typedef SetValues = ({SetType type, double? weightKg, int? reps, int? durationSeconds, double? distanceKm});
+
+/// One Exercise of a saved past Workout. [id] is null for a new one.
+typedef ExerciseValues = ({int? id, int exerciseId, List<SetValues> sets});
+
 /// Live Workouts and past Workouts.
 class WorkoutLog {
   WorkoutLog(this._db, this._changed, this._clock, this._rest);
@@ -100,6 +106,73 @@ class WorkoutLog {
     });
     _changed();
     return id;
+  }
+
+  /// Starts a Workout now with the name, Exercises, Sets and Supersets of [workoutId], all unticked.
+  Future<int> repeatWorkout(int workoutId) async {
+    final source = await workout(workoutId);
+    final id = await _db.transaction(() async {
+      final id = await _db
+          .into(_db.workouts)
+          .insert(WorkoutsCompanion.insert(startedAt: _clock.now(), name: Value(source.name)));
+      for (final e in source.exercises) {
+        final logged = await _insertExercise(id, e.exercise.id);
+        await (_db.update(_db.workoutExercises)..where((x) => x.id.equals(logged)))
+            .write(WorkoutExercisesCompanion(supersetGroup: Value(e.supersetGroup)));
+        for (final s in e.sets) {
+          await _insertSet(logged,
+              type: s.type,
+              weightKg: s.weightKg,
+              reps: s.reps,
+              durationSeconds: s.durationSeconds,
+              distanceKm: s.distanceKm);
+        }
+      }
+      return id;
+    });
+    _changed();
+    return id;
+  }
+
+  /// A finished, empty Workout at noon of [day], for a day that has none. Returns its id.
+  Future<int> logPastWorkout(DateTime day) async {
+    final id = await _db.into(_db.workouts).insert(WorkoutsCompanion.insert(
+        startedAt: DateTime(day.year, day.month, day.day, 12), durationSeconds: const Value(0)));
+    _changed();
+    return id;
+  }
+
+  /// Replaces a past Workout with what the edit screen shows. Exercises that are not in [exercises]
+  /// are removed; the others keep their note and Superset. All saved Sets are ticked.
+  Future<void> saveWorkout(int id,
+      {required String name,
+      required DateTime startedAt,
+      required Duration duration,
+      required List<ExerciseValues> exercises}) async {
+    await _db.transaction(() async {
+      await (_db.update(_db.workouts)..where((w) => w.id.equals(id))).write(WorkoutsCompanion(
+          name: Value(name), startedAt: Value(startedAt), durationSeconds: Value(duration.inSeconds)));
+      await (_db.delete(_db.workoutSets)..where((s) => s.workoutExerciseId.isInQuery(_loggedIds(id)))).go();
+      final kept = [for (final e in exercises) ?e.id];
+      await (_db.delete(_db.workoutExercises)..where((e) => e.workoutId.equals(id) & e.id.isNotIn(kept))).go();
+      for (final (position, e) in exercises.indexed) {
+        final logged = e.id ?? await _insertExercise(id, e.exerciseId);
+        await (_db.update(_db.workoutExercises)..where((x) => x.id.equals(logged)))
+            .write(WorkoutExercisesCompanion(position: Value(position)));
+        for (final s in e.sets) {
+          await _db.into(_db.workoutSets).insert(WorkoutSetsCompanion.insert(
+              workoutExerciseId: logged,
+              type: s.type,
+              weightKg: Value(s.weightKg),
+              reps: Value(s.reps),
+              durationSeconds: Value(s.durationSeconds),
+              distanceKm: Value(s.distanceKm),
+              done: const Value(true)));
+        }
+      }
+      await _dissolveLone(id);
+    });
+    _changed();
   }
 
   Future<void> renameWorkout(int id, String name) async {

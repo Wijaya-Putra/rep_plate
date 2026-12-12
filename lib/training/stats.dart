@@ -62,13 +62,14 @@ class ExerciseSession {
 
 enum WeekMeasure { duration, volume, reps }
 
-/// A finished Workout for the Home list. [personalRecords] counts Exercises where this Workout
-/// lifted more than every earlier Workout did.
+/// A finished Workout with its totals. [records] has, by Exercise id, the best Set of each Exercise
+/// where this Workout lifted more than every earlier Workout did.
 class RecentWorkout {
-  const RecentWorkout(this.workout, this.summary, this.personalRecords);
+  const RecentWorkout(this.workout, this.summary, this.records);
   final Workout workout;
   final WorkoutSummary summary;
-  final int personalRecords;
+  final Map<int, WorkoutSet> records;
+  int get personalRecords => records.length;
 }
 
 /// A ticked Set that beat [beatKg], the heaviest weight of its Exercise until then.
@@ -94,8 +95,10 @@ class TrainingStats {
   Iterable<WorkoutSet> _working(LoggedExercise e) =>
       e.sets.where((s) => s.type != SetType.warmUp);
 
-  Future<WorkoutSummary> summary(int workoutId) async {
-    final w = await _workoutLog.workout(workoutId);
+  Future<WorkoutSummary> summary(int workoutId) async =>
+      _summarize(await _workoutLog.workout(workoutId), await _weightKg());
+
+  WorkoutSummary _summarize(Workout w, double? kg) {
     var volume = 0.0;
     var reps = 0;
     for (final e in w.exercises) {
@@ -106,7 +109,6 @@ class TrainingStats {
         }
       }
     }
-    final kg = await _weightKg();
     final hours = w.duration == null ? null : w.duration!.inSeconds / 3600;
     return WorkoutSummary(
       volume,
@@ -153,20 +155,33 @@ class TrainingStats {
     return days;
   }
 
-  /// The newest finished Workouts with their totals and Personal Record count.
-  Future<List<RecentWorkout>> recent({int limit = 5}) async {
+  /// The newest finished Workouts with their totals and Personal Records; all of them when [limit] is null.
+  Future<List<RecentWorkout>> recent({int? limit = 5}) async {
     final all = await _workoutLog.pastWorkouts(); // newest first
-    double top(LoggedExercise e) => _working(e).fold(0.0, (m, s) => max(m, s.weightKg ?? 0));
-    return [
-      for (final (i, w) in all.take(limit).indexed)
-        RecentWorkout(w, await summary(w.id), [
-          for (final e in w.exercises.where((e) => _external(e.exercise.type)))
-            if (top(e) > 0 &&
-                all.skip(i + 1).any((o) => o.exercises.any((x) => x.exercise.id == e.exercise.id && top(x) > 0)) &&
-                all.skip(i + 1).every((o) => o.exercises.where((x) => x.exercise.id == e.exercise.id).every((x) => top(x) < top(e))))
-              e,
-        ].length),
-    ];
+    final kg = await _weightKg();
+    final best = <int, double>{}; // heaviest weight of each Exercise so far
+    final result = <RecentWorkout>[];
+    for (final w in all.reversed) {
+      final tops = <int, WorkoutSet>{};
+      for (final e in w.exercises.where((e) => _external(e.exercise.type))) {
+        for (final s in _working(e)) {
+          final top = tops[e.exercise.id];
+          final (weight, reps) = (s.weightKg ?? 0, s.reps ?? 0);
+          if (top == null || weight > top.weightKg! || (weight == top.weightKg && reps > (top.reps ?? 0))) {
+            if (weight > 0) tops[e.exercise.id] = s;
+          }
+        }
+      }
+      final records = <int, WorkoutSet>{};
+      for (final MapEntry(key: exercise, value: set) in tops.entries) {
+        final earlier = best[exercise];
+        if (earlier != null && set.weightKg! > earlier) records[exercise] = set;
+        best[exercise] = max(earlier ?? 0, set.weightKg!);
+      }
+      result.add(RecentWorkout(w, _summarize(w, kg), records));
+    }
+    final newest = result.reversed;
+    return (limit == null ? newest : newest.take(limit)).toList();
   }
 
   /// The Personal Record that the ticked Set [setId] of a Workout in progress made, or null.

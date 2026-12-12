@@ -1,0 +1,164 @@
+import 'package:drift/native.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rep_plate/app_layer.dart';
+import 'package:rep_plate/database.dart';
+import 'package:rep_plate/design.dart';
+import 'package:rep_plate/screens/history_screens.dart';
+import 'package:rep_plate/screens/profile_shortcuts.dart';
+import 'package:rep_plate/screens/ui.dart';
+import 'package:rep_plate/screens/weight_screen.dart';
+import 'package:rep_plate/screens/workout_screen.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+
+class _Clock implements Clock {
+  DateTime time = DateTime(2026, 12, 2, 18);
+  @override
+  DateTime now() => time;
+}
+
+void main() {
+  late AppLayer app;
+  late _Clock clock;
+  setUp(() {
+    clock = _Clock();
+    app = AppLayer(AppDatabase(NativeDatabase.memory()), clock: clock);
+  });
+  tearDown(() => app.close());
+
+  Future<void> settle(WidgetTester t) async {
+    for (var i = 0; i < 4; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await t.pump(const Duration(milliseconds: 300));
+    }
+  }
+
+  Future<void> show(WidgetTester t, Widget page) async {
+    t.view.physicalSize = const Size(800, 1800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(ShadApp(theme: appTheme(), home: page, builder: appBuilder));
+    await settle(t);
+  }
+
+  Future<void> tap(WidgetTester t, Finder f) async {
+    await t.tap(f);
+    await settle(t);
+  }
+
+  /// A finished one-hour Workout on [day] with one Bench Set of [kg] × 5.
+  Future<int> workout(WidgetTester t, String name, DateTime day, double kg) async {
+    late int w;
+    await t.runAsync(() async {
+      final all = await app.training.exercises(query: 'Bench Test');
+      final bench = all.firstOrNull ?? await app.training.createExercise(name: 'Bench Test', type: ExerciseType.weightReps);
+      clock.time = day;
+      w = await app.workoutLog.startWorkout();
+      await app.workoutLog.renameWorkout(w, name);
+      final e = await app.workoutLog.addExercise(w, bench.id);
+      await app.workoutLog.addSet(e, weightKg: kg, reps: 5);
+      clock.time = day.add(const Duration(hours: 1));
+      await app.workoutLog.finishWorkout(w, tickAll: true);
+    });
+    return w;
+  }
+
+  testWidgets('History groups Workouts by month with the totals of this month', (t) async {
+    await workout(t, 'Legs', DateTime(2026, 11, 30, 18), 70);
+    await workout(t, 'Push day', DateTime(2026, 12, 2, 18), 80);
+    await workout(t, 'Pull day', DateTime(2026, 12, 4, 18), 60);
+    await show(t, WorkoutHistoryScreen(app: app, now: DateTime(2026, 12, 9)));
+    expect(find.text('December 2026'), findsOneWidget);
+    expect(find.text('November 2026'), findsOneWidget);
+    expect(find.text('2h 0m'), findsOneWidget);
+    expect(find.text('700'), findsOneWidget); // 400 + 300 kg of December
+    expect(find.text('Wed 2 Dec · 60 min · 400 kg · 1 PR'), findsOneWidget);
+
+    await tap(t, find.text('Push day'));
+    expect(find.byType(WorkoutDetailScreen), findsOneWidget);
+  });
+
+  testWidgets('a past Workout marks its record and repeats', (t) async {
+    await workout(t, 'Legs', DateTime(2026, 11, 30, 18), 70);
+    final w = await workout(t, 'Push day', DateTime(2026, 12, 2, 18, 5), 80);
+    await show(t, WorkoutDetailScreen(app: app, workoutId: w));
+    expect(find.text('Wed 2 Dec · 18:05 – 19:05'), findsOneWidget);
+    expect(find.text('PR 80×5'), findsOneWidget);
+    expect(find.text('80×5'), findsOneWidget);
+
+    await tap(t, find.text('Repeat this workout'));
+    expect(find.byType(WorkoutScreen), findsOneWidget);
+    final active = await t.runAsync(app.workoutLog.activeWorkout);
+    expect(active!.name, 'Push day');
+    expect(active.exercises.single.sets.single.weightKg, 80);
+  });
+
+  testWidgets('Edit changes name, duration and Sets on Save; Close keeps the old values', (t) async {
+    final w = await workout(t, 'Push day', DateTime(2026, 12, 2, 18), 80);
+    await show(t, WorkoutDetailScreen(app: app, workoutId: w));
+    await tap(t, find.bySemanticsLabel('Edit workout'));
+    await t.enterText(find.byType(EditableText).first, 'Nope');
+    await tap(t, find.bySemanticsLabel('Close'));
+    expect(find.text('Push day'), findsOneWidget);
+
+    await tap(t, find.bySemanticsLabel('Edit workout'));
+    // Name, Duration, weight, reps, Calories Burnt.
+    await t.enterText(find.byType(EditableText).at(0), 'Chest');
+    await t.enterText(find.byType(EditableText).at(1), '45');
+    await t.enterText(find.byType(EditableText).at(2), '85');
+    await tap(t, find.text('+ Add Set'));
+    await tap(t, find.text('Save'));
+    expect(find.byType(EditWorkoutScreen), findsNothing);
+    final saved = (await t.runAsync(() => app.workoutLog.workout(w)))!;
+    expect((saved.name, saved.duration), ('Chest', const Duration(minutes: 45)));
+    expect([for (final s in saved.exercises.single.sets) (s.weightKg, s.reps)], [(85, 5), (85, 5)]);
+    expect(find.text('85×5'), findsNWidgets(2));
+  });
+
+  testWidgets('Delete workout in Edit goes back past the deleted Workout', (t) async {
+    await workout(t, 'Push day', DateTime(2026, 12, 2, 18), 80);
+    await show(t, WorkoutHistoryScreen(app: app, now: DateTime(2026, 12, 9)));
+    await tap(t, find.text('Push day'));
+    await tap(t, find.bySemanticsLabel('Edit workout'));
+    await tap(t, find.text('Delete workout'));
+    await tap(t, find.text('Delete'));
+    expect(find.byType(WorkoutDetailScreen), findsNothing);
+    expect(find.text('No finished Workouts yet'), findsOneWidget);
+  });
+
+  testWidgets('a rest day offers See food and Log a workout', (t) async {
+    await show(t, CalendarPage(app: app, initialMonth: DateTime(2026, 12), now: DateTime(2026, 12, 12)));
+    await tap(t, find.byKey(const ValueKey('day-2026-12-10')));
+    expect(find.text('Rest day. No food logged, no workout.'), findsOneWidget);
+    expect(find.text('See food'), findsOneWidget);
+
+    await tap(t, find.text('Log a workout'));
+    await tap(t, find.bySemanticsLabel('Close'));
+    expect(await t.runAsync(app.workoutLog.pastWorkouts), isEmpty);
+
+    await tap(t, find.text('Log a workout'));
+    await tap(t, find.text('Save'));
+    final logged = (await t.runAsync(app.workoutLog.pastWorkouts))!.single;
+    expect(logged.startedAt, DateTime(2026, 12, 10, 12));
+    expect(find.byKey(const ValueKey('mark-2026-12-10')), findsOneWidget);
+  });
+
+  testWidgets('Log weight starts at the last entry and steps by 0.1 kg; an entry can be deleted', (t) async {
+    await t.runAsync(() => app.review.logWeight(78.2, date: DateTime(2026, 12, 1)));
+    await show(t, WeightScreen(app: app));
+    await tap(t, find.text('Log weight'));
+    expect(find.textContaining('Last entry: 78.2 kg'), findsOneWidget);
+    await tap(t, find.bySemanticsLabel('0.1 kg more'));
+    await tap(t, find.bySemanticsLabel('0.1 kg more'));
+    await tap(t, find.bySemanticsLabel('0.1 kg less'));
+    await tap(t, find.text('Save'));
+    var entries = (await t.runAsync(app.review.weightEntries))!;
+    expect([for (final e in entries) e.kg], [78.2, 78.3]);
+
+    await tap(t, find.byWidgetPredicate((w) => w is AppIconButton && w.tooltip == 'Options for Tue 1 Dec'));
+    expect(find.text('Edit Weight Entry'), findsOneWidget);
+    await tap(t, find.text('Delete entry'));
+    entries = (await t.runAsync(app.review.weightEntries))!;
+    expect([for (final e in entries) e.kg], [78.3]);
+  });
+}
