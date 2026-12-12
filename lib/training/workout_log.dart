@@ -48,13 +48,14 @@ class WorkoutLog {
               ..orderBy([(e) => OrderingTerm(expression: e.position)]))
             .get();
         for (final e in exercises) {
-          final logged = await addExercise(id, e.exerciseId);
+          // The private inserts send no change notice: a listener's query would join this transaction.
+          final logged = await _insertExercise(id, e.exerciseId);
           final sets = await (_db.select(_db.routineSets)
                 ..where((s) => s.routineExerciseId.equals(e.id))
                 ..orderBy([(s) => OrderingTerm(expression: s.id)]))
               .get();
           for (final s in sets) {
-            await addSet(logged,
+            await _insertSet(logged,
                 type: s.type,
                 weightKg: s.weightKg,
                 reps: s.reps,
@@ -136,12 +137,16 @@ class WorkoutLog {
 
   /// Adds [exerciseId] at the end of the Workout. Returns the logged Exercise id.
   Future<int> addExercise(int workoutId, int exerciseId) async {
-    final count = (await (_db.select(_db.workoutExercises)..where((e) => e.workoutId.equals(workoutId))).get())
-        .length;
-    final id = await _db.into(_db.workoutExercises).insert(
-        WorkoutExercisesCompanion.insert(workoutId: workoutId, exerciseId: exerciseId, position: count));
+    final id = await _insertExercise(workoutId, exerciseId);
     _changed();
     return id;
+  }
+
+  Future<int> _insertExercise(int workoutId, int exerciseId) async {
+    final count = (await (_db.select(_db.workoutExercises)..where((e) => e.workoutId.equals(workoutId))).get())
+        .length;
+    return _db.into(_db.workoutExercises).insert(
+        WorkoutExercisesCompanion.insert(workoutId: workoutId, exerciseId: exerciseId, position: count));
   }
 
   /// Removes the logged Exercise and its Sets.
@@ -181,7 +186,15 @@ class WorkoutLog {
   /// Adds a Set at the end of the logged Exercise. Returns the Set id.
   Future<int> addSet(int loggedExerciseId,
       {SetType type = SetType.normal, double? weightKg, int? reps, int? durationSeconds, double? distanceKm}) async {
-    final id = await _db.into(_db.workoutSets).insert(WorkoutSetsCompanion.insert(
+    final id = await _insertSet(loggedExerciseId,
+        type: type, weightKg: weightKg, reps: reps, durationSeconds: durationSeconds, distanceKm: distanceKm);
+    _changed();
+    return id;
+  }
+
+  Future<int> _insertSet(int loggedExerciseId,
+      {required SetType type, double? weightKg, int? reps, int? durationSeconds, double? distanceKm}) {
+    return _db.into(_db.workoutSets).insert(WorkoutSetsCompanion.insert(
           workoutExerciseId: loggedExerciseId,
           type: type,
           weightKg: Value(weightKg),
@@ -189,8 +202,6 @@ class WorkoutLog {
           durationSeconds: Value(durationSeconds),
           distanceKm: Value(distanceKm),
         ));
-    _changed();
-    return id;
   }
 
   /// Replaces the Set's type and fields (a null field is cleared).
