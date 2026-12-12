@@ -103,10 +103,15 @@ class AppLayer extends ChangeNotifier {
     return reminders.schedule();
   }
 
-  Future<void> _restored() {
+  Future<void> _restored() async {
     settingsChanges.value++;
     _profileChanged();
-    return reminders.schedule();
+    try {
+      await reminders.schedule();
+    } catch (e) {
+      // The import is done, so this must not fail it. The app plans the reminders again at its next start.
+      debugPrint('Reminders not scheduled after the import: $e');
+    }
   }
 
   void _profileChanged() {
