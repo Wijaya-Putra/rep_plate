@@ -49,17 +49,7 @@ Future<int?> pickMealSlot(BuildContext context, AppLayer app,
                   ]),
                 ),
                 const SizedBox(width: 14),
-                Container(
-                  width: 22,
-                  height: 22,
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(width: 2, color: s.id == selected ? AppColors.primary : AppColors.placeholder)),
-                  child: s.id == selected
-                      ? const DecoratedBox(decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle))
-                      : null,
-                ),
+                RadioDot(s.id == selected),
               ]),
             ),
           ),
@@ -85,4 +75,24 @@ Future<int?> pickMealSlot(BuildContext context, AppLayer app,
       ),
     ]),
   );
+}
+
+/// The 22 px radio mark of a choice row.
+class RadioDot extends StatelessWidget {
+  const RadioDot(this.selected, {super.key});
+
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 22,
+        height: 22,
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(width: 2, color: selected ? AppColors.primary : AppColors.placeholder)),
+        child: selected
+            ? const DecoratedBox(decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle))
+            : null,
+      );
 }
