@@ -10,6 +10,7 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
 import 'package:rep_plate/main.dart';
+import 'package:rep_plate/screens/home_screen.dart';
 import 'package:rep_plate/screens/onboarding_screen.dart';
 import 'package:rep_plate/screens/ui.dart';
 
@@ -137,7 +138,7 @@ void main() {
     await tester.pumpWidget(RepPlateApp(app: app));
     await settle(tester);
     expect(find.text('I have a backup file'), findsNothing);
-    expect(find.byType(HomeTab), findsOneWidget);
+    expect(find.byType(HomeBody), findsOneWidget);
   });
 
   testWidgets('"I have a backup file" restores without setup', (tester) async {
@@ -157,7 +158,7 @@ void main() {
     await tap(tester, 'I have a backup file');
     await tap(tester, 'Replace with backup');
     await tap(tester, 'Done');
-    expect(find.byType(HomeTab), findsOneWidget);
+    expect(find.byType(HomeBody), findsOneWidget);
     expect(await tester.runAsync(app.profile), profile);
   });
 

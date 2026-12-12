@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'ui.dart';
 
 /// A popup with a round icon, a title, a text and full-width buttons below each other.
@@ -63,7 +64,7 @@ Future<T?> _ask<T>(
 Future<bool?> askUnticked(BuildContext context, int count) => _ask<bool?>(
   context,
   icon: LucideIcons.triangleAlert,
-  color: const Color(0xFFB45309),
+  color: AppColors.warningDeep,
   tint: AppColors.warningTint,
   title: count == 1 ? "1 Set isn't ticked" : "$count Sets aren't ticked",
   body:
@@ -100,7 +101,7 @@ Future<bool> confirmDiscard(BuildContext context, Workout w) async {
 
 /// "New PR!" message at the top of the screen. It goes away by itself.
 void showNewRecord(BuildContext context, NewRecord r) {
-  String kg(double v) => '${v.toString().replaceAll(RegExp(r'\.0$'), '')} kg';
+  String kg(double v) => '${plainNumber(v)} kg';
   final reps = r.set.reps;
   ShadToaster.of(context).show(
     ShadToast(
@@ -137,7 +138,7 @@ void showNewRecord(BuildContext context, NewRecord r) {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF78350F),
+                      color: AppColors.warningDarkInk,
                     ),
                   ),
                   Text(

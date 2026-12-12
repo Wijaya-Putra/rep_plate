@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'food_log_screen.dart';
 import 'ui.dart';
 
@@ -25,7 +26,7 @@ class _ServingFormScreenState extends State<ServingFormScreen> {
   final _form = GlobalKey<ShadFormState>();
   late final _name = TextEditingController(text: widget.serving?.name);
   late final _grams = TextEditingController(
-      text: (widget.serving?.grams ?? widget.grams)?.toString().replaceAll(RegExp(r'\.0$'), ''));
+      text: plainNumber(widget.serving?.grams ?? widget.grams));
   late bool _weighed = widget.serving?.weighed ?? true;
 
   @override
@@ -49,6 +50,15 @@ class _ServingFormScreenState extends State<ServingFormScreen> {
       s = Serving(old.id, name, grams, _weighed);
     }
     if (mounted) Navigator.of(context).pop(s);
+  }
+
+  Future<void> _delete() async {
+    final old = widget.serving!;
+    final ok = await confirmDialog(context,
+        title: 'Delete ${old.name}?', body: 'Entries already logged stay.', confirm: 'Delete', destructive: true);
+    if (!ok) return;
+    await widget.app.nutrition.deleteServing(old.id);
+    if (mounted) Navigator.of(context).pop();
   }
 
   @override
@@ -110,6 +120,7 @@ class _ServingFormScreenState extends State<ServingFormScreen> {
                     style: AppText.cardTitle.copyWith(fontSize: 14)),
               ]),
             ),
+            if (widget.serving != null) ...[gap, DeleteRow('Delete serving', onTap: _delete)],
           ],
         ),
       ),

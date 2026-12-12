@@ -105,7 +105,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
     final navigator = Navigator.of(context);
     final name = _name.text.trim();
     await widget.app.routines.save(widget.routineId, name: name.isEmpty ? _storedName : name, exercises: _exercises!);
-    navigator.pop();
+    navigator.pop(true);
   }
 
   /// [to] is the index after removal.
@@ -326,14 +326,13 @@ class _TargetSetRow extends StatefulWidget {
 }
 
 class _TargetSetRowState extends State<_TargetSetRow> {
-  static String _text(num? v) => v == null ? '' : v.toString().replaceAll(RegExp(r'\.0$'), '');
   static double? _parse(String s) => double.tryParse(s.trim().replaceAll(',', '.'));
 
-  late final _weight = TextEditingController(text: _text(widget.set.weightKg));
-  late final _reps = TextEditingController(text: _text(widget.set.reps));
+  late final _weight = TextEditingController(text: plainNumber(widget.set.weightKg));
+  late final _reps = TextEditingController(text: plainNumber(widget.set.reps));
   late final _minutes = TextEditingController(
-      text: _text(widget.set.durationSeconds == null ? null : widget.set.durationSeconds! / 60));
-  late final _distance = TextEditingController(text: _text(widget.set.distanceKm));
+      text: plainNumber(widget.set.durationSeconds == null ? null : widget.set.durationSeconds! / 60));
+  late final _distance = TextEditingController(text: plainNumber(widget.set.distanceKm));
 
   @override
   void dispose() {
@@ -352,12 +351,7 @@ class _TargetSetRowState extends State<_TargetSetRow> {
   Widget build(BuildContext context) {
     final s = widget.set;
     final t = widget.type;
-    final mark = switch (s.type) {
-      SetType.warmUp => 'W',
-      SetType.dropSet => 'D',
-      SetType.failure => 'F',
-      SetType.normal => '${widget.number}',
-    };
+    final mark = s.type.mark ?? '${widget.number}';
     final fields = <(TextEditingController, String, bool, void Function(String))>[
       if (t.hasWeight) (_weight, 'Weight', true, (v) => s.weightKg = _parse(v)),
       if (t.hasReps) (_reps, 'Reps', false, (v) => s.reps = int.tryParse(v.trim())),
@@ -396,7 +390,7 @@ class _TargetSetRowState extends State<_TargetSetRow> {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: s.type == SetType.warmUp ? const Color(0xFFC2410C) : AppColors.ink,
+                      color: s.type == SetType.warmUp ? AppColors.warmUp : AppColors.ink,
                     ),
                   ),
                 ),
@@ -428,12 +422,14 @@ class _TargetSetRowState extends State<_TargetSetRow> {
   }
 }
 
-/// Asks for a name, creates the Routine and opens its editor.
+/// Asks for a name, creates the Routine and opens its editor. Leaving without Save deletes it.
 Future<void> createRoutine(BuildContext context, AppLayer app) async {
   final name = await askRoutineName(context, 'New Routine', '');
   if (name == null) return;
   final id = await app.routines.create(name);
-  if (context.mounted) pushScreen<void>(context, RoutineScreen(app: app, routineId: id));
+  if (!context.mounted) return;
+  final saved = await pushScreen<bool>(context, RoutineScreen(app: app, routineId: id));
+  if (saved != true) await app.routines.delete(id);
 }
 
 /// Asks for a Routine name in a dialog. Returns null if cancelled or empty.

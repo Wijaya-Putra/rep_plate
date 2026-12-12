@@ -3,6 +3,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
+import 'food_form_screen.dart';
 import 'food_log_screen.dart';
 import 'ui.dart';
 
@@ -35,7 +37,7 @@ class _MealReviewScreenState extends State<MealReviewScreen> {
   bool _saving = false;
 
   _Row _row(MealItem i) {
-    final grams = TextEditingController(text: i.grams.toString().replaceAll(RegExp(r'\.0$'), ''));
+    final grams = TextEditingController(text: plainNumber(i.grams));
     _fields.add(grams);
     return (item: i, grams: grams);
   }
@@ -64,13 +66,20 @@ class _MealReviewScreenState extends State<MealReviewScreen> {
     return per100 == null ? null : per100 * (parseNumber(r.grams.text) ?? 0) / 100;
   }
 
+  /// Adds a saved Food, or one that the user types in the manual Food form.
   Future<void> _addMissed() async {
     final picks = await widget.app.foodLog.foodPicks();
     if (!mounted) return;
-    if (picks.isEmpty) return showToast(context, 'No saved Foods yet');
-    final p = await pickOne<FoodPick>(context, 'Add food', [for (final p in picks) (p, p.food.name)]);
-    if (p == null || !mounted) return;
-    setState(() => _rows.add(_row(MealItem(p.food.name, p.grams, p.food.per100g, foodId: p.food.id))));
+    var food = (food: null as Food?, grams: 100.0);
+    if (picks.isNotEmpty) {
+      final i = await pickOne<int>(context, 'Add food',
+          [(-1, '+ New food'), for (final (i, p) in picks.indexed) (i, p.food.name)]);
+      if (i == null || !mounted) return;
+      if (i >= 0) food = (food: picks[i].food, grams: picks[i].grams);
+    }
+    final f = food.food ?? await pushScreen<Food>(context, FoodFormScreen(app: widget.app, save: 'Save food'));
+    if (f == null || !mounted) return;
+    setState(() => _rows.add(_row(MealItem(f.name, food.grams, f.per100g, foodId: f.id))));
   }
 
   Future<void> _pickSlot() async {
@@ -146,14 +155,14 @@ class _MealReviewScreenState extends State<MealReviewScreen> {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: AppColors.warningFaint, borderRadius: BorderRadius.circular(12)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Icon(LucideIcons.triangleAlert, size: 20, color: Color(0xFFB45309)),
+            const Icon(LucideIcons.triangleAlert, size: 20, color: AppColors.warningDeep),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                   "Photo estimates can be off by a lot. Check each amount; they'll be saved as low-accuracy entries.",
-                  style: AppText.bodySmall.copyWith(fontSize: 14, height: 20 / 14, color: const Color(0xFF78350F))),
+                  style: AppText.bodySmall.copyWith(fontSize: 14, height: 20 / 14, color: AppColors.warningDarkInk)),
             ),
           ]),
         ),

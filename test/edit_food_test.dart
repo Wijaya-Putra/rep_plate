@@ -1,7 +1,10 @@
 import 'package:drift/native.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
+import 'package:rep_plate/screens/food_form_screen.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 final yesterday = DateTime(2026, 12, 9);
 final today = DateTime(2026, 12, 10);
@@ -84,5 +87,31 @@ void main() {
     final copy = (await app.foodLog.entries(today)).single;
     final original = (await app.foodLog.entries(yesterday)).single;
     expect((copy.amountText, copy.accuracy.level), (original.amountText, original.accuracy.level));
+  });
+
+  testWidgets('Edit food adds a Serving to a Food that has none, and deletes it', (t) async {
+    t.view.physicalSize = const Size(800, 3000);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final rice = await riceLoggedYesterday();
+    await t.pumpWidget(ShadApp(home: FoodFormScreen(app: app, food: rice)));
+    await t.pumpAndSettle();
+    Future<void> tap(String text) async {
+      await t.tap(find.text(text).last);
+      await t.pumpAndSettle();
+    }
+
+    await tap('+ Add serving');
+    await t.enterText(find.byType(EditableText).at(0), '1 piring');
+    await t.enterText(find.byType(EditableText).at(1), '150');
+    await tap('Save serving');
+    expect(find.text('1 piring'), findsOneWidget);
+
+    await tap('1 piring');
+    await tap('Delete serving');
+    await tap('Delete');
+    expect(find.text('1 piring'), findsNothing);
+    expect(await app.nutrition.servings(rice), isEmpty);
+    expect(await app.foodLog.entries(yesterday), hasLength(1));
   });
 }

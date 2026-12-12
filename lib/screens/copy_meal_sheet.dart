@@ -3,10 +3,10 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import 'format_home.dart';
 import 'meal_slot_sheet.dart';
 import 'ui.dart';
 
-const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /// Copies a meal of the last days into the empty Meal Slot [slot] of [day].
 Future<void> showCopyMeal(BuildContext context, AppLayer app,
@@ -61,7 +61,7 @@ class _CopyMealState extends State<_CopyMeal> {
 
   DateTime _daysAgo(int n) => DateTime(widget.today.year, widget.today.month, widget.today.day - n);
 
-  String _chip(DateTime d) => d == _daysAgo(1) ? 'Yesterday' : '${_weekdays[d.weekday - 1]} ${d.day}';
+  String _chip(DateTime d) => d == _daysAgo(1) ? 'Yesterday' : '${weekdayAbbrs[d.weekday - 1]} ${d.day}';
 
   String _into(MealSlot s) {
     final day = widget.day == widget.today

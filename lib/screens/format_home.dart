@@ -2,16 +2,17 @@ import 'package:flutter/widgets.dart';
 
 import '../design.dart';
 
-const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const weekdayAbbrs = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const weekdayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const monthAbbrs = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const monthNames = [
   'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'
 ];
 
 /// "Fri 11 Dec".
-String dayLabel(DateTime d) => '${_days[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}';
+String dayLabel(DateTime d) => '${weekdayAbbrs[d.weekday - 1]} ${d.day} ${monthAbbrs[d.month - 1]}';
 
-String monthAbbr(DateTime d) => _months[d.month - 1];
+String monthAbbr(DateTime d) => monthAbbrs[d.month - 1];
 
 /// "body only" -> "Body only".
 String capitalize(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);

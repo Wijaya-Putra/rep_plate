@@ -8,9 +8,6 @@ import 'backup_screen.dart';
 import 'ui.dart';
 
 // Warning banner colors from the mockup; not shared tokens.
-const _bannerFill = Color(0xFFFEF2F2);
-const _bannerLine = Color(0xFFFECACA);
-const _bannerInk = Color(0xFF7F1D1D);
 
 const _rows = [
   (DeleteCategory.foodEntries, 'Food entries', 'Everything logged in the Food diary'),
@@ -56,7 +53,6 @@ Future<bool> showDeleteSelected(BuildContext context, Map<DeleteCategory, int> c
         "This can't be undone.",
     confirm: 'Delete ${switch (counts.keys.toList()) {
       [DeleteCategory.foodEntries] => countOf(total, 'entry', 'entries'),
-      [DeleteCategory.foodsAndMeals] => countOf(total, 'item', 'items'),
       _ => single == null ? countOf(total, 'record', 'records') : countOf(total, single.$1, single.$2),
     }}',
     destructive: true,
@@ -160,15 +156,15 @@ class _DeleteDataScreenState extends State<DeleteDataScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: _bannerFill,
-              border: Border.all(color: _bannerLine),
+              color: AppColors.destructiveFaint,
+              border: Border.all(color: AppColors.destructiveLine),
               borderRadius: BorderRadius.circular(AppRadius.input),
             ),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
               const Icon(LucideIcons.triangleAlert, size: 20, color: AppColors.destructive),
               Expanded(
                 child: Text.rich(
-                  TextSpan(style: AppText.bodySmall.copyWith(fontSize: 14, height: 20 / 14, color: _bannerInk), children: [
+                  TextSpan(style: AppText.bodySmall.copyWith(fontSize: 14, height: 20 / 14, color: AppColors.destructiveInk), children: [
                     const TextSpan(text: 'Deleted data can\'t be recovered. '),
                     WidgetSpan(
                       alignment: PlaceholderAlignment.baseline,
@@ -177,7 +173,7 @@ class _DeleteDataScreenState extends State<DeleteDataScreen> {
                         onTap: () => pushScreen<void>(context, BackupScreen(app: widget.app)),
                         child: Text('Export a backup',
                             style: AppText.bodySmall.copyWith(
-                                fontSize: 14, height: 20 / 14, color: _bannerInk, fontWeight: FontWeight.w600)),
+                                fontSize: 14, height: 20 / 14, color: AppColors.destructiveInk, fontWeight: FontWeight.w600)),
                       ),
                     ),
                     const TextSpan(text: ' first.'),
@@ -270,7 +266,7 @@ Future<bool> showDeleteConfirm(BuildContext context,
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Close',
-    barrierColor: const Color(0x800F172A),
+    barrierColor: AppColors.scrimStrong,
     pageBuilder: (context, _, _) => _ConfirmDialog(title: title, body: body, confirm: confirm),
   );
   return ok == true;

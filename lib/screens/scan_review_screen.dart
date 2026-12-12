@@ -70,7 +70,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
         },
         decoration: hard
             ? ShadDecoration(
-                color: const Color(0xFFFFFBEB),
+                color: AppColors.warningFaint,
                 border: ShadBorder.all(color: AppColors.warning, width: 2, radius: BorderRadius.circular(AppRadius.input)))
             : null,
         trailing: Text(unit, style: AppText.body.copyWith(fontSize: 14, color: AppColors.inkMuted, fontWeight: FontWeight.w400)),
@@ -94,7 +94,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
         },
         decoration: hard
             ? ShadDecoration(
-                color: const Color(0xFFFFFBEB),
+                color: AppColors.warningFaint,
                 border: ShadBorder.all(color: AppColors.warning, width: 2, radius: BorderRadius.circular(AppRadius.input)))
             : ShadDecoration(color: AppColors.page, border: ShadBorder.none),
         constraints: const BoxConstraints(minHeight: 56),
@@ -121,7 +121,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Text('Label read. Check the numbers before saving.',
-                  style: AppText.bodySmall.copyWith(color: const Color(0xFF14532D))),
+                  style: AppText.bodySmall.copyWith(color: AppColors.successInk)),
             ),
           ]),
         ),

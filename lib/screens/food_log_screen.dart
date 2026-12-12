@@ -3,13 +3,12 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'food_form_screen.dart';
 import 'serving_form_screen.dart';
 import 'ui.dart';
 
 double? parseNumber(String? s) => double.tryParse((s ?? '').trim().replaceAll(',', '.'));
-
-String _plain(double v) => v.toString().replaceAll(RegExp(r'\.0$'), '');
 
 /// Default Meal Slot ids are the indexes of [defaultMealSlots]; falls back to the first slot.
 int defaultSlotFor(DateTime t, List<MealSlot> slots) {
@@ -206,8 +205,8 @@ class EntryScreen extends StatefulWidget {
 
 class _EntryScreenState extends State<EntryScreen> {
   final _form = GlobalKey<ShadFormState>();
-  late final _grams = TextEditingController(text: widget.entry == null ? null : _plain(widget.entry!.grams));
-  late final _count = TextEditingController(text: widget.entry?.serving == null ? '1' : _plain(widget.entry!.serving!.count));
+  late final _grams = TextEditingController(text: widget.entry == null ? null : plainNumber(widget.entry!.grams));
+  late final _count = TextEditingController(text: widget.entry?.serving == null ? '1' : plainNumber(widget.entry!.serving!.count));
   late final DateTime _now = widget.now ?? DateTime.now();
   late Food? _food = widget.food;
   late DateTime _at = widget.entry?.at ?? DateTime(_now.year, _now.month, _now.day, _now.hour, _now.minute);
@@ -396,7 +395,7 @@ class _EntryScreenState extends State<EntryScreen> {
     final name = _serving?.name ?? '';
     final amount = count == null || grams == null
         ? '-'
-        : '${name.startsWith('1 ') ? '${_plain(count)} ${name.substring(2)}' : '${_plain(count)} × $name'}'
+        : '${name.startsWith('1 ') ? '${plainNumber(count)} ${name.substring(2)}' : '${plainNumber(count)} × $name'}'
             ' · ${formatAmount(grams)} g';
     return AppCard(
       child: Row(children: [
@@ -502,7 +501,7 @@ class _Stepper extends StatelessWidget {
 
   void _bump(double by) {
     final v = (parseNumber(controller.text) ?? 0) + by;
-    controller.text = _plain(v < 0 ? 0 : v);
+    controller.text = plainNumber(v < 0 ? 0 : v);
   }
 
   Widget _button(IconData icon, String label, double by) => Semantics(
@@ -535,8 +534,8 @@ class _Stepper extends StatelessWidget {
           ? null
           : Text(unit!, style: AppText.body.copyWith(fontSize: 16, color: AppColors.inkMuted, fontWeight: FontWeight.w400)),
     );
-    final less = _button(LucideIcons.minus, unit == null ? 'Half a serving less' : '${_plain(step)} grams less', -step);
-    final more = _button(LucideIcons.plus, unit == null ? 'Half a serving more' : '${_plain(step)} grams more', step);
+    final less = _button(LucideIcons.minus, unit == null ? 'Half a serving less' : '${plainNumber(step)} grams less', -step);
+    final more = _button(LucideIcons.plus, unit == null ? 'Half a serving more' : '${plainNumber(step)} grams more', step);
     const gap = SizedBox(width: 10);
     if (unit == null) {
       return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

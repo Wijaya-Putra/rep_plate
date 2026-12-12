@@ -6,7 +6,8 @@ import 'package:timezone/timezone.dart' as tz;
 import 'rest_timer.dart';
 
 /// Schedules the notification with an exact Android alarm, so it fires with the screen off.
-/// Not unit tested: it needs a phone.
+/// It does not call `initialize`: the plugin is one object, and that would remove the tap handler of the
+/// Weekly Review. The alarm itself needs a phone to test.
 class AndroidRestNotifier implements RestNotifier {
   static const _id = 38;
   final _plugin = FlutterLocalNotificationsPlugin();
@@ -15,8 +16,6 @@ class AndroidRestNotifier implements RestNotifier {
   Future<void> _init() => _ready ??= () async {
         tz.initializeTimeZones();
         tz.setLocalLocation(tz.getLocation((await FlutterTimezone.getLocalTimezone()).identifier));
-        await _plugin.initialize(
-            settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
         final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
         await android?.requestNotificationsPermission();
         await android?.requestExactAlarmsPermission();
@@ -34,6 +33,7 @@ class AndroidRestNotifier implements RestNotifier {
       notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
               vibrate ? 'rest_timer' : 'rest_timer_still', vibrate ? 'Rest timer' : 'Rest timer (no vibration)',
+              icon: '@mipmap/ic_launcher',
               enableVibration: vibrate, importance: Importance.high, priority: Priority.high)),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
     );

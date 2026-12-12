@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
 import 'package:rep_plate/main.dart';
+import 'package:rep_plate/screens/home_screen.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 const profile = Profile(sex: Sex.female, ageYears: 25, heightCm: 165, weightKg: 60.5,
@@ -50,12 +51,12 @@ void main() {
     for (final label in ['Home', 'Food', 'Workout', 'Profile']) {
       expect(find.text(label), findsOneWidget);
     }
-    final home = tester.element(find.byType(HomeTab));
+    final home = tester.element(find.byType(HomeBody));
     await tester.tap(find.text('Workout'));
     await tester.pump();
     await tester.tap(find.text('Home'));
     await tester.pump();
-    expect(tester.element(find.byType(HomeTab)), same(home));
+    expect(tester.element(find.byType(HomeBody)), same(home));
     expect(find.byType(WorkoutTab, skipOffstage: false), findsOneWidget);
   });
 

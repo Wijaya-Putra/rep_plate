@@ -17,15 +17,12 @@ String _duration(Duration d) => d.inHours > 0
     ? '${d.inHours}h ${d.inMinutes % 60}min'
     : '${d.inMinutes}min ${(d.inSeconds % 60).toString().padLeft(2, '0')}s';
 
-String _num(num? v) =>
-    v == null ? '' : v.toString().replaceAll(RegExp(r'\.0$'), '');
-
 /// The same Set in the last Workout, e.g. "80 kg × 5".
 String _previous(WorkoutSet s) => [
-  if (s.weightKg != null) '${_num(s.weightKg)} kg',
+  if (s.weightKg != null) '${plainNumber(s.weightKg)} kg',
   if (s.reps != null) '${s.reps}',
   if (s.durationSeconds != null) '${s.durationSeconds! ~/ 60} min',
-  if (s.distanceKm != null) '${_num(s.distanceKm)} km',
+  if (s.distanceKm != null) '${plainNumber(s.distanceKm)} km',
 ].join(' × ');
 
 /// One input column of a Set row: header label, flex share and input width.
@@ -119,10 +116,9 @@ class WorkoutScreen extends StatelessWidget {
   SupersetPlace? _superset(Workout w, LoggedExercise e) {
     final group = e.supersetGroup;
     if (group == null) return null;
-    final groups = {for (final o in w.exercises) ?o.supersetGroup}.toList();
     final i = w.exercises.indexOf(e);
     return (
-      letter: String.fromCharCode(65 + groups.indexOf(group)),
+      letter: w.supersetLetter(group),
       first: w.exercises.indexWhere((o) => o.supersetGroup == group) == i,
       joined: i > 0 && w.exercises[i - 1].supersetGroup == group,
       rest: w.lastOfSuperset(e),
@@ -301,7 +297,7 @@ class _Stats extends StatelessWidget {
                     ),
                   ),
                 ),
-          _cell('Volume', '${_num(volume.round())} kg'),
+          _cell('Volume', '${plainNumber(volume.round())} kg'),
           _cell('Sets', '${done.length}'),
         ],
       ),
@@ -647,17 +643,17 @@ class _SetRowState extends State<_SetRow> {
   static double? _parse(String s) =>
       double.tryParse(s.trim().replaceAll(',', '.'));
 
-  late final _weight = TextEditingController(text: _num(widget.set.weightKg));
-  late final _reps = TextEditingController(text: _num(widget.set.reps));
+  late final _weight = TextEditingController(text: plainNumber(widget.set.weightKg));
+  late final _reps = TextEditingController(text: plainNumber(widget.set.reps));
   late final _minutes = TextEditingController(
-    text: _num(
+    text: plainNumber(
       widget.set.durationSeconds == null
           ? null
           : widget.set.durationSeconds! / 60,
     ),
   );
   late final _distance = TextEditingController(
-    text: _num(widget.set.distanceKm),
+    text: plainNumber(widget.set.distanceKm),
   );
 
   @override
@@ -694,12 +690,7 @@ class _SetRowState extends State<_SetRow> {
     }
   }
 
-  String get _mark => switch (widget.set.type) {
-    SetType.warmUp => 'W',
-    SetType.dropSet => 'D',
-    SetType.failure => 'F',
-    SetType.normal => '${widget.number}',
-  };
+  String get _mark => widget.set.type.mark ?? '${widget.number}';
 
   @override
   Widget build(BuildContext context) {
@@ -743,7 +734,7 @@ class _SetRowState extends State<_SetRow> {
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: s.type == SetType.warmUp
-                          ? const Color(0xFFC2410C)
+                          ? AppColors.warmUp
                           : AppColors.ink,
                     ),
                   ),
@@ -778,7 +769,7 @@ class _SetRowState extends State<_SetRow> {
                 child: NumInput(
                   controller: f.$1,
                   label: '${f.$3}, set $_mark',
-                  placeholder: _num(f.$2),
+                  placeholder: plainNumber(f.$2),
                   width: widget.columns[i].width,
                   decimal: f.$4,
                   filled: !s.done,
@@ -996,7 +987,7 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
                 child: const Icon(
                   LucideIcons.check,
                   size: 24,
-                  color: Color(0xFF15803D),
+                  color: AppColors.successDeep,
                 ),
               ),
               const SizedBox(width: 12),
@@ -1045,7 +1036,7 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
                 const Icon(
                   LucideIcons.flame,
                   size: 16,
-                  color: Color(0xFFB45309),
+                  color: AppColors.warningDeep,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -1143,12 +1134,12 @@ class _RestBar extends StatelessWidget {
               Container(
                 height: 4,
                 alignment: Alignment.centerLeft,
-                color: const Color(0xFF1E40AF),
+                color: AppColors.primaryDeep,
                 child: FractionallySizedBox(
                   widthFactor: fraction,
                   child: const SizedBox(
                     height: 4,
-                    child: ColoredBox(color: Color(0xFF93C5FD)),
+                    child: ColoredBox(color: AppColors.primarySoft),
                   ),
                 ),
               ),
@@ -1256,7 +1247,7 @@ class ActiveWorkoutBar extends StatelessWidget {
                   width: 10,
                   height: 10,
                   decoration: const BoxDecoration(
-                    color: Color(0xFF4ADE80),
+                    color: AppColors.successBright,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -1294,7 +1285,7 @@ class ActiveWorkoutBar extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppText.bodySmall.copyWith(
-                                color: const Color(0xFFCBD5E1),
+                                color: AppColors.handle,
                               ),
                             ),
                         ],

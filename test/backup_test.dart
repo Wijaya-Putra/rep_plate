@@ -57,6 +57,16 @@ void main() {
     expect(await target.backup.export(), await source.backup.export());
   });
 
+  test('a reminder that cannot be rescheduled does not fail a finished import', () async {
+    await fill(source);
+    final phone = AppLayer(AppDatabase(NativeDatabase.memory()), reminderNotifier: _BrokenReminders());
+    addTearDown(phone.close);
+
+    await phone.backup.import(await source.backup.export());
+
+    expect(await phone.profile(), profile);
+  });
+
   test('a backup from a newer schema version is refused and changes nothing', () async {
     await fill(target);
     final before = await target.backup.export();
@@ -110,6 +120,13 @@ void main() {
       expect(() => target.backup.read(bad), throwsA(isA<BackupException>()));
     }
   });
+}
+
+class _BrokenReminders implements ReminderNotifier {
+  @override
+  Future<void> schedule(Reminder reminder, DateTime at) async => throw StateError('no notifications');
+  @override
+  Future<void> cancel(Reminder reminder) async => throw StateError('no notifications');
 }
 
 class _Clock implements Clock {

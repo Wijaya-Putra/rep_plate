@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../app_layer.dart';
 import '../format.dart';
 import 'about_screen.dart';
+import 'format_home.dart';
 import 'ui.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -11,15 +12,13 @@ class SettingsScreen extends StatelessWidget {
 
   final AppLayer app;
 
-  static const _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-
   Future<void> _pickRest(BuildContext context) async {
     final rest = await pickOne(context, 'Default Rest Timer', [for (final d in restOptions) (d, restLabel(d))]);
     if (rest != null) await app.settings.save(defaultRest: rest);
   }
 
   Future<void> _pickDay(BuildContext context) async {
-    final day = await pickOne(context, 'First day of the week', [for (final (i, d) in _days.indexed) (i + 1, d)]);
+    final day = await pickOne(context, 'First day of the week', [for (final (i, d) in weekdayNames.indexed) (i + 1, d)]);
     if (day != null) await app.settings.save(weekStartDay: day);
   }
 
@@ -44,13 +43,13 @@ class SettingsScreen extends StatelessWidget {
 
   Future<void> _editWeightTime(BuildContext context, AppSettings s) async {
     final day = await pickOne(context, 'Log weight', [
-      (true, 'Day: ${_days[s.weightReminderDay - 1]}'),
+      (true, 'Day: ${weekdayNames[s.weightReminderDay - 1]}'),
       (false, 'Time: ${_time(s.weightReminderMinute)}'),
     ]);
     if (day == null || !context.mounted) return;
     if (day) {
       final picked =
-          await pickOne(context, 'Reminder day', [for (final (i, d) in _days.indexed) (i + 1, d)]);
+          await pickOne(context, 'Reminder day', [for (final (i, d) in weekdayNames.indexed) (i + 1, d)]);
       if (picked != null) await app.settings.save(weightReminderDay: picked);
     } else {
       final minute = await _pickMinute(context, s.weightReminderMinute);
@@ -93,7 +92,7 @@ class SettingsScreen extends StatelessWidget {
               AppGroup(children: [
                 AppTile(
                     title: 'First day of the week',
-                    subtitle: _days[s.weekStartDay - 1],
+                    subtitle: weekdayNames[s.weekStartDay - 1],
                     onTap: () => _pickDay(context)),
               ]),
               const SizedBox(height: 6),
@@ -107,7 +106,7 @@ class SettingsScreen extends StatelessWidget {
                     () => _editFoodTimes(context, s)),
                 _reminder(
                     'Log weight',
-                    '${_days[s.weightReminderDay - 1]}s at ${_time(s.weightReminderMinute)}',
+                    '${weekdayNames[s.weightReminderDay - 1]}s at ${_time(s.weightReminderMinute)}',
                     s.weightReminderOn,
                     (v) => app.settings.save(weightReminderOn: v),
                     () => _editWeightTime(context, s)),

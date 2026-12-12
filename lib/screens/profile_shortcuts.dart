@@ -205,7 +205,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                           width: 32,
                           height: 32,
                           decoration: BoxDecoration(color: AppColors.warningTint, borderRadius: BorderRadius.circular(AppRadius.chip)),
-                          child: const Icon(LucideIcons.trophy, size: 18, color: Color(0xFFB45309)),
+                          child: const Icon(LucideIcons.trophy, size: 18, color: AppColors.warningDeep),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -326,7 +326,6 @@ class _CalendarPageState extends State<CalendarPage> {
 
   @override
   Widget build(BuildContext context) {
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     final start = weekStartDay(context);
     final lead = (DateTime(_month.year, _month.month).weekday - start + 7) % 7;
     final count = DateTime(_month.year, _month.month + 1, 0).day;
@@ -367,7 +366,7 @@ class _CalendarPageState extends State<CalendarPage> {
                       Expanded(
                         child: Padding(
                           padding: const EdgeInsets.only(bottom: 4),
-                          child: Text(days[(start - 1 + i) % 7], textAlign: TextAlign.center, style: AppText.label.copyWith(fontSize: 12)),
+                          child: Text(weekdayAbbrs[(start - 1 + i) % 7], textAlign: TextAlign.center, style: AppText.label.copyWith(fontSize: 12)),
                         ),
                       ),
                   ]),
@@ -418,7 +417,7 @@ class _CalendarPageState extends State<CalendarPage> {
     final marked = data?.workoutDays.contains(day) ?? false;
     final selected = day == _selected, today = day == _today;
     final fg = selected
-        ? const Color(0xFFFFFFFF)
+        ? AppColors.white
         : today
             ? AppColors.primaryDark
             : day.isAfter(_today)
@@ -447,7 +446,7 @@ class _CalendarPageState extends State<CalendarPage> {
                 key: ValueKey('mark-${_day(day)}'),
                 width: 5,
                 height: 5,
-                decoration: BoxDecoration(color: selected ? const Color(0xFFFFFFFF) : AppColors.primary, shape: BoxShape.circle),
+                decoration: BoxDecoration(color: selected ? AppColors.white : AppColors.primary, shape: BoxShape.circle),
               ),
             ),
         ]),

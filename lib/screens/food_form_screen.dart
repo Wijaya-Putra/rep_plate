@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'barcode_screen.dart';
 import 'food_log_screen.dart';
 import 'scan_label_screen.dart';
@@ -120,8 +121,12 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
     }
   }
 
-  void _wasAdded(String name, int? foodId, AddedEntry entry) {
-    setState(() => _added.add((id: entry.id, foodId: foodId, slot: entry.slot)));
+  void _wasAdded(String name, int? foodId, AddedEntry entry) => _wereAdded(name, entry.slot, [(entry.id, foodId)]);
+
+  /// One Undo takes back all of [entries]: (entry id, Food id) each.
+  void _wereAdded(String name, int slot, List<(int, int?)> entries) {
+    if (!mounted || entries.isEmpty) return;
+    setState(() => _added.addAll([for (final (id, foodId) in entries) (id: id, foodId: foodId, slot: slot)]));
     final toaster = ShadToaster.of(context);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     toaster.show(ShadToast(
@@ -135,31 +140,33 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
       actionPadding: EdgeInsets.zero,
       closeIcon: const SizedBox.shrink(), // The default one is invisible and covers Undo.
       description: Row(children: [
-        const Icon(LucideIcons.check, size: 20, color: Color(0xFF4ADE80)),
+        const Icon(LucideIcons.check, size: 20, color: AppColors.successBright),
         const SizedBox(width: 10),
         Expanded(
-          child: Text('$name added to ${_nameOf(entry.slot)}',
+          child: Text('$name added to ${_nameOf(slot)}',
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 15, color: Color(0xFFFFFFFF))),
+              style: const TextStyle(fontSize: 15, color: AppColors.white)),
         ),
       ]),
       action: ShadButton.ghost(
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        foregroundColor: const Color(0xFF93C5FD),
-        hoverForegroundColor: const Color(0xFF93C5FD),
-        hoverBackgroundColor: const Color(0x00000000),
-        onPressed: () => _undo(entry.id, toaster),
+        foregroundColor: AppColors.primarySoft,
+        hoverForegroundColor: AppColors.primarySoft,
+        hoverBackgroundColor: AppColors.transparent,
+        onPressed: () => _undo([for (final (id, _) in entries) id], toaster),
         child: const Text('Undo'),
       ),
     ));
   }
 
   /// The message can outlive this screen, so this also works after Done.
-  Future<void> _undo(int id, ShadToasterState toaster) async {
+  Future<void> _undo(List<int> ids, ShadToasterState toaster) async {
     toaster.hide();
-    await app.foodLog.delete(id);
-    if (mounted) setState(() => _added.removeWhere((a) => a.id == id));
+    for (final id in ids) {
+      await app.foodLog.delete(id);
+    }
+    if (mounted) setState(() => _added.removeWhere((a) => ids.contains(a.id)));
   }
 
   Future<void> _newFood() async {
@@ -188,6 +195,15 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
         await pushScreen<bool>(context, MealPromptScreen(app: app, day: widget.day, slot: _slot, now: widget.now));
     if (saved == true && mounted) Navigator.of(context).pop(); // Back to the food diary.
   }
+
+  Future<void> _savedMeals() => pushScreen<void>(
+      context,
+      SavedMealsScreen(
+          app: app,
+          day: widget.day,
+          slot: _slot,
+          now: widget.now,
+          onLogged: (meal, slot, entries) => _wereAdded(meal.name, slot, entries)));
 
   Widget _shortcut(String label, IconData icon, VoidCallback onTap, {bool blue = false}) => GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -259,7 +275,7 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
           button: true,
           label: added == null ? 'Quick add ${f.name} to $_slotName' : '${f.name} added. Undo',
           child: GestureDetector(
-            onTap: () => added == null ? _quickAdd(p) : _undo(added.id, ShadToaster.of(context)),
+            onTap: () => added == null ? _quickAdd(p) : _undo([added.id], ShadToaster.of(context)),
             child: Container(
               width: 44,
               height: 44,
@@ -267,7 +283,7 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
                   BoxDecoration(color: added == null ? AppColors.primaryTint : AppColors.success, shape: BoxShape.circle),
               child: added == null
                   ? const Icon(LucideIcons.plus, size: 20, color: AppColors.primary)
-                  : const Icon(LucideIcons.check, size: 20, color: Color(0xFFFFFFFF)),
+                  : const Icon(LucideIcons.check, size: 20, color: AppColors.white),
             ),
           ),
         ),
@@ -374,7 +390,7 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
         children: [
           _shortcut('Scan label', LucideIcons.scanText, _scanLabel, blue: true),
           _shortcut('Meal photo', LucideIcons.camera, _mealPhoto, blue: true),
-          _shortcut('Saved Meals', LucideIcons.bookmark, () => pushScreen<void>(context, SavedMealsScreen(app: app))),
+          _shortcut('Saved Meals', LucideIcons.bookmark, _savedMeals),
           _shortcut('New food', LucideIcons.filePlus, _newFood),
         ],
       ),
@@ -436,7 +452,10 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
 
 /// Creates a Food by hand, or edits [food]. An empty nutrient field is N/A. Pops with the new Food.
 class FoodFormScreen extends StatefulWidget {
-  const FoodFormScreen({super.key, required this.app, this.food, this.draft});
+  const FoodFormScreen({super.key, required this.app, this.food, this.draft, this.save = 'Save and log it'});
+
+  /// The label of the button that makes a new Food.
+  final String save;
 
   final AppLayer app;
   final Food? food;
@@ -453,10 +472,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
   late final _name = TextEditingController(text: (widget.food ?? widget.draft)?.name);
   late final _values = {
     for (final n in Nutrient.values)
-      n: TextEditingController(text: switch ((widget.food ?? widget.draft)?.per100g[n]) {
-        null => '',
-        final v => v.toString().replaceAll(RegExp(r'\.0$'), ''),
-      }),
+      n: TextEditingController(text: plainNumber((widget.food ?? widget.draft)?.per100g[n])),
   };
   late FoodSource _source = (widget.food ?? widget.draft)?.source ?? FoodSource.label;
   bool _applyToPastEntries = false;
@@ -475,7 +491,8 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
     if (mounted) setState(() => _servings = s);
   }
 
-  Future<void> _editServing(Serving s) async {
+  /// Adds a Serving when [s] is null.
+  Future<void> _editServing(Serving? s) async {
     await pushScreen<Serving>(context, ServingFormScreen(app: widget.app, food: widget.food!, serving: s));
     await _loadServings();
   }
@@ -549,7 +566,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
     return AppPage(
       title: editing ? 'Edit food' : 'New Food',
       close: true,
-      footer: AppButton(editing ? 'Save changes' : 'Save and log it', onPressed: _save),
+      footer: AppButton(editing ? 'Save changes' : widget.save, onPressed: _save),
       body: ShadForm(
         key: _form,
         child: ListView(
@@ -564,12 +581,12 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(AppRadius.input)),
                   child: const Row(children: [
-                    Icon(LucideIcons.scanText, size: 22, color: Color(0xFF1E3A8A)),
+                    Icon(LucideIcons.scanText, size: 22, color: AppColors.primaryInk),
                     SizedBox(width: 12),
                     Expanded(
                         child: Text('Fill in from a label photo',
-                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF1E3A8A)))),
-                    Icon(LucideIcons.chevronRight, size: 18, color: Color(0xFF1E3A8A)),
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.primaryInk))),
+                    Icon(LucideIcons.chevronRight, size: 18, color: AppColors.primaryInk),
                   ]),
                 ),
               ),
@@ -594,13 +611,14 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
               onChanged: (s) => setState(() => _source = s),
             ),
             const SizedBox(height: 12),
-            if (_servings.isNotEmpty) ...[
+            if (editing) ...[
               const Text('Serving sizes', style: AppText.cardTitle),
               const SizedBox(height: 8),
               AppGroup(children: [
                 for (final s in _servings)
                   AppTile(
                       title: s.name, subtitle: servingLine(s, widget.food!.per100g), onTap: () => _editServing(s)),
+                AppTile(title: '+ Add serving', trailing: const SizedBox.shrink(), onTap: () => _editServing(null)),
               ]),
               const SizedBox(height: 12),
             ],

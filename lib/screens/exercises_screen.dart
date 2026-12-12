@@ -240,7 +240,7 @@ class _ExerciseBrowserState extends State<ExerciseBrowser> {
                 height: 40,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: picked ? const Color(0xFFDBEAFE) : AppColors.divider,
+                  color: picked ? AppColors.selectedTint : AppColors.divider,
                   shape: BoxShape.circle,
                 ),
                 child: Text(
