@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'food_form_screen.dart';
 import 'food_log_screen.dart';
 import 'ui.dart';
@@ -36,7 +37,7 @@ class _MealReviewScreenState extends State<MealReviewScreen> {
   bool _saving = false;
 
   _Row _row(MealItem i) {
-    final grams = TextEditingController(text: i.grams.toString().replaceAll(RegExp(r'\.0$'), ''));
+    final grams = TextEditingController(text: plainNumber(i.grams));
     _fields.add(grams);
     return (item: i, grams: grams);
   }

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../design.dart';
+import 'format_home.dart';
 
 /// A page route without Material. Replaces MaterialPageRoute.
 Route<T> appRoute<T>(Widget screen) => PageRouteBuilder<T>(
@@ -603,8 +604,7 @@ String formatTime(DateTime t) {
 
 /// Date such as "Dec 10, 2026".
 String formatDate(DateTime d) {
-  const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return '${m[d.month - 1]} ${d.day}, ${d.year}';
+  return '${monthAbbr(d)} ${d.day}, ${d.year}';
 }
 
 /// Date such as "1 Dec 2026".
@@ -612,8 +612,7 @@ String formatDay(DateTime d) => '${formatDayMonth(d)} ${d.year}';
 
 /// Date such as "1 Dec".
 String formatDayMonth(DateTime d) {
-  const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return '${d.day} ${m[d.month - 1]}';
+  return '${d.day} ${monthAbbr(d)}';
 }
 
 /// The user's first day of the week (DateTime.monday..sunday). It comes with the theme, so it is there on the first frame.

@@ -175,7 +175,7 @@ class TrainingStats {
       final records = <int, WorkoutSet>{};
       for (final MapEntry(key: exercise, value: set) in tops.entries) {
         final earlier = best[exercise];
-        if (earlier != null && set.weightKg! > earlier) records[exercise] = set;
+        if (_isRecord(set.weightKg!, earlier)) records[exercise] = set;
         best[exercise] = max(earlier ?? 0, set.weightKg!);
       }
       result.add(RecentWorkout(w, _summarize(w, kg), records));
@@ -183,6 +183,9 @@ class TrainingStats {
     final newest = result.reversed;
     return (limit == null ? newest : newest.take(limit)).toList();
   }
+
+  /// A weight is a Personal Record when it beats an earlier one: the first result of an Exercise beats nothing.
+  static bool _isRecord(double kg, double? earlierKg) => earlierKg != null && earlierKg > 0 && kg > earlierKg;
 
   /// The Personal Record that the ticked Set [setId] of a Workout in progress made, or null.
   /// Same rule as [RecentWorkout.personalRecords]: the first result of an Exercise beats nothing.
@@ -192,14 +195,13 @@ class TrainingStats {
     if (e == null || !_external(e.exercise.type)) return null;
     final set = _working(e).where((s) => s.id == setId && s.done).firstOrNull;
     if (set == null) return null;
-    final earlier = (await records(e.exercise.id)).bestWeightKg ?? 0;
-    if (earlier == 0) return null;
+    final earlier = (await records(e.exercise.id)).bestWeightKg;
     final beat = [
       for (final x in w.exercises.where((x) => x.exercise.id == e.exercise.id))
         for (final s in _working(x))
           if (s.done && s.id != setId) s.weightKg ?? 0.0,
-    ].fold(earlier, max);
-    return (set.weightKg ?? 0) > beat ? NewRecord(e.exercise, set, beat) : null;
+    ].fold(earlier ?? 0, max);
+    return _isRecord(set.weightKg ?? 0, beat) ? NewRecord(e.exercise, set, beat) : null;
   }
 
   static double? _best(Iterable<double> xs, double Function(double, double) pick) =>

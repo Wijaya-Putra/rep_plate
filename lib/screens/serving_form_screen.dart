@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'food_log_screen.dart';
 import 'ui.dart';
 
@@ -25,7 +26,7 @@ class _ServingFormScreenState extends State<ServingFormScreen> {
   final _form = GlobalKey<ShadFormState>();
   late final _name = TextEditingController(text: widget.serving?.name);
   late final _grams = TextEditingController(
-      text: (widget.serving?.grams ?? widget.grams)?.toString().replaceAll(RegExp(r'\.0$'), ''));
+      text: plainNumber(widget.serving?.grams ?? widget.grams));
   late bool _weighed = widget.serving?.weighed ?? true;
 
   @override

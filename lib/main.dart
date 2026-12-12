@@ -122,7 +122,7 @@ class _AppShellState extends State<AppShell> {
             removeBottom: true,
             child: IndexedStack(index: _index, children: [
               for (final (i, tab) in [
-                HomeTab(app: app),
+                HomeBody(app: app),
                 FoodTab(app: app),
                 WorkoutTab(app: app),
                 ProfileTab(app: app),
@@ -172,16 +172,6 @@ void _push(BuildContext context, Widget screen) => pushScreen<void>(context, scr
 
 void _editProfile(BuildContext context, AppLayer app, Profile? current) =>
     _push(context, ProfileScreen(app: app, initial: current));
-
-/// Today, weekly chart and recent Workouts.
-class HomeTab extends StatelessWidget {
-  const HomeTab({super.key, required this.app});
-
-  final AppLayer app;
-
-  @override
-  Widget build(BuildContext context) => HomeBody(app: app);
-}
 
 /// Goal card and the settings groups. Rebuilds on any data change so "kg now" stays current.
 class ProfileTab extends StatelessWidget {

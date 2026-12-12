@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'food_log_screen.dart';
 import 'meal_slot_sheet.dart';
 import 'meal_slots_screen.dart';
@@ -329,7 +330,7 @@ class _SavedMealFormState extends State<SavedMealForm> {
       builder: (_) => MealSlotNameDialog(
           title: food.name,
           label: 'Grams',
-          initial: grams.toString().replaceAll(RegExp(r'\.0$'), ''),
+          initial: plainNumber(grams),
           keyboardType: decimalKeyboard),
     );
     final value = parseNumber(text);

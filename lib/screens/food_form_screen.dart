@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'barcode_screen.dart';
 import 'food_log_screen.dart';
 import 'scan_label_screen.dart';
@@ -471,10 +472,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
   late final _name = TextEditingController(text: (widget.food ?? widget.draft)?.name);
   late final _values = {
     for (final n in Nutrient.values)
-      n: TextEditingController(text: switch ((widget.food ?? widget.draft)?.per100g[n]) {
-        null => '',
-        final v => v.toString().replaceAll(RegExp(r'\.0$'), ''),
-      }),
+      n: TextEditingController(text: plainNumber((widget.food ?? widget.draft)?.per100g[n])),
   };
   late FoodSource _source = (widget.food ?? widget.draft)?.source ?? FoodSource.label;
   bool _applyToPastEntries = false;

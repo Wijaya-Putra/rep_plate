@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'exercises_screen.dart';
 import 'routines_screen.dart';
 import 'ui.dart';
@@ -372,14 +373,14 @@ class RoutineDetailScreen extends StatelessWidget {
               [
                 '${n + 1}',
                 if (t.hasWeight)
-                  s.weightKg == null ? '-' : '${_num(s.weightKg)} kg',
+                  s.weightKg == null ? '-' : '${plainNumber(s.weightKg)} kg',
                 if (t.hasReps) s.reps == null ? '-' : '${s.reps} reps',
                 if (t.hasDuration)
                   s.durationSeconds == null
                       ? '-'
-                      : '${_num(s.durationSeconds! / 60)} min',
+                      : '${plainNumber(s.durationSeconds! / 60)} min',
                 if (t.hasDistance)
-                  s.distanceKm == null ? '-' : '${_num(s.distanceKm)} km',
+                  s.distanceKm == null ? '-' : '${plainNumber(s.distanceKm)} km',
               ],
               height: 34,
               style: const TextStyle(fontSize: 14),
@@ -447,5 +448,3 @@ class RoutineDetailScreen extends StatelessWidget {
   );
 }
 
-String _num(num? v) =>
-    v == null ? '' : v.toString().replaceAll(RegExp(r'\.0$'), '');

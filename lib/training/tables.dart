@@ -26,13 +26,16 @@ enum ExerciseType {
 
 /// Stored as the index: append only.
 enum SetType {
-  warmUp('Warm-up'),
-  normal('Normal'),
-  dropSet('Drop set'),
-  failure('Failure');
+  warmUp('Warm-up', 'W'),
+  normal('Normal', null),
+  dropSet('Drop set', 'D'),
+  failure('Failure', 'F');
 
-  const SetType(this.label);
+  const SetType(this.label, this.mark);
   final String label;
+
+  /// Shown instead of the Set number; null for a normal Set.
+  final String? mark;
 }
 
 /// [durationSeconds] is null while the Workout is in progress.

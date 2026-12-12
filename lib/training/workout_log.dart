@@ -25,6 +25,10 @@ class Workout {
   /// The Routine's name at the start, or what the user typed. 'Workout' when there is none.
   final String name;
 
+  /// The letter of the Superset [group]: Supersets are A, B... from the top.
+  String supersetLetter(int group) =>
+      String.fromCharCode(65 + {for (final e in exercises) ?e.supersetGroup}.toList().indexOf(group));
+
   /// The last Exercise of the Superset of [e]: its rest time is the one that runs. [e] itself when alone.
   LoggedExercise lastOfSuperset(LoggedExercise e) =>
       e.supersetGroup == null ? e : exercises.lastWhere((o) => o.supersetGroup == e.supersetGroup);

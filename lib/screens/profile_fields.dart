@@ -7,6 +7,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'ui.dart';
 
 /// The typed values of a profile form: setup and "Profile and Goal".
@@ -18,17 +19,15 @@ class ProfileDraft {
         photo = p?.photoBase64,
         name = TextEditingController(text: p?.name),
         age = TextEditingController(text: p?.ageYears.toString()),
-        height = TextEditingController(text: _format(p?.heightCm)),
-        weight = TextEditingController(text: _format(p?.weightKg)),
-        rate = TextEditingController(text: _format(p?.rateKgPerWeek) ?? '0.5');
+        height = TextEditingController(text: plainNumber(p?.heightCm)),
+        weight = TextEditingController(text: plainNumber(p?.weightKg)),
+        rate = TextEditingController(text: plainNumber(p?.rateKgPerWeek ?? 0.5));
 
   Sex sex;
   ActivityLevel activity;
   Goal goal;
   String? photo;
   final TextEditingController name, age, height, weight, rate;
-
-  static String? _format(double? v) => v?.toString().replaceAll(RegExp(r'\.0$'), '');
 
   /// The profile as typed so far, or null while a number is missing.
   Profile? profile() {

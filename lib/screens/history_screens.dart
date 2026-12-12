@@ -3,12 +3,11 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'exercises_screen.dart';
 import 'format_home.dart';
 import 'ui.dart';
 import 'workout_screen.dart';
-
-String _num(num? v) => v == null ? '' : v.toString().replaceAll(RegExp(r'\.0$'), '');
 
 /// "52m", or "3h 31m" from one hour.
 String _hours(Duration d) => d.inHours > 0 ? '${d.inHours}h ${d.inMinutes % 60}m' : '${d.inMinutes}m';
@@ -144,10 +143,10 @@ class WorkoutDetailScreen extends StatelessWidget {
   /// "80×5", "12 reps", "1.5 min", "40 × 2 km".
   static String _set(WorkoutSet s) {
     final text = [
-      if (s.weightKg != null) _num(s.weightKg),
+      if (s.weightKg != null) plainNumber(s.weightKg),
       if (s.reps != null) s.weightKg == null ? '${s.reps} reps' : '${s.reps}',
-      if (s.durationSeconds != null) '${_num(s.durationSeconds! / 60)} min',
-      if (s.distanceKm != null) '${_num(s.distanceKm)} km',
+      if (s.durationSeconds != null) '${plainNumber(s.durationSeconds! / 60)} min',
+      if (s.distanceKm != null) '${plainNumber(s.distanceKm)} km',
     ].join('×');
     return s.type == SetType.warmUp ? 'W $text' : text;
   }
@@ -173,7 +172,6 @@ class WorkoutDetailScreen extends StatelessWidget {
           if (r == null) return const AppLoading();
           final w = r.workout;
           final end = w.startedAt.add(w.duration!);
-          final groups = {for (final e in w.exercises) ?e.supersetGroup}.toList();
           final marked = <int>{}; // an Exercise can be in the Workout two times
           Widget exercise(LoggedExercise e) {
             final record = r.records[e.exercise.id];
@@ -185,7 +183,7 @@ class WorkoutDetailScreen extends StatelessWidget {
                   Text(e.exercise.name,
                       style: AppText.cardTitle.copyWith(color: AppColors.primaryDark)),
                   if (e.supersetGroup != null)
-                    _chip('Superset ${String.fromCharCode(65 + groups.indexOf(e.supersetGroup!))}',
+                    _chip('Superset ${w.supersetLetter(e.supersetGroup!)}',
                         fill: AppColors.supersetTint, ink: AppColors.supersetInk),
                   if (here) _chip('PR ${_set(record)}', record: true),
                 ]),
@@ -232,10 +230,10 @@ class WorkoutDetailScreen extends StatelessWidget {
 class _DraftSet {
   _DraftSet([WorkoutSet? s])
       : type = s?.type ?? SetType.normal,
-        weight = TextEditingController(text: _num(s?.weightKg)),
-        reps = TextEditingController(text: _num(s?.reps)),
-        minutes = TextEditingController(text: _num(s?.durationSeconds == null ? null : s!.durationSeconds! / 60)),
-        distance = TextEditingController(text: _num(s?.distanceKm));
+        weight = TextEditingController(text: plainNumber(s?.weightKg)),
+        reps = TextEditingController(text: plainNumber(s?.reps)),
+        minutes = TextEditingController(text: plainNumber(s?.durationSeconds == null ? null : s!.durationSeconds! / 60)),
+        distance = TextEditingController(text: plainNumber(s?.distanceKm));
 
   SetType type;
   final TextEditingController weight, reps, minutes, distance;
@@ -459,12 +457,7 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
           ),
         ]),
         for (final (i, s) in e.sets.indexed)
-          _setRow(e, i, switch (s.type) {
-            SetType.warmUp => 'W',
-            SetType.dropSet => 'D',
-            SetType.failure => 'F',
-            SetType.normal => '${++number}',
-          }),
+          _setRow(e, i, s.type.mark ?? '${++number}'),
         const SizedBox(height: 8),
         BlockButton(
           label: '+ Add Set',

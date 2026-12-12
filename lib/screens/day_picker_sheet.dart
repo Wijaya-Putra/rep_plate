@@ -3,13 +3,9 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import 'format_home.dart';
 import 'ui.dart';
 
-const _months = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December', //
-];
-const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /// A month grid with a dot on each day that has food. Returns a day up to [today]; null when dismissed.
 Future<DateTime?> showDayPicker(BuildContext context, AppLayer app,
@@ -48,7 +44,7 @@ class _DayPickerState extends State<_DayPicker> {
       Row(children: [
         AppIconButton(icon: LucideIcons.chevronLeft, tooltip: 'Previous month', onPressed: () => _move(-1)),
         Expanded(
-          child: Text('${_months[_month.month - 1]} ${_month.year}',
+          child: Text('${monthNames[_month.month - 1]} ${_month.year}',
               textAlign: TextAlign.center, style: AppText.cardTitle),
         ),
         AppIconButton(
@@ -63,7 +59,7 @@ class _DayPickerState extends State<_DayPicker> {
           Expanded(
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(_weekdays[(start - 1 + i) % 7], style: AppText.label.copyWith(fontSize: 12)),
+              child: Text(weekdayAbbrs[(start - 1 + i) % 7], style: AppText.label.copyWith(fontSize: 12)),
             ),
           ),
       ]),
@@ -110,7 +106,7 @@ class _DayPickerState extends State<_DayPicker> {
       button: true,
       selected: selected,
       enabled: !future,
-      label: '${day.day} ${_months[day.month - 1]}${logged ? ', food logged' : ''}',
+      label: '${day.day} ${monthNames[day.month - 1]}${logged ? ', food logged' : ''}',
       excludeSemantics: true,
       onTap: future ? null : () => Navigator.pop(context, day),
       child: GestureDetector(

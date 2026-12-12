@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'food_log_screen.dart';
 import 'ui.dart';
 
@@ -35,7 +36,7 @@ class _QuickAddScreenState extends State<QuickAddScreen> {
       text: widget.entry?.foodName == defaultQuickAddName ? null : widget.entry?.foodName);
   late final _values = {
     for (final n in [Nutrient.energyKcal, for (final (n, _) in _macros) n])
-      n: TextEditingController(text: widget.entry?.per100g[n]?.toString().replaceAll(RegExp(r'\.0$'), '')),
+      n: TextEditingController(text: plainNumber(widget.entry?.per100g[n])),
   };
   late final DateTime _now = widget.now ?? DateTime.now();
   late DateTime _at = widget.entry?.at ?? _newAt;

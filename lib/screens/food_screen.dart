@@ -9,6 +9,7 @@ import 'day_picker_sheet.dart';
 import 'food_form_screen.dart';
 import 'food_log_screen.dart';
 import 'food_stats_cards.dart';
+import 'format_home.dart';
 import 'scan_label_screen.dart';
 import 'meal_slots_screen.dart';
 import 'quick_add_screen.dart';
@@ -82,13 +83,6 @@ class _FoodTabState extends State<FoodTab> {
       );
 }
 
-const _months = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December', //
-];
-const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-String _mon(DateTime d) => _months[d.month - 1].substring(0, 3);
 
 DateTime _addDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
 
@@ -190,7 +184,7 @@ class FoodDailyState extends State<FoodDaily> {
                 ? BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(AppRadius.input))
                 : null,
             child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(_weekdays[d.weekday - 1], style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: color)),
+              Text(weekdayAbbrs[d.weekday - 1], style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: color)),
               const SizedBox(height: 2),
               Text('${d.day}',
                   style: TextStyle(fontSize: 15, fontWeight: selected ? FontWeight.w700 : FontWeight.w600, color: color)),
@@ -202,8 +196,8 @@ class FoodDailyState extends State<FoodDaily> {
   }
 
   Widget _summary(double eaten, double burnt, int? target) {
-    final budget = target == null ? null : target + burnt;
-    final left = budget == null ? null : budget - eaten;
+    final available = target == null ? null : target + burnt;
+    final left = available == null ? null : available - eaten;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
       decoration: const BoxDecoration(
@@ -220,10 +214,10 @@ class FoodDailyState extends State<FoodDaily> {
                 style: AppText.bodySmall),
           ]),
         ),
-        if (budget != null && budget > 0)
+        if (available != null && available > 0)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: AppProgressBar(eaten / budget, track: AppColors.border),
+            child: AppProgressBar(eaten / available, track: AppColors.border),
           ),
       ]),
     );
@@ -495,15 +489,15 @@ class _FoodStatsState extends State<FoodStats> {
   String get _label {
     final d = _anchor;
     return switch (_period) {
-      FoodPeriod.day => '${d == _today ? 'Today, ' : ''}${_weekdays[d.weekday - 1]} ${d.day} ${_mon(d)}',
+      FoodPeriod.day => '${d == _today ? 'Today, ' : ''}${weekdayAbbrs[d.weekday - 1]} ${d.day} ${monthAbbr(d)}',
       FoodPeriod.week => () {
           final first = startOfWeek(d, weekStartDay(context));
           final last = _addDays(first, 6);
           return first.month == last.month
-              ? '${first.day} – ${last.day} ${_mon(last)}'
-              : '${first.day} ${_mon(first)} – ${last.day} ${_mon(last)}';
+              ? '${first.day} – ${last.day} ${monthAbbr(last)}'
+              : '${first.day} ${monthAbbr(first)} – ${last.day} ${monthAbbr(last)}';
         }(),
-      FoodPeriod.month => '${_months[d.month - 1]} ${d.year}',
+      FoodPeriod.month => '${monthNames[d.month - 1]} ${d.year}',
     };
   }
 
@@ -548,7 +542,7 @@ class _FoodStatsState extends State<FoodStats> {
                   child: OverflowBox(
                     maxWidth: 40,
                     child: Text(
-                      _weekdays[d.weekday - 1],
+                      weekdayAbbrs[d.weekday - 1],
                       style: TextStyle(fontSize: 11, color: d.isAfter(_today) ? AppColors.placeholder : AppColors.inkMuted),
                     ),
                   ),

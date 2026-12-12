@@ -2,20 +2,19 @@ import 'package:flutter/widgets.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'format_home.dart';
 import 'ui.dart';
 
-String _num(double v) => v.toString().replaceAll(RegExp(r'\.0$'), '');
-
-String _kg(double v) => '${_num(v)} kg';
+String _kg(double v) => '${plainNumber(v)} kg';
 
 /// A Set such as "80×5", "12 reps" or "5 km × 25 min".
 String _setText(WorkoutSet s) => s.weightKg != null && s.reps != null
-    ? '${_num(s.weightKg!)}×${s.reps}'
+    ? '${plainNumber(s.weightKg!)}×${s.reps}'
     : [
         if (s.weightKg != null) _kg(s.weightKg!),
         if (s.reps != null) '${s.reps} reps',
-        if (s.distanceKm != null) '${_num(s.distanceKm!)} km',
+        if (s.distanceKm != null) '${plainNumber(s.distanceKm!)} km',
         if (s.durationSeconds != null) '${formatAmount(s.durationSeconds! / 60)} min',
       ].join(' × ');
 

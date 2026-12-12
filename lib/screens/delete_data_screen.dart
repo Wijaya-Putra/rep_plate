@@ -53,7 +53,6 @@ Future<bool> showDeleteSelected(BuildContext context, Map<DeleteCategory, int> c
         "This can't be undone.",
     confirm: 'Delete ${switch (counts.keys.toList()) {
       [DeleteCategory.foodEntries] => countOf(total, 'entry', 'entries'),
-      [DeleteCategory.foodsAndMeals] => countOf(total, 'item', 'items'),
       _ => single == null ? countOf(total, 'record', 'records') : countOf(total, single.$1, single.$2),
     }}',
     destructive: true,
