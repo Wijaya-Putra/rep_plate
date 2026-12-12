@@ -13,8 +13,11 @@ export 'tables.dart' show defaultMealSlots;
 
 class FoodLogEntry {
   const FoodLogEntry(this.id, this.foodName, this.source, this.grams, this.at, this.slotId, this.per100g,
-      {this.serving});
+      {this.serving, this.foodId});
   final int id;
+
+  /// Null when the Food was deleted.
+  final int? foodId;
   final String foodName;
   final FoodSource source;
   final double grams;
@@ -86,26 +89,30 @@ class FoodLog {
 
   /// Logs [grams] of [food] and keeps a copy of its values.
   Future<int> log(Food food, {required double grams, required DateTime at, required int slot}) async {
-    final id = await _db.into(_db.foodLogEntries).insert(RawValuesInsertable({
-      ...FoodLogEntriesCompanion.insert(
-        foodId: Value(food.id),
-        foodName: food.name,
-        source: food.source,
-        grams: grams,
-        eatenAt: at,
-        slot: slot,
-      ).toColumns(true),
-      ...nutrientColumns(food.per100g),
-    }));
+    final id = await _insert(food, grams, at, slot);
     _changed();
     return id;
   }
+
+  /// No [_changed]: inside a transaction, a listener's query would run on the closed transaction.
+  Future<int> _insert(Food food, double grams, DateTime at, int slot) =>
+      _db.into(_db.foodLogEntries).insert(RawValuesInsertable({
+        ...FoodLogEntriesCompanion.insert(
+          foodId: Value(food.id),
+          foodName: food.name,
+          source: food.source,
+          grams: grams,
+          eatenAt: at,
+          slot: slot,
+        ).toColumns(true),
+        ...nutrientColumns(food.per100g),
+      }));
 
   /// Logs [count] of [serving] of [food]; the Serving's weighed mark sets the Accuracy Level.
   Future<int> logServing(Food food, Serving serving,
       {required double count, required DateTime at, required int slot}) async {
     final id = await _db.transaction(() async {
-      final id = await log(food, grams: serving.grams * count, at: at, slot: slot);
+      final id = await _insert(food, serving.grams * count, at, slot);
       await _db.into(_db.entryServings).insert(EntryServingsCompanion.insert(
           entryId: Value(id), name: serving.name, count: count, weighed: serving.weighed));
       return id;
@@ -128,17 +135,23 @@ class FoodLog {
     _changed();
   }
 
-  /// Changes the number of Servings of an entry logged in Servings; grams follow, the Serving stays.
-  Future<void> updateServingCount(int id, {required double count, required DateTime at, required int slot}) async {
+  /// Changes the number of Servings; grams follow. With [serving], the entry takes that Serving;
+  /// without it, the entry must have one already, and it stays.
+  Future<void> updateServingCount(int id,
+      {required double count, required DateTime at, required int slot, Serving? serving}) async {
     if (!(count > 0)) throw ArgumentError.value(count, 'count', 'must be above 0');
     await _db.transaction(() async {
       final old = await (_db.select(_db.foodLogEntries)..where((e) => e.id.equals(id))).getSingle();
-      final s = await (_db.select(_db.entryServings)..where((s) => s.entryId.equals(id))).getSingleOrNull();
-      if (s == null || s.count <= 0) throw StateError('Entry $id was not logged in Servings');
-      await (_db.update(_db.entryServings)..where((s) => s.entryId.equals(id)))
-          .write(EntryServingsCompanion(count: Value(count)));
-      await (_db.update(_db.foodLogEntries)..where((e) => e.id.equals(id))).write(FoodLogEntriesCompanion(
-          grams: Value(old.grams / s.count * count), eatenAt: Value(at), slot: Value(slot)));
+      final row = await (_db.select(_db.entryServings)..where((s) => s.entryId.equals(id))).getSingleOrNull();
+      if (serving == null && (row == null || row.count <= 0)) throw StateError('Entry $id was not logged in Servings');
+      final each = serving?.grams ?? old.grams / row!.count;
+      await _db.into(_db.entryServings).insertOnConflictUpdate(EntryServingsCompanion.insert(
+          entryId: Value(id),
+          name: serving?.name ?? row!.name,
+          count: count,
+          weighed: serving?.weighed ?? row!.weighed));
+      await (_db.update(_db.foodLogEntries)..where((e) => e.id.equals(id)))
+          .write(FoodLogEntriesCompanion(grams: Value(each * count), eatenAt: Value(at), slot: Value(slot)));
     });
     _changed();
   }
@@ -159,6 +172,23 @@ class FoodLog {
           ...nutrientColumns(per100g),
         }));
       }
+    });
+    _changed();
+  }
+
+  /// Deletes a Food with its Servings and takes it out of Saved Meals and Recipes.
+  /// Past entries keep their copy of its name and values.
+  Future<void> deleteFood(int foodId) async {
+    await _db.transaction(() async {
+      await (_db.update(_db.foodLogEntries)..where((e) => e.foodId.equals(foodId)))
+          .write(const FoodLogEntriesCompanion(foodId: Value(null)));
+      await (_db.delete(_db.servings)..where((s) => s.foodId.equals(foodId))).go();
+      await (_db.delete(_db.savedMealItems)..where((i) => i.foodId.equals(foodId))).go();
+      await (_db.delete(_db.recipeIngredients)
+            ..where((i) => i.ingredientId.equals(foodId) | i.recipeId.equals(foodId)))
+          .go();
+      await (_db.delete(_db.recipes)..where((r) => r.foodId.equals(foodId))).go();
+      await (_db.delete(_db.foods)..where((f) => f.id.equals(foodId))).go();
     });
     _changed();
   }
@@ -272,7 +302,7 @@ class FoodLog {
   FoodLogEntry _toEntry(TypedResult row) {
     final r = row.readTable(_db.foodLogEntries);
     return FoodLogEntry(r.id, r.foodName, r.source, r.grams, r.eatenAt, r.slot, nutrientsOf(r),
-        serving: row.readTableOrNull(_db.entryServings));
+        serving: row.readTableOrNull(_db.entryServings), foodId: r.foodId);
   }
 
   SimpleSelectStatement<$FoodLogEntriesTable, FoodLogEntryRow> _dayQuery(DateTime day) {

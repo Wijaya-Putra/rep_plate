@@ -74,6 +74,8 @@ void main() {
     });
     final app = AppLayer(AppDatabase(NativeDatabase.memory()));
     late Food food;
+    late Serving serving;
+    late FoodLogEntry entry;
     late int routine, past, active;
     late Workout live;
     late Exercise benchPress;
@@ -84,6 +86,9 @@ void main() {
       food = await app.nutrition.addFood('Nasi goreng spesial ayam kampung dengan telur mata sapi', FoodSource.label,
           {Nutrient.energyKcal: 1234, Nutrient.proteinG: 99, Nutrient.carbohydrateG: 250, Nutrient.fatG: 88});
       await app.foodLog.log(food, grams: 1250, at: DateTime.now(), slot: slot);
+      serving = await app.nutrition.addServing(food, '1 piring besar penuh sekali', 1250, weighed: false);
+      await app.foodLog.logServing(food, serving, count: 2, at: DateTime.now(), slot: slot);
+      entry = (await app.foodLog.entries(DateTime.now())).last;
       await app.review.logWeight(120.5, date: DateTime.now());
       await app.review.logWeight(121.5, date: DateTime.now().subtract(const Duration(days: 9)));
       routine = await app.routines.create('Upper body hypertrophy day with extra arm volume');
@@ -132,6 +137,9 @@ void main() {
       'FoodForm': () => FoodFormScreen(app: app),
       'Entry': () => EntryScreen(app: app, foodName: food.name, food: food),
       'ServingForm': () => ServingFormScreen(app: app, food: food),
+      'ServingForm edit': () => ServingFormScreen(app: app, food: food, serving: serving),
+      'FoodForm edit': () => FoodFormScreen(app: app, food: food),
+      'Entry edit servings': () => EntryScreen(app: app, foodName: food.name, entry: entry),
       'LabelPrompt': () => LabelPromptScreen(app: app),
       'MealPrompt': () => MealPromptScreen(app: app),
       'ScanReview': () => ScanReviewScreen(app: app, scan: parseLabelText('Energi total 250 kkal\nProtein 5 g')),
