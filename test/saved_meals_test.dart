@@ -1,7 +1,12 @@
 import 'package:drift/native.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
+import 'package:rep_plate/design.dart';
+import 'package:rep_plate/screens/saved_meals_screen.dart';
+import 'package:rep_plate/screens/ui.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 void main() {
   late AppLayer app;
@@ -40,5 +45,140 @@ void main() {
     await app.savedMeals.delete(id);
     expect(await app.savedMeals.all(), isEmpty);
     expect(await app.foodLog.entries(day), hasLength(1));
+  });
+
+  Future<int> breakfast() async {
+    final rice = await app.nutrition.addFood('Nasi', FoodSource.label, {Nutrient.energyKcal: 180});
+    final egg = await app.nutrition.addFood('Telur', FoodSource.label, {Nutrient.energyKcal: 150});
+    return app.savedMeals.create('Breakfast', [(rice.id, 100), (egg.id, 50)]);
+  }
+
+  test('an unticked Food is not logged', () async {
+    await app.savedMeals.log(await breakfast(), at: noon, slot: 2, skip: {0});
+
+    final e = (await app.foodLog.entries(day)).single;
+    expect((e.foodName, e.grams, e.slotId), ('Telur', 50.0, 2));
+  });
+
+  test('a listener can read the database after a Saved Meal is logged', () async {
+    final id = await breakfast();
+    Future<List<FoodLogEntry>>? reload;
+    app.addListener(() => reload = app.foodLog.entries(day));
+
+    await app.savedMeals.log(id, at: noon, slot: 0);
+
+    expect(await reload, hasLength(2));
+  });
+
+  test('rename keeps the Foods', () async {
+    await app.savedMeals.rename(await breakfast(), 'Sarapan');
+
+    final meal = (await app.savedMeals.all()).single;
+    expect((meal.name, meal.items.length), ('Sarapan', 2));
+  });
+
+  test('the Foods logged on a day add up per Food; a deleted Food is left out', () async {
+    final rice = await app.nutrition.addFood('Nasi', FoodSource.label, {Nutrient.energyKcal: 180});
+    final egg = await app.nutrition.addFood('Telur', FoodSource.label, {Nutrient.energyKcal: 150});
+    await app.foodLog.log(rice, grams: 100, at: noon, slot: 0);
+    await app.foodLog.log(egg, grams: 50, at: noon, slot: 0);
+    await app.foodLog.log(rice, grams: 60, at: noon, slot: 1);
+    await app.foodLog.log(rice, grams: 500, at: DateTime(2026, 12, 9, 12), slot: 1);
+    await app.foodLog.deleteFood(egg.id);
+
+    final items = await app.savedMeals.itemsLoggedOn(day);
+
+    expect([for (final i in items) (i.food.name, i.grams)], [('Nasi', 160.0)]);
+  });
+
+  group('screens', () {
+    Finder button(String tooltip) => find.byWidgetPredicate((w) => w is AppIconButton && w.tooltip == tooltip);
+
+    Future<void> settle(WidgetTester t) async {
+      for (var i = 0; i < 8; i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> tap(WidgetTester t, Finder f) async {
+      await t.tap(f);
+      await settle(t);
+    }
+
+    Future<void> open(WidgetTester t) async {
+      t.view.physicalSize = const Size(390, 1600);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      addTearDown(() => t.runAsync(app.close));
+      await t.runAsync(breakfast);
+      await t.pumpWidget(ShadApp(theme: appTheme(), builder: appBuilder, home: SavedMealsScreen(app: app)));
+      await settle(t);
+    }
+
+    Future<List<FoodLogEntry>> today(WidgetTester t) async =>
+        (await t.runAsync(() => app.foodLog.entries(DateTime.now())))!;
+
+    testWidgets('one tap on Log adds the whole meal to today', (t) async {
+      await open(t);
+      expect(find.text('255 kcal'), findsOneWidget);
+      await tap(t, find.text('Log'));
+      expect(await today(t), hasLength(2));
+    });
+
+    testWidgets('options: log this meal without an unticked Food', (t) async {
+      await open(t);
+      await tap(t, button('Breakfast options'));
+      expect(find.text('2 foods · 255 kcal'), findsOneWidget);
+      await tap(t, find.text('Log this meal'));
+      expect(find.text('2 of 2 foods'), findsOneWidget);
+      await tap(t, find.text('Telur'));
+      expect(find.text('1 of 2 foods'), findsOneWidget);
+      await tap(t, find.textContaining('Add to '));
+      expect([for (final e in await today(t)) e.foodName], ['Nasi']);
+    });
+
+    testWidgets('options: rename and delete', (t) async {
+      await open(t);
+      await tap(t, button('Breakfast options'));
+      await tap(t, find.text('Rename'));
+      await t.enterText(find.byType(EditableText), 'Sarapan');
+      await tap(t, find.text('Save'));
+      expect(find.text('Sarapan'), findsOneWidget);
+      await tap(t, button('Sarapan options'));
+      await tap(t, find.text('Delete Saved Meal'));
+      await tap(t, find.text('Delete'));
+      expect(find.text('Sarapan'), findsNothing);
+    });
+
+    testWidgets('edit Foods: change grams, remove one, save', (t) async {
+      await open(t);
+      await tap(t, button('Breakfast options'));
+      await tap(t, find.text('Edit foods'));
+      expect(find.text('Edit Saved Meal'), findsOneWidget);
+      await tap(t, find.text('Nasi'));
+      await t.enterText(find.byType(EditableText).last, '200');
+      await tap(t, find.text('Save'));
+      await tap(t, button('Remove Telur'));
+      expect(find.text('200 g · 360 kcal'), findsOneWidget);
+      await tap(t, find.text('Save meal'));
+      final meal = (await t.runAsync(app.savedMeals.all))!.single;
+      expect([for (final i in meal.items) (i.food.name, i.grams)], [('Nasi', 200.0)]);
+    });
+
+    testWidgets('a new Saved Meal is built from what was logged today', (t) async {
+      await open(t);
+      await t.runAsync(() async {
+        final tempe = await app.nutrition.addFood('Tempe', FoodSource.label, {Nutrient.energyKcal: 200});
+        await app.foodLog.log(tempe, grams: 50, at: DateTime.now(), slot: 0);
+      });
+      await tap(t, button('New Saved Meal'));
+      await tap(t, find.text('Or build it from what you logged today'));
+      expect(find.text('50 g · 100 kcal'), findsOneWidget);
+      await t.enterText(find.byType(EditableText).first, 'Lunch');
+      await tap(t, find.text('Save meal'));
+      final meal = (await t.runAsync(app.savedMeals.all))!.firstWhere((m) => m.name == 'Lunch');
+      expect((meal.items.single.food.name, meal.items.single.grams), ('Tempe', 50.0));
+    });
   });
 }
