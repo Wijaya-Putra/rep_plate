@@ -44,6 +44,9 @@ class Workouts extends Table {
 
   /// Typed Calories Burnt (kcal). Null means the app estimates it.
   RealColumn get caloriesBurntOverride => real().nullable()();
+
+  /// Null (old Workouts) shows as "Workout".
+  TextColumn get name => text().nullable()();
 }
 
 /// One Exercise in a Workout, at [position] (0 first).
@@ -53,6 +56,10 @@ class WorkoutExercises extends Table {
   IntColumn get workoutId => integer().references(Workouts, #id)();
   IntColumn get exerciseId => integer().references(Exercises, #id)();
   IntColumn get position => integer()();
+
+  /// Exercises of one Workout with the same number are one Superset. Null: not in a Superset.
+  IntColumn get supersetGroup => integer().nullable()();
+  TextColumn get note => text().nullable()();
 }
 
 /// A Set, in id order within its Exercise. Only the fields of the Exercise Type are filled.
@@ -111,6 +118,9 @@ class Exercises extends Table {
 
   /// Asset paths, in order.
   TextColumn get images => text().map(const StringList())();
+
+  /// Remembered rest time. 0 is off; null uses the default rest time.
+  IntColumn get restSeconds => integer().nullable()();
 }
 
 class StringList extends TypeConverter<List<String>, String> {

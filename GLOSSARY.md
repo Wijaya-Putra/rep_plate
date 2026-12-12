@@ -24,6 +24,10 @@ _Avoid_: Dish, Saved Meal
 One record of food you ate, with a date, time, meal slot, amount, and a fixed copy of its nutrition values at that time.
 _Avoid_: Meal, diary entry, log
 
+**Quick Add**:
+A Food Log Entry with calories that you type, and no Food. Its Accuracy Level is Low, and each macro that you leave empty is N/A.
+_Avoid_: Manual entry (that makes a Food)
+
 **Meal Slot**:
 The time-of-day group of a Food Log Entry. Defaults: Breakfast, Lunch, Dinner, Snack; the user can rename, add, remove and reorder them.
 _Avoid_: Meal (alone)
@@ -57,7 +61,7 @@ A saved plan of Exercises with target sets, such as "Push Day".
 _Avoid_: Template, program, plan
 
 **Workout**:
-One training session that you did, with its Exercises and Sets.
+One training session that you did, with its Exercises and Sets. It has a name, taken from its Routine or "Workout", that you can change. Only ticked Sets are kept when you finish it.
 _Avoid_: Session, training
 
 **Set**:
@@ -66,9 +70,17 @@ One round of an Exercise in a Workout, recorded in the fields of its Exercise Ty
 **Set Type**:
 Warm-up, Normal, Drop set, or Failure. Warm-up Sets do not count toward Volume or Personal Records.
 
+**Superset**:
+Two or more Exercises in a Workout that you do in turn. The rest timer starts after a Set of the last Exercise.
+_Avoid_: Circuit, pair
+
 **Volume**:
 The sum of weight × reps over a group of Sets.
 _Avoid_: Work, tonnage, load
+
+**Estimated 1-Rep Max**:
+The weight that you can probably lift one time, calculated from the weight and reps of a Set that is not a warm-up.
+_Avoid_: 1RM (in prose), max
 
 **Personal Record**:
 Your best result for an Exercise.
@@ -84,7 +96,7 @@ The daily kcal amount that the app derives from your profile and Goal, or that y
 _Avoid_: Budget, limit
 
 **Calories Burnt**:
-The estimated kcal that a Workout burns. The app estimates it from the Workout's duration and your body weight, and you can replace the estimate by hand. It is information only and does not change the Calorie Target.
+The estimated kcal that a Workout burns. The app estimates it from the Workout's duration and your body weight, and you can replace the estimate by hand. It does not change the Calorie Target, but the calories left for a day include it.
 _Avoid_: Calories out, expenditure
 
 **Weight Entry**:
