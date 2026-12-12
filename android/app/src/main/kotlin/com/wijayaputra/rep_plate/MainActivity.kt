@@ -1,5 +1,7 @@
 package com.wijayaputra.rep_plate
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -13,6 +15,8 @@ class MainActivity : FlutterActivity() {
                 val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
                 if (call.arguments == true) window.addFlags(flag) else window.clearFlags(flag)
                 result.success(null)
+            } else if (call.method == "cameraAllowed") {
+                result.success(checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
             } else {
                 result.notImplemented()
             }

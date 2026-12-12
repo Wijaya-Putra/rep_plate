@@ -28,6 +28,7 @@ import 'package:rep_plate/screens/onboarding_screen.dart';
 import 'package:rep_plate/screens/profile_fields.dart';
 import 'package:rep_plate/screens/profile_shortcuts.dart';
 import 'package:rep_plate/screens/routines_screen.dart';
+import 'package:rep_plate/screens/scan_label_screen.dart';
 import 'package:rep_plate/screens/saved_meals_screen.dart';
 import 'package:rep_plate/screens/scan_review_screen.dart';
 import 'package:rep_plate/screens/serving_form_screen.dart';
@@ -169,6 +170,9 @@ void main() {
       'Entry edit servings': () => EntryScreen(app: app, foodName: food.name, entry: entry),
       'LabelPrompt': () => LabelPromptScreen(app: app),
       'MealPrompt': () => MealPromptScreen(app: app),
+      'ScanLabel': () => ScanLabelScreen(app: app),
+      'CameraPermission': () => ScanLabelScreen(app: app),
+      'ScanFailed': () => ScanLabelScreen(app: app),
       'ScanReview': () => ScanReviewScreen(app: app, scan: parseLabelText('Energi total 250 kkal\nProtein 5 g')),
       'SavedMeals': () => SavedMealsScreen(app: app),
       'MealSlots': () => MealSlotsScreen(app: app),
@@ -199,6 +203,16 @@ void main() {
     // Typed into the first input once the screen is open; a result is then added with one tap.
     const typed = {'FoodPicker results': 'nasi', 'FoodPicker no results': 'ayam bakar madu pedas manis'};
 
+    // The label scanner asks the phone for the camera permission, a photo and its text.
+    void phone(String screen) {
+      final messenger = t.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(const MethodChannel('rep_plate/screen'), (_) async => screen != 'CameraPermission');
+      messenger.setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/image_picker'),
+          (c) async => c.method == 'pickImage' ? 'label.jpg' : null);
+      messenger.setMockMethodCallHandler(const MethodChannel('google_mlkit_text_recognizer'),
+          (c) async => c.method == 'vision#startTextRecognizer' ? {'text': '', 'blocks': []} : null);
+    }
+
     final found = <String, Set<String>>{};
     var where = '';
     final old = FlutterError.onError;
@@ -216,6 +230,7 @@ void main() {
           t.view.physicalSize = size.value;
           t.view.devicePixelRatio = 1;
           t.platformDispatcher.textScaleFactorTestValue = scale;
+          phone(s.key);
           await t.pumpWidget(ShadApp(key: UniqueKey(), theme: appTheme(), // Every screen but the tabs opens over another one, with a back arrow, as in the app.
               home: s.key.startsWith('Popup') || _roots.contains(s.key)
                   ? s.value()
@@ -224,6 +239,12 @@ void main() {
           for (var i = 0; i < 4; i++) {
             await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
             await t.pump(const Duration(milliseconds: 20));
+          }
+          if (s.key == 'ScanFailed') {
+            await t.tap(find.bySemanticsLabel('Take photo'));
+            await t.pump();
+            await t.pump(const Duration(milliseconds: 400));
+            expect(find.text("Couldn't read the label"), findsOneWidget, reason: where);
           }
           if (typed[s.key] case final text?) {
             await t.enterText(find.byType(EditableText).first, text);
