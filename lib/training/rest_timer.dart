@@ -43,17 +43,12 @@ class RestTimer {
     return left.isNegative ? Duration.zero : left;
   }
 
-  Future<void> start() async {
-    final rest = (await _settings.read()).defaultRest;
+  /// [exerciseRest] is the rest time of the Exercise; null uses the default.
+  Future<void> start([Duration? exerciseRest]) async {
+    final rest = exerciseRest ?? (await _settings.read()).defaultRest;
     if (rest == Duration.zero) return skip();
     duration = rest;
     await _set(_clock.now().add(rest));
-  }
-
-  /// Changes the default rest time. A timer that runs restarts with the new duration.
-  Future<void> setDuration(Duration d) async {
-    await _settings.save(defaultRest: d);
-    if (_endsAt != null) await start();
   }
 
   Future<void> extend(Duration by) => _set((_endsAt ?? _clock.now()).add(by));

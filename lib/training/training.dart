@@ -66,6 +66,13 @@ class Training {
   Future<List<String>> equipment() async =>
       ((await exercises()).map((e) => e.equipment).nonNulls.toSet().toList())..sort();
 
+  /// Remembers the rest time of an Exercise; zero is off.
+  Future<void> setRest(int exerciseId, Duration rest) async {
+    await (_db.update(_db.exercises)..where((e) => e.id.equals(exerciseId)))
+        .write(ExercisesCompanion(restSeconds: Value(rest.inSeconds)));
+    _notify();
+  }
+
   Future<Exercise> createExercise({
     required String name,
     required ExerciseType type,

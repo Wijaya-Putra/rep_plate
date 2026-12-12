@@ -5,6 +5,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../app_layer.dart';
 import '../design.dart';
 import '../format.dart';
+import 'exercise_options.dart';
 import 'exercises_screen.dart';
 import 'format_home.dart' show thousands;
 import 'routines_screen.dart' show askRoutineName;
@@ -194,6 +195,11 @@ class WorkoutScreen extends StatelessWidget {
                   count: w.exercises.length,
                   onMove: app.workoutLog.moveExercise,
                   onRemove: app.workoutLog.removeExercise,
+                  onOptions: live ? () => showExerciseOptions(context, app, workoutId, e) : null,
+                  onRest: () => live
+                      ? showRestSheet(context, app, e)
+                      : showRestSheet(context, app, e, forWorkout: false),
+                  onNote: () => editNote(context, app, e),
                   onAddSet: app.workoutLog.addSet,
                   onSaveSet: app.workoutLog.updateSet,
                   onRemoveSet: app.workoutLog.removeSet,
@@ -430,6 +436,9 @@ class ExerciseSection extends StatelessWidget {
     required this.onAddSet,
     required this.onSaveSet,
     required this.onRemoveSet,
+    required this.onRest,
+    this.onOptions,
+    this.onNote,
     this.onTick,
   });
 
@@ -440,6 +449,13 @@ class ExerciseSection extends StatelessWidget {
   final SaveSet onSaveSet;
   final Future<void> Function(int setId) onRemoveSet;
   final void Function(int setId, {bool done})? onTick;
+  final VoidCallback onRest;
+
+  /// Opens the options of a live Workout; null shows the short move and remove menu.
+  final VoidCallback? onOptions;
+
+  /// Edits the note; null for a Routine, which has none.
+  final VoidCallback? onNote;
   final LoggedExercise logged;
   final int index;
   final int count;
@@ -458,13 +474,6 @@ class ExerciseSection extends StatelessWidget {
       case 'remove':
         onRemove(logged.id);
     }
-  }
-
-  Future<void> _pickRest(BuildContext context) async {
-    final d = await pickOne<Duration>(context, 'Rest Timer', [
-      for (final d in restOptions) (d, restLabel(d)),
-    ]);
-    if (d != null) await app.restTimer.setDuration(d);
   }
 
   @override
@@ -519,7 +528,7 @@ class ExerciseSection extends StatelessWidget {
                 AppIconButton(
                   icon: LucideIcons.ellipsis,
                   tooltip: '${logged.exercise.name} options',
-                  onPressed: () => _options(context),
+                  onPressed: onOptions ?? () => _options(context),
                 ),
                 const SizedBox(width: 6),
               ],
@@ -532,7 +541,7 @@ class ExerciseSection extends StatelessWidget {
               button: true,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => _pickRest(context),
+                onTap: onRest,
                 child: Container(
                   height: 22,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -545,7 +554,7 @@ class ExerciseSection extends StatelessWidget {
                         color: AppColors.primaryDark,
                       ),
                       Text(
-                        'Rest Timer: ${snapshot.hasData ? restLabel(snapshot.data!.defaultRest) : ''}',
+                        'Rest Timer: ${snapshot.hasData ? restLabel(logged.rest ?? snapshot.data!.defaultRest) : ''}',
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
@@ -558,6 +567,8 @@ class ExerciseSection extends StatelessWidget {
               ),
             ),
           ),
+          if (onNote != null && (logged.note ?? logged.noteHint) != null)
+            NoteLine(logged: logged, onTap: onNote!),
           const SizedBox(height: 4),
           SizedBox(
             height: 30,
