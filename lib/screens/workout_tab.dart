@@ -48,10 +48,10 @@ class _WhiteButton extends StatelessWidget {
           spacing: 8,
           children: [
             Icon(icon, size: 20, color: AppColors.ink),
-            Text(
+            fitLabel(Text(
               label,
               style: AppText.body.copyWith(fontWeight: FontWeight.w600),
-            ),
+            )),
           ],
         ),
       ),

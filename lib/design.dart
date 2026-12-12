@@ -42,17 +42,17 @@ abstract final class AppRadius {
 /// Text styles. Inter is the theme font (assets/fonts).
 abstract final class AppText {
   static const _w6 = FontWeight.w600;
-  static const pageTitle = TextStyle(fontSize: 28, height: 34 / 28, fontWeight: FontWeight.w700, letterSpacing: -0.56);
-  static const homeTitle = TextStyle(fontSize: 30, height: 34 / 30, fontWeight: FontWeight.w800, letterSpacing: -0.9);
-  static const barTitle = TextStyle(fontSize: 18, fontWeight: _w6);
-  static const sectionTitle = TextStyle(fontSize: 17, fontWeight: FontWeight.w700);
-  static const cardTitle = TextStyle(fontSize: 15, fontWeight: _w6);
-  static const body = TextStyle(fontSize: 15, fontWeight: FontWeight.w500);
-  static const bodySmall = TextStyle(fontSize: 13, color: AppColors.inkMuted);
-  static const label = TextStyle(fontSize: 13, fontWeight: _w6, color: AppColors.inkMuted);
-  static const caption = TextStyle(fontSize: 12, color: AppColors.inkMuted);
-  static const button = TextStyle(fontSize: 16, fontWeight: _w6);
-  static const input = TextStyle(fontSize: 16, color: AppColors.ink);
+  static const pageTitle = TextStyle(fontFamily: 'Inter', fontSize: 28, height: 34 / 28, fontWeight: FontWeight.w700, letterSpacing: -0.56);
+  static const homeTitle = TextStyle(fontFamily: 'Inter', fontSize: 30, height: 34 / 30, fontWeight: FontWeight.w800, letterSpacing: -0.9);
+  static const barTitle = TextStyle(fontFamily: 'Inter', fontSize: 18, fontWeight: _w6);
+  static const sectionTitle = TextStyle(fontFamily: 'Inter', fontSize: 17, fontWeight: FontWeight.w700);
+  static const cardTitle = TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: _w6);
+  static const body = TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w500);
+  static const bodySmall = TextStyle(fontFamily: 'Inter', fontSize: 13, color: AppColors.inkMuted);
+  static const label = TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: _w6, color: AppColors.inkMuted);
+  static const caption = TextStyle(fontFamily: 'Inter', fontSize: 12, color: AppColors.inkMuted);
+  static const button = TextStyle(fontFamily: 'Inter', fontSize: 16, fontWeight: _w6);
+  static const input = TextStyle(fontFamily: 'Inter', fontSize: 16, color: AppColors.ink);
 
   /// Big numbers in Barlow Condensed, as in the design.
   static const stat = TextStyle(
@@ -75,6 +75,17 @@ const _dialog = ShadDialogTheme(
   titleTextAlign: TextAlign.start,
   descriptionTextAlign: TextAlign.start,
 );
+
+/// Wraps the whole app: Inter for every Text, and a phone-width column in the middle of wide screens.
+Widget appBuilder(BuildContext context, Widget? child) => ColoredBox(
+      color: AppColors.page,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: DefaultTextStyle.merge(style: const TextStyle(fontFamily: 'Inter'), child: child!),
+        ),
+      ),
+    );
 
 ShadThemeData appTheme() {
   const r = AppRadius.button;

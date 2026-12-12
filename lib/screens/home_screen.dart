@@ -104,12 +104,12 @@ class _HomeBodyState extends State<HomeBody> {
 
         final hero = AppHeroCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            SizedBox(width: double.infinity, child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 8, children: [
               const Text('CALORIES LEFT',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0.78)),
               Text(firstDay ? 'Nothing logged yet' : '${(used * 100).round()}% used',
                   style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-            ]),
+            ])),
             const SizedBox(height: 2),
             bigNumber(thousands(firstDay ? target : left), ' kcal',
                 size: 64, unitSize: 22, color: const Color(0xFFFFFFFF)),

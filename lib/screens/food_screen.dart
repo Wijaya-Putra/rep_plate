@@ -172,12 +172,12 @@ class _FoodDailyState extends State<FoodDaily> {
             decoration: selected
                 ? BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(AppRadius.input))
                 : null,
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(_weekdays[d.weekday - 1], style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: color)),
               const SizedBox(height: 2),
               Text('${d.day}',
                   style: TextStyle(fontSize: 15, fontWeight: selected ? FontWeight.w700 : FontWeight.w600, color: color)),
-            ]),
+            ])),
           ),
         ),
       ),
@@ -193,15 +193,16 @@ class _FoodDailyState extends State<FoodDaily> {
           color: AppColors.card,
           border: Border.symmetric(horizontal: BorderSide(color: AppColors.border))),
       child: Column(children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          Expanded(
-            child: left == null
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.end, spacing: 8, children: [
+            left == null
                 ? AppStat(formatAmount(eaten), unit: 'kcal eaten')
                 : AppStat(formatAmount(left.abs()), unit: left < 0 ? 'kcal over' : 'kcal left'),
-          ),
-          Text(left == null ? '${formatAmount(burnt)} burnt' : '${formatAmount(eaten)} eaten · ${formatAmount(burnt)} burnt',
-              style: AppText.bodySmall),
-        ]),
+            Text(left == null ? '${formatAmount(burnt)} burnt' : '${formatAmount(eaten)} eaten · ${formatAmount(burnt)} burnt',
+                style: AppText.bodySmall),
+          ]),
+        ),
         if (budget != null && budget > 0)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -316,13 +317,17 @@ class _FoodDailyState extends State<FoodDaily> {
           final burnt = d == null ? 0.0 : d[3] as double;
           double kcalOf(Iterable<FoodLogEntry> es) => es.fold(0.0, (t, e) => t + (e.amount(Nutrient.energyKcal) ?? 0));
           final empty = entries.isEmpty;
+          final summary = d != null ? _summary(kcalOf(entries), burnt, target) : const SizedBox(height: 70);
+          // With very large text the pinned summary leaves no room for the list, so it scrolls with it.
+          final scrollSummary = MediaQuery.textScalerOf(context).scale(1) > 1.5;
           return Column(children: [
             _strip(),
-            if (d != null) _summary(kcalOf(entries), burnt, target) else const SizedBox(height: 70),
+            if (!scrollSummary) summary,
             Expanded(
               child: d == null
                   ? const SizedBox.shrink()
                   : ListView(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12), children: [
+                      if (scrollSummary) ...[summary, const SizedBox(height: 8)],
                       if (empty) ...[_emptyCard(), const SizedBox(height: 8)],
                       for (final s in slots) ...[
                         _slotCard(s, entries.where((e) => e.slotId == s.id).toList(), dayEmpty: empty),

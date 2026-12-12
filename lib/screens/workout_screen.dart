@@ -849,6 +849,7 @@ class _NumInputState extends State<_NumInput> {
   @override
   Widget build(BuildContext context) {
     const style = TextStyle(
+      fontFamily: 'Inter',
       fontSize: 16,
       fontWeight: FontWeight.w600,
       color: AppColors.ink,
@@ -1092,12 +1093,12 @@ class _CaloriesBurnt extends StatelessWidget {
       final kcal = s.caloriesBurnt;
       return ShadButton.ghost(
         onPressed: () => _edit(context, s),
-        child: Text(
+        child: fitLabel(Text(
           kcal == null
               ? 'Calories Burnt: add'
               : 'Calories Burnt: ${s.caloriesBurntIsEstimate ? '~' : ''}${kcal.round()} kcal'
                     '${s.caloriesBurntIsEstimate ? ' (estimate)' : ''}',
-        ),
+        )),
       );
     },
   );
@@ -1297,10 +1298,13 @@ class ActiveWorkoutBar extends StatelessWidget {
                       color: theme.colorScheme.primaryForeground,
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      'Workout ${_mmss(DateTime.now().difference(w.startedAt))}',
+                    Expanded(
+                      child: Text(
+                        'Workout ${_mmss(DateTime.now().difference(w.startedAt))}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                    const Spacer(),
                     if (rest != null)
                       Text(
                         rest == Duration.zero

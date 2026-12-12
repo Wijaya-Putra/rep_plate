@@ -33,6 +33,7 @@ class RepPlateApp extends StatelessWidget {
     return ShadApp(
       title: 'Rep & Plate',
       theme: appTheme(),
+      builder: appBuilder,
       home: AppShell(app: app),
     );
   }
@@ -96,7 +97,7 @@ class _AppShellState extends State<AppShell> {
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: () => setState(() => _index = i),
-                        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                           Icon(icon, size: 22, color: i == _index ? AppColors.primary : AppColors.inkMuted),
                           const SizedBox(height: 3),
                           Text(label,
@@ -104,7 +105,7 @@ class _AppShellState extends State<AppShell> {
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                   color: i == _index ? AppColors.primary : AppColors.inkMuted)),
-                        ]),
+                        ])),
                       ),
                     ),
                   ),

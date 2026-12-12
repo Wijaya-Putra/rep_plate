@@ -77,19 +77,21 @@ class BackupScreen extends StatelessWidget {
           _card(LucideIcons.upload, true, 'Export backup',
               'Saves all your data to one file. Keep it somewhere safe, or use it to move to a new phone.', [
             const SizedBox(height: 14),
-            ShadButton(onPressed: _export, height: 48, child: const Text('Export backup')),
+            ShadButton(onPressed: _export, height: 48, child: fitLabel(const Text('Export backup'))),
           ]),
           const SizedBox(height: 12),
           _card(LucideIcons.download, false, 'Import backup', 'Restores data from a backup file.', [
             const SizedBox(height: 12),
             Row(spacing: 8, children: [
               const Icon(LucideIcons.triangleAlert, size: 16, color: AppColors.warningInk),
-              Text('Import replaces all data on this phone.',
-                  style: AppText.label.copyWith(color: AppColors.warningInk)),
+              Expanded(
+                child: Text('Import replaces all data on this phone.',
+                    style: AppText.label.copyWith(color: AppColors.warningInk)),
+              ),
             ]),
             const SizedBox(height: 12),
             ShadButton.outline(
-                onPressed: () => _import(context), height: 48, child: const Text('Choose backup file')),
+                onPressed: () => _import(context), height: 48, child: fitLabel(const Text('Choose backup file'))),
           ]),
           const SizedBox(height: 12),
           AppGroup(children: [

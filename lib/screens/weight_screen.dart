@@ -88,7 +88,7 @@ class WeightScreen extends StatelessWidget {
               AppCard(
                 padding: const EdgeInsets.all(16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  SizedBox(width: double.infinity, child: Wrap(crossAxisAlignment: WrapCrossAlignment.end, alignment: WrapAlignment.spaceBetween, spacing: 12, runSpacing: 8, children: [
                     Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       const Text('7-day average', style: AppText.label),
                       const SizedBox(height: 2),
@@ -98,7 +98,7 @@ class WeightScreen extends StatelessWidget {
                       const Text('Latest', style: AppText.bodySmall),
                       Text('${entries.last.kg} kg', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                     ]),
-                  ]),
+                  ])),
                   if (trend.length > 1) ...[
                     const SizedBox(height: 12),
                     SizedBox(

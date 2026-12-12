@@ -116,7 +116,7 @@ class AppPage extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   if (subtitle != null)
                     Text(subtitle!, style: AppText.label.copyWith(color: AppColors.inkMuted)),
-                  titleWidget ?? Text(title!, style: AppText.pageTitle),
+                  titleWidget ?? Text(title!, style: AppText.pageTitle, maxLines: 2, overflow: TextOverflow.ellipsis),
                 ]),
               ),
               ...actions,
@@ -424,7 +424,7 @@ class AppButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final leading = icon == null ? null : Icon(icon, size: 20);
-    final text = Text(label);
+    final text = fitLabel(Text(label));
     final height = small ? 44.0 : null;
     final w = switch (kind) {
       AppButtonKind.primary => ShadButton(onPressed: onPressed, leading: leading, height: height, child: text),
@@ -445,6 +445,9 @@ class AppButton extends StatelessWidget {
     return expand ? SizedBox(width: double.infinity, child: w) : w;
   }
 }
+
+/// A button label that shrinks instead of overflowing on a narrow screen or with large text.
+Widget fitLabel(Widget label) => Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: label));
 
 /// Segmented control (design "Sex" / "Goal" toggles). Equal-width 44 px options.
 class AppSegmented<T> extends StatelessWidget {
@@ -659,7 +662,7 @@ Future<T?> pickOne<T>(BuildContext context, String title, List<(T, String)> opti
                 foregroundColor:
                     label.startsWith('Remove') || label.startsWith('Delete') ? AppColors.destructive : AppColors.ink,
                 onPressed: () => Navigator.pop(context, value),
-                child: Text(label),
+                child: fitLabel(Text(label)),
               ),
           ]),
         ),

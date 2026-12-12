@@ -127,18 +127,17 @@ class _StatisticsPageState extends State<StatisticsPage> {
               AppCard(
                 padding: const EdgeInsets.all(16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  SizedBox(width: double.infinity, child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 8, children: [
                     Text('${label[_measure]} per Workout', style: AppText.cardTitle),
                     Text(unit, style: AppText.caption),
-                  ]),
+                  ])),
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text('Last ${s.workouts.length} Workouts · warm-up Sets left out', style: AppText.bodySmall),
                   ),
                   const SizedBox(height: 12),
-                  Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                  Wrap(crossAxisAlignment: WrapCrossAlignment.end, spacing: 6, children: [
                     bigNumber(thousands(values.last), ' $unit', size: 32, unitSize: 32),
-                    const SizedBox(width: 6),
                     Text('Workout · ${dayLabel(latest.startedAt)}', style: AppText.bodySmall),
                   ]),
                   const SizedBox(height: 12),

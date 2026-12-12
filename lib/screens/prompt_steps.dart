@@ -51,7 +51,7 @@ class CopyPromptButton extends StatelessWidget {
             await Clipboard.setData(ClipboardData(text: text));
             if (context.mounted) showToast(context, 'Prompt copied');
           },
-          child: const Text('Copy prompt'),
+          child: fitLabel(const Text('Copy prompt')),
         ),
       );
 }

@@ -1,0 +1,191 @@
+import 'dart:io';
+import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rep_plate/app_layer.dart';
+import 'package:rep_plate/database.dart';
+import 'package:rep_plate/design.dart';
+import 'package:rep_plate/main.dart';
+import 'package:rep_plate/screens/backup_screen.dart';
+import 'package:rep_plate/screens/delete_data_screen.dart';
+import 'package:rep_plate/screens/exercises_screen.dart';
+import 'package:rep_plate/screens/food_form_screen.dart';
+import 'package:rep_plate/screens/food_log_screen.dart';
+import 'package:rep_plate/screens/food_screen.dart';
+import 'package:rep_plate/screens/label_prompt_screen.dart';
+import 'package:rep_plate/screens/meal_prompt_screen.dart';
+import 'package:rep_plate/screens/meal_slots_screen.dart';
+import 'package:rep_plate/screens/profile_shortcuts.dart';
+import 'package:rep_plate/screens/routines_screen.dart';
+import 'package:rep_plate/screens/saved_meals_screen.dart';
+import 'package:rep_plate/screens/scan_review_screen.dart';
+import 'package:rep_plate/screens/serving_form_screen.dart';
+import 'package:rep_plate/screens/targets_screen.dart';
+import 'package:rep_plate/screens/ui.dart';
+import 'package:rep_plate/screens/weight_screen.dart';
+import 'package:rep_plate/screens/workout_screen.dart';
+import 'package:rep_plate/screens/workout_tab.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+
+const sizes = {'small 320x568': Size(320, 568), 'normal 360x740': Size(360, 740), 'phone 411x914': Size(411, 914), 'landscape 914x411': Size(914, 411), 'tablet 800x1280': Size(800, 1280)};
+const scales = [1.0, 1.3, 2.0];
+const _roots = {'Shell/Home', 'FoodTab', 'WorkoutTab', 'ProfileTab'};
+
+Future<void> font(String family, List<String> files) async {
+  final l = FontLoader(family);
+  for (final f in files) {
+    l.addFont(Future.value(ByteData.sublistView(File('assets/fonts/$f').readAsBytesSync())));
+  }
+  await l.load();
+}
+
+/// The texts inside the widget that overflowed, to find it fast.
+String _culprit(FlutterErrorDetails d) {
+  final texts = <String>[];
+  void visit(Element e) {
+    final w = e.widget;
+    if (w is Text && texts.length < 4) texts.add(w.data ?? w.textSpan?.toPlainText() ?? '');
+    e.visitChildren(visit);
+  }
+
+  for (final node in d.informationCollector?.call() ?? const <DiagnosticsNode>[]) {
+    final creator = node.value;
+    if (creator is DebugCreator) visit(creator.element);
+  }
+  return texts.isEmpty ? '' : '"${texts.join(' | ')}"';
+}
+
+/// Draws every screen at phone, landscape and tablet sizes with normal and large text; fails on any overflow.
+void main() {
+  testWidgets('no screen overflows at any size or text scale', (t) async {
+    await t.runAsync(() async {
+      await font('Inter', ['Inter.ttf']);
+      await font('Barlow Condensed', ['BarlowCondensed-SemiBold.ttf', 'BarlowCondensed-Bold.ttf']);
+    });
+    final app = AppLayer(AppDatabase(NativeDatabase.memory()));
+    late Food food;
+    late int routine, past, active;
+    await t.runAsync(() async {
+      await app.saveProfile(const Profile(sex: Sex.male, ageYears: 30, heightCm: 175, weightKg: 88.5,
+          activity: ActivityLevel.active, goal: Goal.lose, rateKgPerWeek: 0.5));
+      final slot = (await app.foodLog.mealSlots()).first.id;
+      food = await app.nutrition.addFood('Nasi goreng spesial ayam kampung dengan telur mata sapi', FoodSource.label,
+          {Nutrient.energyKcal: 1234, Nutrient.proteinG: 99, Nutrient.carbohydrateG: 250, Nutrient.fatG: 88});
+      await app.foodLog.log(food, grams: 1250, at: DateTime.now(), slot: slot);
+      await app.review.logWeight(120.5, date: DateTime.now());
+      await app.review.logWeight(121.5, date: DateTime.now().subtract(const Duration(days: 9)));
+      routine = await app.routines.create('Upper body hypertrophy day with extra arm volume');
+      final all = await app.training.exercises();
+      final ex = all.reduce((a, b) => a.name.length > b.name.length ? a : b);
+      final item = await app.routines.addExercise(routine, ex.id);
+      await app.routines.addSet(item, weightKg: 222.5, reps: 100, durationSeconds: 3600, distanceKm: 42.2);
+      final bench = await app.routines.addExercise(routine, all.firstWhere((e) => e.name == 'Barbell Bench Press - Medium Grip').id);
+      await app.routines.addSet(bench, weightKg: 222.5, reps: 100);
+      past = await app.workoutLog.startWorkout(routineId: routine);
+      for (final e in (await app.workoutLog.workout(past)).exercises) {
+        for (final s in e.sets) {
+          await app.workoutLog.tickSet(s.id);
+        }
+      }
+      await app.workoutLog.finishWorkout(past);
+      active = await app.workoutLog.startWorkout(routineId: routine);
+      await app.restTimer.skip();
+    });
+
+    final screens = <String, Widget Function()>{
+      'Popup options': () => _Open((c) => pickOne<int>(c, 'Upper body hypertrophy day with extra arm volume', [for (var i = 0; i < 8; i++) (i, 'Remove Exercise from the list $i')])),
+      'Popup confirm': () => _Open((c) => confirmDialog(c, title: 'Delete Upper body hypertrophy day?', body: 'The Routine and its target Sets are deleted.', confirm: 'Delete', destructive: true)),
+      'Popup name': () => _Open((c) => askRoutineName(c, 'Rename Routine', 'Push day')),
+      'Popup date': () => _Open((c) => pickDate(c, title: 'Start date', initial: DateTime(2026, 12, 12), first: DateTime(2000), last: DateTime(2100))),
+      'Popup time': () => _Open((c) => pickTime(c, DateTime(2026, 12, 12, 9, 30))),
+      'Popup delete data': () => _Open((c) => showDeleteConfirm(c, title: 'Delete all data?', body: 'This removes every Food, Workout and Weight from this phone. You cannot undo it.', confirm: 'Delete everything')),
+      'Shell/Home': () => AppShell(app: app),
+      'FoodTab': () => FoodTab(app: app),
+      'FoodStats': () => FoodStats(app: app),
+      'FoodPicker': () => FoodPickerScreen(app: app),
+      'FoodForm': () => FoodFormScreen(app: app),
+      'Entry': () => EntryScreen(app: app, foodName: food.name, food: food),
+      'ServingForm': () => ServingFormScreen(app: app, food: food),
+      'LabelPrompt': () => LabelPromptScreen(app: app),
+      'MealPrompt': () => MealPromptScreen(app: app),
+      'ScanReview': () => ScanReviewScreen(app: app, scan: parseLabelText('Energi total 250 kkal\nProtein 5 g')),
+      'SavedMeals': () => SavedMealsScreen(app: app),
+      'MealSlots': () => MealSlotsScreen(app: app),
+      'WorkoutTab': () => WorkoutTab(app: app),
+      'RoutineDetail': () => RoutineDetailScreen(app: app, routineId: routine),
+      'RoutineEdit': () => RoutineScreen(app: app, routineId: routine),
+      'WorkoutLive': () => WorkoutScreen(app: app, workoutId: active),
+      'WorkoutPast': () => WorkoutScreen(app: app, workoutId: past),
+      'Exercises': () => ExercisesScreen(app: app),
+      'ExercisePicker': () => ExercisePicker(app: app),
+      'ProfileTab': () => ProfileTab(app: app),
+      'ProfileForm': () => ProfileScreen(app: app),
+      'Targets': () => TargetsScreen(app: app),
+      'Backup': () => BackupScreen(app: app),
+      'DeleteData': () => DeleteDataScreen(app: app),
+      'Weight': () => WeightScreen(app: app),
+      'Measures': () => MeasuresPage(app: app),
+      'Statistics': () => StatisticsPage(app: app),
+      'Calendar': () => CalendarPage(app: app),
+    };
+
+    final found = <String, Set<String>>{};
+    var where = '';
+    final old = FlutterError.onError;
+    FlutterError.onError = (d) {
+      final text = d.exceptionAsString().split('\n').first;
+      final src = RegExp(r'lib/[\w/]+\.dart:\d+').firstMatch(d.toString().replaceAll('\\', '/'))?.group(0) ?? '';
+      found.putIfAbsent('$text  @$src  ${_culprit(d)}', () => {}).add(where);
+    };
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final s in screens.entries) {
+      for (final size in sizes.entries) {
+        for (final scale in scales) {
+          where = '${s.key} | ${size.key} x$scale';
+          t.view.physicalSize = size.value;
+          t.view.devicePixelRatio = 1;
+          t.platformDispatcher.textScaleFactorTestValue = scale;
+          await t.pumpWidget(ShadApp(key: UniqueKey(), theme: appTheme(), // Every screen but the tabs opens over another one, with a back arrow, as in the app.
+              home: s.key.startsWith('Popup') || _roots.contains(s.key)
+                  ? s.value()
+                  : _Open((c) => pushScreen<void>(c, s.value())),
+              builder: appBuilder));
+          for (var i = 0; i < 4; i++) {
+            await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+            await t.pump(const Duration(milliseconds: 20));
+          }
+        }
+      }
+    }
+    await t.pumpWidget(const SizedBox());
+    FlutterError.onError = old;
+    final report = found.entries.map((e) => '${e.key}  [${e.value.first}, ${e.value.length} cases]').join('\n');
+    if (report.isNotEmpty) File('sizes-report.txt').writeAsStringSync(report);
+    expect(found, isEmpty, reason: report);
+    await t.runAsync(app.close);
+  }, timeout: const Timeout(Duration(minutes: 8)));
+}
+
+/// Opens a popup on the first frame.
+class _Open extends StatefulWidget {
+  const _Open(this.open);
+
+  final Future<Object?> Function(BuildContext context) open;
+
+  @override
+  State<_Open> createState() => _OpenState();
+}
+
+class _OpenState extends State<_Open> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => widget.open(context));
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.expand();
+}

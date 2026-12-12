@@ -140,7 +140,7 @@ class LogFoodButton extends StatelessWidget {
   Widget build(BuildContext context) => ShadButton(
         leading: const Icon(LucideIcons.plus),
         onPressed: () => pushScreen<void>(context, FoodPickerScreen(app: app)),
-        child: const Text('Log food'),
+        child: fitLabel(const Text('Log food')),
       );
 }
 
