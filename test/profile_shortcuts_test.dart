@@ -36,7 +36,7 @@ void main() {
       await app.workoutLog.addSet(e, type: t, weightKg: kg, reps: reps);
     }
     clock.time = clock.time.add(const Duration(hours: 1));
-    await app.workoutLog.finishWorkout(w);
+    await app.workoutLog.finishWorkout(w, tickAll: true);
   }
 
   testWidgets('Statistics shows Volume and Personal Records without Warm-up Sets', (tester) async {

@@ -119,7 +119,7 @@ void main() {
     final typo = await app.workoutLog.addSet(pullUps, weightKg: 20, reps: 80);
     final extra = await app.workoutLog.addSet(pullUps, weightKg: 20, reps: 6);
     clock.time = DateTime(2026, 12, 9, 18, 40);
-    await app.workoutLog.finishWorkout(w);
+    await app.workoutLog.finishWorkout(w, tickAll: true);
 
     await app.workoutLog.updateSet(typo, type: SetType.failure, weightKg: 15, reps: 8);
     await app.workoutLog.removeSet(extra);

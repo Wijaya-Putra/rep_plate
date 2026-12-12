@@ -138,7 +138,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                   const SizedBox(height: 12),
                   Wrap(crossAxisAlignment: WrapCrossAlignment.end, spacing: 6, children: [
                     bigNumber(thousands(values.last), ' $unit', size: 32, unitSize: 32),
-                    Text('Workout · ${dayLabel(latest.startedAt)}', style: AppText.bodySmall),
+                    Text('${latest.name} · ${dayLabel(latest.startedAt)}', style: AppText.bodySmall),
                   ]),
                   const SizedBox(height: 12),
                   Padding(
@@ -269,7 +269,7 @@ class _CalendarPageState extends State<CalendarPage> {
         if (dateOnly(w.startedAt) == day)
           AppTile(
             icon: LucideIcons.dumbbell,
-            title: 'Workout',
+            title: w.name,
             subtitle: [
               if (w.duration != null) '${w.duration!.inMinutes} min',
               '${w.exercises.length} Exercises',
