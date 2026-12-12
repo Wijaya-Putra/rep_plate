@@ -75,6 +75,12 @@ class Nutrition {
     _changed();
   }
 
+  /// Past entries keep their copy of the Serving.
+  Future<void> deleteServing(int id) async {
+    await (_db.delete(_db.servings)..where((s) => s.id.equals(id))).go();
+    _changed();
+  }
+
   Future<List<Serving>> servings(Food food) async {
     final rows = await (_db.select(_db.servings)
           ..where((s) => s.foodId.equals(food.id))

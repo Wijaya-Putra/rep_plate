@@ -51,6 +51,15 @@ class _ServingFormScreenState extends State<ServingFormScreen> {
     if (mounted) Navigator.of(context).pop(s);
   }
 
+  Future<void> _delete() async {
+    final old = widget.serving!;
+    final ok = await confirmDialog(context,
+        title: 'Delete ${old.name}?', body: 'Entries already logged stay.', confirm: 'Delete', destructive: true);
+    if (!ok) return;
+    await widget.app.nutrition.deleteServing(old.id);
+    if (mounted) Navigator.of(context).pop();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -110,6 +119,7 @@ class _ServingFormScreenState extends State<ServingFormScreen> {
                     style: AppText.cardTitle.copyWith(fontSize: 14)),
               ]),
             ),
+            if (widget.serving != null) ...[gap, DeleteRow('Delete serving', onTap: _delete)],
           ],
         ),
       ),

@@ -493,7 +493,8 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
     if (mounted) setState(() => _servings = s);
   }
 
-  Future<void> _editServing(Serving s) async {
+  /// Adds a Serving when [s] is null.
+  Future<void> _editServing(Serving? s) async {
     await pushScreen<Serving>(context, ServingFormScreen(app: widget.app, food: widget.food!, serving: s));
     await _loadServings();
   }
@@ -612,13 +613,14 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
               onChanged: (s) => setState(() => _source = s),
             ),
             const SizedBox(height: 12),
-            if (_servings.isNotEmpty) ...[
+            if (editing) ...[
               const Text('Serving sizes', style: AppText.cardTitle),
               const SizedBox(height: 8),
               AppGroup(children: [
                 for (final s in _servings)
                   AppTile(
                       title: s.name, subtitle: servingLine(s, widget.food!.per100g), onTap: () => _editServing(s)),
+                AppTile(title: '+ Add serving', trailing: const SizedBox.shrink(), onTap: () => _editServing(null)),
               ]),
               const SizedBox(height: 12),
             ],
