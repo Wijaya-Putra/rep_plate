@@ -1,8 +1,10 @@
 import 'package:drift/drift.dart';
 
 import '../database.dart';
+import '../dates.dart';
 import '../food_log/food_log.dart';
 import '../nutrition/nutrients.dart';
+import '../settings.dart';
 import '../targets/targets.dart';
 import '../training/stats.dart';
 import '../training/workout_log.dart';
@@ -20,14 +22,12 @@ class NoReviewNotifier implements ReviewNotifier {
   Future<void> schedule(DateTime at) async {}
 }
 
-/// Days are DateTime.monday..sunday (1..7).
+/// When the review is ready. Days are DateTime.monday..sunday (1..7).
 class ReviewSettings {
-  const ReviewSettings(
-      {this.weekStartDay = DateTime.monday, this.reviewDay = DateTime.sunday, this.hour = 19, this.minute = 0});
-  final int weekStartDay, reviewDay, hour, minute;
+  const ReviewSettings({this.reviewDay = DateTime.sunday, this.hour = 19, this.minute = 0});
+  final int reviewDay, hour, minute;
 
-  ReviewSettings copyWith({int? weekStartDay, int? reviewDay, int? hour, int? minute}) => ReviewSettings(
-      weekStartDay: weekStartDay ?? this.weekStartDay,
+  ReviewSettings copyWith({int? reviewDay, int? hour, int? minute}) => ReviewSettings(
       reviewDay: reviewDay ?? this.reviewDay,
       hour: hour ?? this.hour,
       minute: minute ?? this.minute);
@@ -71,12 +71,13 @@ class WeeklyReviewResult {
 
 /// The Weekly Review: settings, notification time and the week's numbers.
 class WeeklyReview {
-  WeeklyReview(this._db, this._clock, this._notifier, this._review, this._foodLog, this._workoutLog, this._stats,
+  WeeklyReview(this._db, this._clock, this._notifier, this._settings, this._review, this._foodLog, this._workoutLog, this._stats,
       this._targets);
 
   final AppDatabase _db;
   final Clock _clock;
   final ReviewNotifier _notifier;
+  final Settings _settings;
   final Review _review;
   final FoodLog _foodLog;
   final WorkoutLog _workoutLog;
@@ -87,13 +88,12 @@ class WeeklyReview {
     final r = await _db.select(_db.reviewSettingsRows).getSingleOrNull();
     return r == null
         ? const ReviewSettings()
-        : ReviewSettings(weekStartDay: r.weekStartDay, reviewDay: r.reviewDay, hour: r.hour, minute: r.minute);
+        : ReviewSettings(reviewDay: r.reviewDay, hour: r.hour, minute: r.minute);
   }
 
   Future<void> saveSettings(ReviewSettings s) async {
     await _db.into(_db.reviewSettingsRows).insertOnConflictUpdate(ReviewSettingsRowsCompanion.insert(
         id: const Value(1),
-        weekStartDay: Value(s.weekStartDay),
         reviewDay: Value(s.reviewDay),
         hour: Value(s.hour),
         minute: Value(s.minute)));
@@ -116,10 +116,10 @@ class WeeklyReview {
 
   /// The week of the latest review. When the review day is the week start day, the week that just ended.
   Future<WeeklyReviewResult> current() async {
-    final s = await settings();
-    var anchor = _latest(s);
-    anchor = DateTime(anchor.year, anchor.month, anchor.day - (anchor.weekday == s.weekStartDay ? 1 : 0));
-    return forWeek(DateTime(anchor.year, anchor.month, anchor.day - (anchor.weekday - s.weekStartDay + 7) % 7));
+    final weekStartDay = (await _settings.read()).weekStartDay;
+    var anchor = await latestReview();
+    anchor = DateTime(anchor.year, anchor.month, anchor.day - (anchor.weekday == weekStartDay ? 1 : 0));
+    return forWeek(startOfWeek(anchor, weekStartDay));
   }
 
   /// The review of the 7 days from [start] (local midnight).

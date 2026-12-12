@@ -99,8 +99,6 @@ class _WeeklyReviewScreenState extends State<WeeklyReviewScreen> {
               }),
               const SizedBox(height: 12),
               AppGroup(children: [
-                _setting('Week starts on', _days[s.weekStartDay - 1],
-                    () => _pickDay('Week starts on', (d) => _save(s.copyWith(weekStartDay: d)))),
                 _setting('Review day', _days[s.reviewDay - 1],
                     () => _pickDay('Review day', (d) => _save(s.copyWith(reviewDay: d)))),
                 _setting('Review time', time, () async {

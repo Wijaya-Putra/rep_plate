@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../database.dart';
 import '../dates.dart';
 import '../nutrition/nutrition.dart';
+import '../settings.dart';
 import 'accuracy.dart';
 import 'tables.dart';
 
@@ -53,10 +54,11 @@ enum FoodPeriod { day, week, month }
 
 /// Food Log Entries and the day view.
 class FoodLog {
-  FoodLog(this._db, this._changed);
+  FoodLog(this._db, this._changed, this._settings);
 
   final AppDatabase _db;
   final void Function() _changed;
+  final Settings _settings;
 
   /// Logs [grams] of [food] and keeps a copy of its values.
   Future<int> log(Food food, {required double grams, required DateTime at, required int slot}) async {
@@ -193,28 +195,26 @@ class FoodLog {
     ];
   }
 
-  static (DateTime, DateTime) _range(FoodPeriod period, DateTime anchor) {
+  Future<(DateTime, DateTime)> _range(FoodPeriod period, DateTime anchor) async {
     final d = dateOnly(anchor);
+    final week = startOfWeek(d, (await _settings.read()).weekStartDay);
     return switch (period) {
       FoodPeriod.day => (d, DateTime(d.year, d.month, d.day + 1)),
-      FoodPeriod.week => (
-          DateTime(d.year, d.month, d.day - (d.weekday - 1)),
-          DateTime(d.year, d.month, d.day - (d.weekday - 1) + 7)
-        ),
+      FoodPeriod.week => (week, DateTime(week.year, week.month, week.day + 7)),
       FoodPeriod.month => (DateTime(d.year, d.month), DateTime(d.year, d.month + 1)),
     };
   }
 
   /// How many entries in the period have N/A energy, so [kcalBySlot] left them out.
   Future<int> naEnergyCount(FoodPeriod period, DateTime anchor) async {
-    final (start, end) = _range(period, anchor);
+    final (start, end) = await _range(period, anchor);
     return (await _entriesIn(start, end)).where((e) => e.amount(Nutrient.energyKcal) == null).length;
   }
 
-  /// Energy per Meal Slot over the day, week (Monday to Sunday) or month of [anchor], largest first.
+  /// Energy per Meal Slot over the day, week or month of [anchor], largest first.
   /// Entries with N/A energy add nothing, as in the day totals. Slots with no energy are left out.
   Future<List<(MealSlot, double)>> kcalBySlot(FoodPeriod period, DateTime anchor) async {
-    final (start, end) = _range(period, anchor);
+    final (start, end) = await _range(period, anchor);
     final entries = await _entriesIn(start, end);
     final result = [
       for (final s in await mealSlots())
@@ -223,9 +223,9 @@ class FoodLog {
     return result..sort((a, b) => b.$2.compareTo(a.$2)); // stable: ties keep slot order
   }
 
-  /// Energy of each day of the day, week (Monday to Sunday) or month of [anchor], N/A left out.
+  /// Energy of each day of the day, week or month of [anchor], N/A left out.
   Future<List<(DateTime, double)>> kcalByDay(FoodPeriod period, DateTime anchor) async {
-    final (start, end) = _range(period, anchor);
+    final (start, end) = await _range(period, anchor);
     final entries = await _entriesIn(start, end);
     return [
       for (var d = start; d.isBefore(end); d = DateTime(d.year, d.month, d.day + 1))

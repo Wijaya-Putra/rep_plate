@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'exercises_screen.dart';
 import 'ui.dart';
 
@@ -369,11 +370,6 @@ class BlockButton extends StatelessWidget {
   );
 }
 
-String _rest(Duration d) {
-  final m = d.inMinutes, s = d.inSeconds % 60;
-  return [if (m > 0) '${m}min', if (s > 0 || m == 0) '${s}s'].join(' ');
-}
-
 /// Saves a Set's type and fields (a null field is cleared).
 typedef SaveSet = void Function(int setId,
     {required SetType type, double? weightKg, int? reps, int? durationSeconds, double? distanceKm});
@@ -428,8 +424,7 @@ class ExerciseSection extends StatelessWidget {
 
   Future<void> _pickRest(BuildContext context) async {
     final d = await pickOne<Duration>(context, 'Rest Timer', [
-      for (final s in [30, 45, 60, 90, 120, 150, 180, 300])
-        (Duration(seconds: s), _rest(Duration(seconds: s))),
+      for (final d in restOptions) (d, restLabel(d)),
     ]);
     if (d != null) await app.restTimer.setDuration(d);
   }
@@ -492,9 +487,10 @@ class ExerciseSection extends StatelessWidget {
               ],
             ),
           ),
-          StreamBuilder(
-            stream: Stream<void>.periodic(const Duration(seconds: 1)),
-            builder: (context, _) => Semantics(
+          LiveQuery<AppSettings>(
+            listenable: app,
+            load: app.settings.read,
+            builder: (context, snapshot) => Semantics(
               button: true,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -511,7 +507,7 @@ class ExerciseSection extends StatelessWidget {
                         color: AppColors.primaryDark,
                       ),
                       Text(
-                        'Rest Timer: ${_rest(app.restTimer.duration)}',
+                        'Rest Timer: ${snapshot.hasData ? restLabel(snapshot.data!.defaultRest) : ''}',
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
@@ -1261,6 +1257,9 @@ class _RestBar extends StatelessWidget {
 String _mmss(Duration d) =>
     '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
+/// Android window flag "keep screen on". Optional: tests have no Android side.
+const _screen = OptionalMethodChannel('rep_plate/screen');
+
 /// Shown above the tab bar while a Workout runs. Elapsed time and rest come from timestamps,
 /// so they stay right while the Workout screen is closed. Tap reopens the Workout.
 class ActiveWorkoutBar extends StatelessWidget {
@@ -1268,10 +1267,17 @@ class ActiveWorkoutBar extends StatelessWidget {
 
   final AppLayer app;
 
+  /// The bar lives as long as the app and sees each change, so it also sets "keep screen on".
+  Future<Workout?> _load() async {
+    final w = await app.workoutLog.activeWorkout();
+    _screen.invokeMethod<void>('keepOn', w != null && (await app.settings.read()).keepScreenOn);
+    return w;
+  }
+
   @override
   Widget build(BuildContext context) => LiveQuery<Workout?>(
     listenable: app,
-    load: app.workoutLog.activeWorkout,
+    load: _load,
     builder: (context, snapshot) {
       final w = snapshot.data;
       if (w == null) return const SizedBox.shrink();

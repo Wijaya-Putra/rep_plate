@@ -87,7 +87,8 @@ Widget appBuilder(BuildContext context, Widget? child) => ColoredBox(
       ),
     );
 
-ShadThemeData appTheme() {
+/// [weekStartDay] is the first day of the week in every calendar.
+ShadThemeData appTheme({int weekStartDay = DateTime.monday}) {
   const r = AppRadius.button;
   final buttonRadius = BorderRadius.circular(r);
   final base = ShadDecoration(border: ShadBorder.all(radius: buttonRadius));
@@ -145,6 +146,7 @@ ShadThemeData appTheme() {
       constraints: const BoxConstraints(minHeight: 48),
       decoration: _box(AppColors.card, AppColors.border, AppRadius.input),
     ),
+    calendarTheme: ShadCalendarTheme(weekStartsOn: weekStartDay),
     primaryDialogTheme: _dialog,
     alertDialogTheme: _dialog,
   );

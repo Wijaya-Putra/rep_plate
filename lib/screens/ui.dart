@@ -607,6 +607,9 @@ String formatDate(DateTime d) {
   return '${m[d.month - 1]} ${d.day}, ${d.year}';
 }
 
+/// The user's first day of the week (DateTime.monday..sunday). It comes with the theme, so it is there on the first frame.
+int weekStartDay(BuildContext context) => ShadTheme.of(context).calendarTheme.weekStartsOn ?? DateTime.monday;
+
 /// Picks a date in a dialog; null when dismissed.
 Future<DateTime?> pickDate(BuildContext context,
     {required String title, required DateTime initial, required DateTime first, required DateTime last}) {

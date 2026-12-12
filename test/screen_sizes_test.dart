@@ -23,6 +23,7 @@ import 'package:rep_plate/screens/routines_screen.dart';
 import 'package:rep_plate/screens/saved_meals_screen.dart';
 import 'package:rep_plate/screens/scan_review_screen.dart';
 import 'package:rep_plate/screens/serving_form_screen.dart';
+import 'package:rep_plate/screens/settings_screen.dart';
 import 'package:rep_plate/screens/targets_screen.dart';
 import 'package:rep_plate/screens/ui.dart';
 import 'package:rep_plate/screens/weekly_review_screen.dart';
@@ -132,6 +133,7 @@ void main() {
       'Statistics': () => StatisticsPage(app: app),
       'Calendar': () => CalendarPage(app: app),
       'WeeklyReview': () => WeeklyReviewScreen(app: app),
+      'Settings': () => SettingsScreen(app: app),
       'About': () => const AboutScreen(),
     };
 
