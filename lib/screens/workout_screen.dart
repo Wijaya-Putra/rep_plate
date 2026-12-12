@@ -591,7 +591,7 @@ class ExerciseSection extends StatelessWidget {
           ),
           // A Superset has one rest, shown at its top.
           if (superset?.first ?? true)
-          LiveQuery<AppSettings>(
+            LiveQuery<AppSettings>(
               listenable: app,
               load: app.settings.read,
               builder: (context, snapshot) => Semantics(
