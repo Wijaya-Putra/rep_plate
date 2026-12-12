@@ -83,7 +83,9 @@ void activeBarTests() {
   testWidgets('bar shows while a Workout runs, reopens it, and goes on finish', (tester) async {
     final app = memoryApp();
     addTearDown(() => tester.runAsync(app.close));
+    await tester.runAsync(() => app.saveProfile(profile));
     await tester.pumpWidget(RepPlateApp(app: app));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await tester.pump();
     expect(find.byKey(const Key('active-workout-bar')), findsNothing);
 

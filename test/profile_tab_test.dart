@@ -27,6 +27,9 @@ void main() {
     addTearDown(() => tester.runAsync(app.close));
     await tester.runAsync(() => app.saveProfile(profile));
     await tester.pumpWidget(RepPlateApp(app: app));
+    // Past the splash.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pump();
     await tester.tap(find.text('Profile'));
     await tester.pump();
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));

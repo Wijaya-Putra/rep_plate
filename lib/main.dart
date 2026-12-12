@@ -9,6 +9,8 @@ import 'screens/delete_data_screen.dart';
 import 'screens/food_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/meal_slots_screen.dart';
+import 'screens/onboarding_screen.dart';
+import 'screens/profile_fields.dart';
 import 'screens/profile_shortcuts.dart';
 import 'screens/saved_meals_screen.dart';
 import 'screens/settings_screen.dart';
@@ -63,7 +65,20 @@ class RepPlateApp extends StatelessWidget {
         title: 'Rep & Plate',
         theme: appTheme(weekStartDay: settings.data?.weekStartDay ?? DateTime.monday),
         builder: appBuilder,
-        home: AppShell(app: app),
+        // Setup until there is a profile. A save or a restore moves on by itself.
+        home: ValueListenableBuilder<int>(
+          valueListenable: app.profileChanges,
+          builder: (context, _, _) => FutureBuilder<Profile?>(
+            future: app.profile(),
+            builder: (context, p) {
+              if (p.data != null) return AppShell(app: app);
+              // A failed read keeps the splash: setup must not write over a profile that it could not read.
+              return p.connectionState == ConnectionState.done && !p.hasError
+                  ? WelcomeScreen(app: app)
+                  : const SplashScreen();
+            },
+          ),
+        ),
       ),
     );
   }
@@ -153,36 +168,14 @@ void _push(BuildContext context, Widget screen) => pushScreen<void>(context, scr
 void _editProfile(BuildContext context, AppLayer app, Profile? current) =>
     _push(context, ProfileScreen(app: app, initial: current));
 
-/// Today, weekly chart and recent Workouts. Rebuilds on profile changes, not on every data change.
+/// Today, weekly chart and recent Workouts.
 class HomeTab extends StatelessWidget {
   const HomeTab({super.key, required this.app});
 
   final AppLayer app;
 
   @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<int>(
-      valueListenable: app.profileChanges,
-      builder: (context, _, _) => FutureBuilder<Profile?>(
-        future: app.profile(),
-        builder: (context, snapshot) {
-          final profile = snapshot.data;
-          if (snapshot.connectionState == ConnectionState.done && profile != null) return HomeBody(app: app);
-          return AppPage(
-            title: 'Today',
-            body: Center(
-              child: snapshot.connectionState == ConnectionState.done
-                  ? ShadButton(
-                      onPressed: () => _editProfile(context, app, null),
-                      child: const Text('Set up your profile and Goal'),
-                    )
-                  : const AppLoading(),
-            ),
-          );
-        },
-      ),
-    );
-  }
+  Widget build(BuildContext context) => HomeBody(app: app);
 }
 
 /// Goal card and the settings groups. Rebuilds on any data change so "kg now" stays current.
@@ -224,16 +217,15 @@ class ProfileTab extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 2, bottom: 4),
                   child: Row(children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: const BoxDecoration(color: AppColors.primaryTint, shape: BoxShape.circle),
-                      child: const Icon(LucideIcons.user, size: 22, color: AppColors.primaryDark),
+                    ProfilePhoto(
+                      p?.photoBase64,
+                      size: 52,
+                      empty: const Icon(LucideIcons.user, size: 22, color: AppColors.primaryDark),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('Your profile', style: AppText.sectionTitle),
+                        Text(p?.name ?? 'Your profile', style: AppText.sectionTitle),
                         if (p != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 1),
@@ -339,138 +331,72 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final _form = GlobalKey<ShadFormState>();
-  late Sex _sex = widget.initial?.sex ?? Sex.male;
-  late ActivityLevel _activity = widget.initial?.activity ?? ActivityLevel.moderate;
-  late Goal _goal = widget.initial?.goal ?? Goal.lose;
-  late final _age = TextEditingController(text: widget.initial?.ageYears.toString());
-  late final _height = TextEditingController(text: _formatNumber(widget.initial?.heightCm));
-  late final _weight = TextEditingController(text: _formatNumber(widget.initial?.weightKg));
-  late final _rate =
-      TextEditingController(text: _formatNumber(widget.initial?.rateKgPerWeek) ?? '0.5');
-
-  static String? _formatNumber(double? v) => v?.toString().replaceAll(RegExp(r'\.0$'), '');
-
-  static double? _parse(String? s) => double.tryParse((s ?? '').trim().replaceAll(',', '.'));
-
-  /// Accepts a number in [min, max]. The form is the only input path for now; the app layer does not re-check.
-  static String? Function(String) _range(double min, double max) => (s) {
-        final v = _parse(s);
-        return v == null || v < min || v > max ? 'Enter a number from $min to $max' : null;
-      };
-
-  @override
-  void initState() {
-    super.initState();
-    for (final c in [_age, _height, _weight, _rate]) {
-      c.addListener(_refresh);
-    }
-  }
+  late final _draft = ProfileDraft(widget.initial);
 
   void _refresh() => setState(() {});
 
   @override
-  void dispose() {
-    for (final c in [_age, _height, _weight, _rate]) {
-      c.dispose();
+  void initState() {
+    super.initState();
+    for (final c in [_draft.age, _draft.height, _draft.weight, _draft.rate]) {
+      c.addListener(_refresh);
     }
-    super.dispose();
   }
 
-  /// The profile as typed so far, or null while a field is empty or not a number.
-  Profile? _draft() {
-    final age = _parse(_age.text), height = _parse(_height.text), weight = _parse(_weight.text);
-    final rate = _goal == Goal.maintain ? 0.0 : _parse(_rate.text);
-    if (age == null || height == null || weight == null || rate == null) return null;
-    return Profile(
-        sex: _sex,
-        ageYears: age.round(),
-        heightCm: height,
-        weightKg: weight,
-        activity: _activity,
-        goal: _goal,
-        rateKgPerWeek: rate);
+  @override
+  void dispose() {
+    _draft.dispose();
+    super.dispose();
   }
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
-    await widget.app.saveProfile(_draft()!);
+    await widget.app.saveProfile(_draft.profile()!);
     if (mounted) Navigator.of(context).pop();
   }
 
-  Widget _unitField(TextEditingController c, String label, String unit, TextInputType type, double min, double max) =>
-      ShadInputFormField(
-        controller: c,
-        label: Text(label, style: AppText.label),
-        keyboardType: type,
-        validator: _range(min, max),
-        trailing: Text(unit, style: AppText.bodySmall.copyWith(fontSize: 14)),
-      );
-
   @override
   Widget build(BuildContext context) {
-    const decimal = TextInputType.numberWithOptions(decimal: true);
-    final draft = _draft();
+    final draft = _draft.profile();
     return AppPage(
       title: 'Profile and Goal',
       footer: AppButton('Save', onPressed: _save),
       body: ShadForm(
         key: _form,
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          children: [
-            const Text('About you', style: AppText.label),
-            const SizedBox(height: 12),
-            const Text('Sex', style: AppText.label),
-            const SizedBox(height: 6),
-            AppSegmented<Sex>(
-              value: _sex,
-              onChanged: (s) => setState(() => _sex = s),
-              options: const [(Sex.male, 'Male'), (Sex.female, 'Female')],
-            ),
-            const SizedBox(height: 12),
-            Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-              Expanded(child: _unitField(_age, 'Age', 'yrs', TextInputType.number, 10, 120)),
-              Expanded(child: _unitField(_height, 'Height', 'cm', decimal, 100, 250)),
-              Expanded(child: _unitField(_weight, 'Weight', 'kg', decimal, 30, 300)),
-            ]),
-            const SizedBox(height: 12),
-            const Text('Activity level', style: AppText.label),
-            const SizedBox(height: 6),
-            LayoutBuilder(
-              builder: (context, box) => ShadSelect<ActivityLevel>(
-                initialValue: _activity,
-                minWidth: box.maxWidth,
-                maxWidth: box.maxWidth,
-                selectedOptionBuilder: (context, a) => Text(a.label, overflow: TextOverflow.ellipsis),
-                options: [for (final a in ActivityLevel.values) ShadOption(value: a, child: Text(a.label))],
-                onChanged: (a) => setState(() => _activity = a!),
-              ),
-            ),
-            const SizedBox(height: 20),
-            const Text('Goal', style: AppText.label),
-            const SizedBox(height: 12),
-            AppSegmented<Goal>(
-              value: _goal,
-              onChanged: (g) => setState(() => _goal = g),
-              options: const [(Goal.lose, 'Lose'), (Goal.maintain, 'Maintain'), (Goal.gain, 'Gain')],
-            ),
-            if (_goal != Goal.maintain) ...[
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text('About you', style: AppText.label),
               const SizedBox(height: 12),
-              _unitField(_rate, 'Rate', 'kg per week', decimal, 0.05, 1.5),
+              AboutFields(draft: _draft, nameLabel: 'Name', onChanged: _refresh),
+              const SizedBox(height: 20),
+              const Text('Goal', style: AppText.label),
+              const SizedBox(height: 12),
+              AppSegmented<Goal>(
+                value: _draft.goal,
+                onChanged: (g) => setState(() => _draft.goal = g),
+                options: const [(Goal.lose, 'Lose'), (Goal.maintain, 'Maintain'), (Goal.gain, 'Gain')],
+              ),
+              if (_draft.goal != Goal.maintain) ...[
+                const SizedBox(height: 12),
+                unitField(_draft.rate, 'Rate', 'kg per week', 0.05, 1.5),
+              ],
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                decoration:
+                    BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(AppRadius.input)),
+                child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 8, children: [
+                  Text('New Calorie Target',
+                      style: AppText.cardTitle.copyWith(fontSize: 14, color: _targetInk)),
+                  Text(draft == null ? '—' : '${thousands(draft.calorieTarget)} kcal',
+                      style: AppText.sectionTitle.copyWith(color: _targetInk)),
+                ]),
+              ),
             ],
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration:
-                  BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(AppRadius.input)),
-              child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Text('New Calorie Target',
-                    style: AppText.cardTitle.copyWith(fontSize: 14, color: _targetInk)),
-                Text(draft == null ? '—' : '${thousands(draft.calorieTarget)} kcal',
-                    style: AppText.sectionTitle.copyWith(color: _targetInk)),
-              ]),
-            ),
-          ],
+          ),
         ),
       ),
     );

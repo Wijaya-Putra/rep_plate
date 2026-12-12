@@ -53,8 +53,9 @@ class _HomeBodyState extends State<HomeBody> {
       app.trainingStats.caloriesBurntOn(_now),
       app.trainingStats.recent(),
       app.trainingStats.weeklySeries(WeekMeasure.volume, now: _now),
-      app.foodLog.entries(_now),
       app.workoutLog.activeWorkout(),
+      app.foodLog.hasEntries(),
+      app.profile(),
     ]);
     if (mounted) setState(() {});
   }
@@ -84,7 +85,8 @@ class _HomeBodyState extends State<HomeBody> {
         final burnt = d[2] as double;
         final recent = d[3] as List<RecentWorkout>;
         final series = d[4] as List<double>;
-        final firstDay = (d[5] as List).isEmpty && recent.isEmpty;
+        final firstDay = !(d[6] as bool) && recent.isEmpty;
+        final name = (d[7] as Profile?)?.name;
         final eaten = totals[Nutrient.energyKcal]!.sum;
         final target = t?.kcal ?? 0;
         final left = target - eaten + burnt;
@@ -120,7 +122,7 @@ class _HomeBodyState extends State<HomeBody> {
                 color: const Color(0xFFFFFFFF), track: AppColors.primaryBarTrack, height: 8),
             const SizedBox(height: 12),
             if (firstDay)
-              const Text('Your Calorie Target for today. Log a food to start counting down.',
+              const Text('Your Calorie Target for today. Log a meal to start counting down.',
                   style: TextStyle(fontSize: 14))
             else
               Row(children: [
@@ -146,7 +148,7 @@ class _HomeBodyState extends State<HomeBody> {
             AppGroup(children: [
               AppTile(
                 icon: LucideIcons.utensils,
-                title: 'Log your first food',
+                title: 'Log your first meal',
                 subtitle: 'Search, scan a label or snap a photo',
                 onTap: () => pushScreen<void>(context, FoodPickerScreen(app: app)),
               ),
@@ -189,7 +191,7 @@ class _HomeBodyState extends State<HomeBody> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: AppButton(d[6] == null ? 'Start workout' : 'Resume workout',
+                child: AppButton(d[5] == null ? 'Start workout' : 'Resume workout',
                     kind: AppButtonKind.dark, icon: LucideIcons.dumbbell, onPressed: _startWorkout),
               ),
             ]),
@@ -236,8 +238,9 @@ class _HomeBodyState extends State<HomeBody> {
         ];
         return AppPage(
           subtitle: dayLabel(_now),
-          titleWidget: Text(firstDay ? 'Welcome' : 'Today', style: AppText.homeTitle),
-          actions: [calendar],
+          titleWidget: Text(!firstDay ? 'Today' : name == null ? 'Welcome' : 'Welcome, $name',
+              style: AppText.homeTitle, maxLines: 2, overflow: TextOverflow.ellipsis),
+          actions: [if (!firstDay) calendar],
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
             children: [for (final (i, c) in children.indexed) Padding(padding: EdgeInsets.only(top: i == 0 ? 0 : 10), child: c)],

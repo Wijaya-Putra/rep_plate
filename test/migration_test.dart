@@ -67,7 +67,8 @@ void main() {
     ]);
     final db = AppDatabase(NativeDatabase(file));
     final app = AppLayer(db);
-    expect((await app.profile())!.weightKg, 70);
+    final profile = (await app.profile())!;
+    expect((profile.weightKg, profile.name, profile.photoBase64), (70, null, null));
     final workout = await db.select(db.workouts).getSingle();
     expect((workout.id, workout.durationSeconds, workout.name), (5, 3600, null));
     expect((await app.workoutLog.workout(5)).name, 'Workout');
