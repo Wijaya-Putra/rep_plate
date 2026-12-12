@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
+import '../format.dart';
 import '../database.dart';
 import '../design.dart';
 import 'format_home.dart';
@@ -12,9 +13,6 @@ class WeightScreen extends StatelessWidget {
   const WeightScreen({super.key, required this.app});
 
   final AppLayer app;
-
-  static String _date(DateTime d) =>
-      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   Future<void> _edit(BuildContext context, [WeightEntry? entry]) async {
     final r = await showShadDialog<(String, DateTime)>(
@@ -221,7 +219,7 @@ class _WeightDialogState extends State<_WeightDialog> {
           const SizedBox(height: 8),
           ShadButton.ghost(
             leading: const Icon(LucideIcons.calendar),
-            child: Text(WeightScreen._date(_date)),
+            child: Text(isoDate(_date)),
             onPressed: () async {
               final picked = await pickDate(context,
                   title: 'Date', initial: _date, first: DateTime(2000), last: DateTime.now());

@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import 'barcode_screen.dart';
 import 'food_log_screen.dart';
 import 'scan_label_screen.dart';
 import 'meal_prompt_screen.dart';
@@ -94,6 +95,11 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
 
   Future<void> _scanLabel() async {
     final food = await pushScreen<Food>(context, ScanLabelScreen(app: app));
+    if (food != null && mounted) _log(food);
+  }
+
+  Future<void> _scanBarcode() async {
+    final food = await pushScreen<Food>(context, BarcodeScreen(app: app));
     if (food != null && mounted) _log(food);
   }
 
@@ -229,6 +235,7 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
                         blue: true),
                     _shortcut('Saved Meals', LucideIcons.bookmark, () => pushScreen<void>(context, SavedMealsScreen(app: app))),
                     _shortcut('New food', LucideIcons.filePlus, _newFood),
+                    _shortcut('Scan barcode', LucideIcons.scanBarcode, _scanBarcode),
                   ],
                 ),
                 if (foods.isEmpty)

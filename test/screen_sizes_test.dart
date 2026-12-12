@@ -8,6 +8,7 @@ import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
 import 'package:rep_plate/design.dart';
 import 'package:rep_plate/main.dart';
+import 'package:rep_plate/screens/about_screen.dart';
 import 'package:rep_plate/screens/backup_screen.dart';
 import 'package:rep_plate/screens/delete_data_screen.dart';
 import 'package:rep_plate/screens/exercises_screen.dart';
@@ -24,6 +25,7 @@ import 'package:rep_plate/screens/scan_review_screen.dart';
 import 'package:rep_plate/screens/serving_form_screen.dart';
 import 'package:rep_plate/screens/targets_screen.dart';
 import 'package:rep_plate/screens/ui.dart';
+import 'package:rep_plate/screens/weekly_review_screen.dart';
 import 'package:rep_plate/screens/weight_screen.dart';
 import 'package:rep_plate/screens/workout_screen.dart';
 import 'package:rep_plate/screens/workout_tab.dart';
@@ -129,6 +131,8 @@ void main() {
       'Measures': () => MeasuresPage(app: app),
       'Statistics': () => StatisticsPage(app: app),
       'Calendar': () => CalendarPage(app: app),
+      'WeeklyReview': () => WeeklyReviewScreen(app: app),
+      'About': () => const AboutScreen(),
     };
 
     final found = <String, Set<String>>{};

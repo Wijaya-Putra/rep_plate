@@ -47,7 +47,10 @@ class Profile {
       (10 * weightKg + 6.25 * heightCm - 5 * ageYears + (sex == Sex.male ? 5 : -161)) *
       activity.factor;
 
-  int get calorieTarget {
+  int get calorieTarget => calorieTargetFor(energyUse);
+
+  /// The Calorie Target for a given daily energy use, by Goal and rate.
+  int calorieTargetFor(double energyUse) {
     final change = rateKgPerWeek * kcalPerKg / 7;
     return switch (goal) {
       Goal.lose => energyUse - change,

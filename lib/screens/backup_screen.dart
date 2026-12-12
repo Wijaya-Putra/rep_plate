@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'delete_data_screen.dart';
 import 'ui.dart';
 
@@ -17,7 +18,7 @@ class BackupScreen extends StatelessWidget {
 
   Future<void> _export() async {
     final json = await app.backup.export();
-    final day = DateTime.now().toIso8601String().substring(0, 10);
+    final day = isoDate(DateTime.now());
     await SharePlus.instance.share(ShareParams(
       files: [XFile.fromData(utf8.encode(json), mimeType: 'application/json')],
       fileNameOverrides: ['rep_plate_backup_$day.json'],
@@ -67,6 +68,14 @@ class BackupScreen extends StatelessWidget {
         ]),
       );
 
+  Future<void> _chooseFolder(BuildContext context) async {
+    final path = await FilePicker.getDirectoryPath();
+    if (path == null) return;
+    await app.autoBackup.setFolder(path);
+    final warning = await app.autoBackup.runIfDue();
+    if (context.mounted) showToast(context, warning ?? 'Automatic backup folder set.');
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppPage(
@@ -92,6 +101,13 @@ class BackupScreen extends StatelessWidget {
             const SizedBox(height: 12),
             ShadButton.outline(
                 onPressed: () => _import(context), height: 48, child: fitLabel(const Text('Choose backup file'))),
+          ]),
+          const SizedBox(height: 12),
+          _card(LucideIcons.folder, false, 'Automatic backup',
+              'Writes a backup file to a folder once after each Weekly Review.', [
+            const SizedBox(height: 12),
+            ShadButton.outline(
+                onPressed: () => _chooseFolder(context), height: 48, child: fitLabel(const Text('Choose folder'))),
           ]),
           const SizedBox(height: 12),
           AppGroup(children: [

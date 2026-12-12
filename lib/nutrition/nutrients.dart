@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
 
 /// Where a Food's values come from. Stored as index: append only.
-enum FoodSource { label, estimate, mealPhoto, tkpi }
+enum FoodSource { label, estimate, mealPhoto, tkpi, barcode }
 
 /// Enum names equal the column getters in NutrientColumns.
 enum Nutrient {

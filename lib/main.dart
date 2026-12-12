@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'app_layer.dart';
 import 'database.dart';
 import 'design.dart';
+import 'screens/about_screen.dart';
 import 'screens/backup_screen.dart';
 import 'screens/delete_data_screen.dart';
 import 'screens/food_screen.dart';
@@ -13,14 +14,38 @@ import 'screens/profile_shortcuts.dart';
 import 'screens/saved_meals_screen.dart';
 import 'screens/targets_screen.dart' show TargetsScreen, thousands;
 import 'screens/ui.dart';
+import 'screens/weekly_review_screen.dart';
+import 'review/android_review_notifier.dart';
 import 'training/android_rest_notifier.dart';
 import 'screens/workout_screen.dart';
 import 'screens/workout_tab.dart';
 
 export 'screens/workout_tab.dart' show WorkoutTab;
 
+final _navigator = GlobalKey<NavigatorState>();
+
 void main() {
-  runApp(RepPlateApp(app: AppLayer(AppDatabase(), restNotifier: AndroidRestNotifier())));
+  late final AppLayer app; // the notifier callback needs app before it exists
+  void openReview() {
+    final context = _navigator.currentContext;
+    if (context != null) pushScreen<void>(context, WeeklyReviewScreen(app: app));
+  }
+
+  final reviewNotifier = AndroidReviewNotifier(openReview);
+  app = AppLayer(AppDatabase(),
+      off: HttpOffClient(), restNotifier: AndroidRestNotifier(), reviewNotifier: reviewNotifier);
+  app.weeklyReview.scheduleNext();
+  runApp(RepPlateApp(app: app));
+  // The warning needs the first frame: the toaster lives inside the app.
+  WidgetsBinding.instance.endOfFrame.then((_) async {
+    final warning = await app.autoBackup.runIfDue();
+    final context = _navigator.currentContext;
+    if (warning != null && context != null && context.mounted) showToast(context, warning);
+  });
+  // A tap on the notification can start the app from cold; open the review once the first frame exists.
+  WidgetsBinding.instance.endOfFrame
+      .then((_) => reviewNotifier.launchedByNotification())
+      .then((tapped) => tapped ? openReview() : null);
 }
 
 class RepPlateApp extends StatelessWidget {
@@ -31,6 +56,7 @@ class RepPlateApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ShadApp(
+      navigatorKey: _navigator,
       title: 'Rep & Plate',
       theme: appTheme(),
       builder: appBuilder,
@@ -262,12 +288,14 @@ class ProfileTab extends StatelessWidget {
                   ('Calorie Target', LucideIcons.target, () => TargetsScreen(app: app), false),
                   ('Meal Slots', LucideIcons.slidersVertical, () => MealSlotsScreen(app: app), false),
                   ('Saved Meals', LucideIcons.bookmark, () => SavedMealsScreen(app: app), false),
+                  ('Weekly Review', LucideIcons.calendarCheck, () => WeeklyReviewScreen(app: app), false),
                 ]),
                 const Text('Your data', style: AppText.label),
                 group([
                   ('Backup', LucideIcons.cloudDownload, () => BackupScreen(app: app), false),
                   ('Delete data', LucideIcons.trash2, () => DeleteDataScreen(app: app), true),
                 ]),
+                group([('About', LucideIcons.info, () => const AboutScreen(), false)]),
               ]),
             );
           },

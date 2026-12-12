@@ -1,0 +1,3 @@
+# Barcode lookup is the one network exception
+
+ADR 0002 says nothing leaves the phone. The barcode scan (spec #25) needs a product database, and the app has no food data for packaged goods, so it asks Open Food Facts. This is the only exception. The app sends only the barcode number, only when the local Foods have no match, with no account and no key. A hit is saved as a local Food, so the next scan works offline. A network failure never loses data: the user can add the product from a label photo or by hand. The cost is that Open Food Facts can see that some barcode was scanned from this phone's IP address.
