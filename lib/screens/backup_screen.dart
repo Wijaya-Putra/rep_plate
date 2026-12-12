@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/widgets.dart';
@@ -9,6 +10,7 @@ import '../app_layer.dart';
 import '../design.dart';
 import '../format.dart';
 import 'delete_data_screen.dart';
+import 'import_backup.dart';
 import 'ui.dart';
 
 class BackupScreen extends StatelessWidget {
@@ -16,31 +18,26 @@ class BackupScreen extends StatelessWidget {
 
   final AppLayer app;
 
-  Future<void> _export() async {
-    final json = await app.backup.export();
-    final day = isoDate(DateTime.now());
-    await SharePlus.instance.share(ShareParams(
-      files: [XFile.fromData(utf8.encode(json), mimeType: 'application/json')],
-      fileNameOverrides: ['rep_plate_backup_$day.json'],
-    ));
+  Future<void> _export(BuildContext context) async {
+    final bytes = utf8.encode(await app.backup.export());
+    var name = 'rep-plate-${isoDate(DateTime.now())}.json';
+    final Uri? uri;
+    try {
+      uri = await FilePicker.saveFile(fileName: name, bytes: bytes, mimeType: 'application/json');
+    } catch (e) {
+      if (context.mounted) showToast(context, "Couldn't save the backup: $e");
+      return;
+    }
+    if (uri == null || !context.mounted) return;
+    // The user or Android can change the name. Some Android locations give only a number, not a name.
+    final saved = uri.pathSegments.lastOrNull?.split(RegExp('[/:]')).last ?? '';
+    if (saved.endsWith('.json')) name = saved;
+    await showExportDone(context, name, bytes, inDownloads: uri.toString().toLowerCase().contains('download'));
   }
 
   Future<void> _import(BuildContext context) async {
-    final file = await FilePicker.pickFile();
-    if (file == null || !context.mounted) return;
-    final ok = await confirmDialog(
-      context,
-      title: 'Replace all data?',
-      body: 'All data on this phone will be replaced with the data in ${file.name}. You cannot undo this.',
-      confirm: 'Replace',
-    );
-    if (!ok || !context.mounted) return;
-    try {
-      await app.backup.import(utf8.decode(await file.readAsBytes()));
-      if (context.mounted) showToast(context, 'Backup imported.');
-    } catch (e) {
-      if (context.mounted) showToast(context, 'Import failed, nothing changed: $e');
-    }
+    final nav = Navigator.of(context);
+    if (await importBackup(context, app) && nav.mounted) nav.popUntil((r) => r.isFirst);
   }
 
   Widget _card(IconData icon, bool primary, String title, String body, List<Widget> extra) => AppCard(
@@ -86,7 +83,7 @@ class BackupScreen extends StatelessWidget {
           _card(LucideIcons.upload, true, 'Export backup',
               'Saves all your data to one file. Keep it somewhere safe, or use it to move to a new phone.', [
             const SizedBox(height: 14),
-            ShadButton(onPressed: _export, height: 48, child: fitLabel(const Text('Export backup'))),
+            ShadButton(onPressed: () => _export(context), height: 48, child: fitLabel(const Text('Export backup'))),
           ]),
           const SizedBox(height: 12),
           _card(LucideIcons.download, false, 'Import backup', 'Restores data from a backup file.', [
@@ -124,3 +121,47 @@ class BackupScreen extends StatelessWidget {
     );
   }
 }
+
+/// "1.2 MB", "340 KB".
+String _size(int bytes) =>
+    bytes < 1000000 ? '${(bytes / 1000).ceil()} KB' : '${(bytes / 1000000).toStringAsFixed(1)} MB';
+
+/// Says that the backup is saved and offers to share it.
+Future<void> showExportDone(BuildContext context, String name, Uint8List bytes, {required bool inDownloads}) =>
+    showAppSheet<void>(
+      context,
+      (context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('Backup saved', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.ink)),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(14)),
+          child: Row(spacing: 12, children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: AppColors.successTint, borderRadius: BorderRadius.circular(10)),
+              child: const Icon(LucideIcons.check, size: 22, color: AppColors.success),
+            ),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+                Text(name, style: AppText.cardTitle.copyWith(color: AppColors.ink)),
+                Text('${_size(bytes.length)} · saved${inDownloads ? ' to Downloads' : ''}', style: AppText.bodySmall),
+              ]),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 14),
+        AppButton(
+          'Share file',
+          icon: LucideIcons.upload,
+          onPressed: () => SharePlus.instance.share(ShareParams(
+            files: [XFile.fromData(bytes, mimeType: 'application/json')],
+            fileNameOverrides: [name],
+          )),
+        ),
+        const SizedBox(height: 14),
+        ShadButton.ghost(
+            foregroundColor: AppColors.ink, onPressed: () => Navigator.pop(context), child: const Text('Done')),
+      ]),
+    );

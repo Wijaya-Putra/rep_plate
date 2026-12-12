@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import 'alert_popup.dart';
 import 'backup_screen.dart';
 import 'ui.dart';
 
@@ -16,14 +17,50 @@ const _rows = [
   (DeleteCategory.workouts, 'Workouts', 'Logged workouts and their Sets'),
   (DeleteCategory.weightEntries, 'Weight Entries', 'Everything in Measures'),
   (DeleteCategory.routines, 'Routines', 'Your saved Routines'),
-  (DeleteCategory.foodsAndMeals, 'My foods and Saved Meals', 'Foods and Saved Meals you created'),
+  (DeleteCategory.foodsAndMeals, 'My foods and Saved Meals', 'Foods and meals you created'),
 ];
 
 const _dated = {DeleteCategory.foodEntries, DeleteCategory.workouts, DeleteCategory.weightEntries};
 
-String _day(DateTime d) {
-  const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return '${d.day} ${m[d.month - 1]} ${d.year}';
+/// For each category: one record, many records, and its name in the list of what stays.
+const _nouns = {
+  DeleteCategory.foodEntries: ('food entry', 'food entries', 'food entries'),
+  DeleteCategory.workouts: ('workout', 'workouts', 'workouts'),
+  DeleteCategory.weightEntries: ('Weight Entry', 'Weight Entries', 'weight'),
+  DeleteCategory.routines: ('Routine', 'Routines', 'Routines'),
+  DeleteCategory.foodsAndMeals: ('food or Saved Meal', 'foods and Saved Meals', 'your own foods'),
+};
+
+/// Asks before "Delete selected" and says how many records go. [counts] has the selected categories.
+Future<bool> showDeleteSelected(BuildContext context, Map<DeleteCategory, int> counts, DeleteRange? range) {
+  final total = counts.values.fold(0, (a, b) => a + b);
+  final single = counts.length == 1 ? _nouns[counts.keys.single]! : null;
+  final when = range == null
+      ? ''
+      : ' from ${range.from.year == range.to.year ? formatDayMonth(range.from) : formatDay(range.from)}'
+          ' to ${formatDay(range.to)}';
+  String part(bool dated) => joinAnd([
+        for (final (c, _, _) in _rows)
+          if (counts.containsKey(c) && _dated.contains(c) == dated)
+            single == null ? countOf(counts[c]!, _nouns[c]!.$1, _nouns[c]!.$2) : 'All ${single.$2}',
+      ]);
+  final dated = part(true);
+  final undated = part(false);
+  final what = [if (dated.isNotEmpty) '$dated$when', if (undated.isNotEmpty) undated].join(', and ');
+  final stays = joinAnd([for (final (c, _, _) in _rows) if (!counts.containsKey(c)) _nouns[c]!.$3]);
+  return showAlertPopup(
+    context,
+    icon: popupTrash,
+    title: 'Delete ${single == null ? countOf(total, 'record', 'records') : countOf(total, single.$1, single.$2)}?',
+    body: '$what. ${stays.isEmpty ? '' : '${stays[0].toUpperCase()}${stays.substring(1)} stay. '}'
+        "This can't be undone.",
+    confirm: 'Delete ${switch (counts.keys.toList()) {
+      [DeleteCategory.foodEntries] => countOf(total, 'entry', 'entries'),
+      [DeleteCategory.foodsAndMeals] => countOf(total, 'item', 'items'),
+      _ => single == null ? countOf(total, 'record', 'records') : countOf(total, single.$1, single.$2),
+    }}',
+    destructive: true,
+  );
 }
 
 /// Choose what to delete and from when, then confirm by typing DELETE.
@@ -41,8 +78,8 @@ class _DeleteDataScreenState extends State<DeleteDataScreen> {
   bool _range = false;
   late DateTime _from = DateTime.now().subtract(const Duration(days: 30));
   late DateTime _to = DateTime.now();
-  late final _fromText = TextEditingController(text: _day(_from));
-  late final _toText = TextEditingController(text: _day(_to));
+  late final _fromText = TextEditingController(text: formatDay(_from));
+  late final _toText = TextEditingController(text: formatDay(_to));
 
   @override
   void dispose() {
@@ -63,29 +100,31 @@ class _DeleteDataScreenState extends State<DeleteDataScreen> {
         _to = d;
         if (_from.isAfter(d)) _from = d;
       }
-      _fromText.text = _day(_from);
-      _toText.text = _day(_to);
+      _fromText.text = formatDay(_from);
+      _toText.text = formatDay(_to);
     });
   }
 
   Future<void> _run({required bool all}) async {
-    final what = all
-        ? 'every food entry, workout, Routine, Weight Entry, your own foods and Saved Meals'
-        : [for (final (c, label, _) in _rows) if (_selected.contains(c)) label].join(', ');
-    final ranged = !all && _range && _selected.any(_dated.contains);
-    final when = ranged ? ' from ${_day(_from)} to ${_day(_to)}' : '';
-    final ok = await showDeleteConfirm(
-      context,
-      title: all ? 'Delete all data?' : 'Delete selected data?',
-      body: 'This removes $what$when from this phone. It can\'t be undone.',
-      confirm: all ? 'Delete everything' : 'Delete selected',
-    );
-    if (!ok) return;
     final layer = widget.app.dataDeletion;
+    final range = _range ? (from: _from, to: _to) : null;
+    final selected = {..._selected};
     if (all) {
+      final ok = await showDeleteConfirm(
+        context,
+        title: 'Delete all data?',
+        body: 'This removes every food entry, workout, Routine, Weight Entry, your own foods and Saved Meals '
+            "from this phone. It can't be undone.",
+        confirm: 'Delete everything',
+      );
+      if (!ok) return;
       await layer.deleteAll();
     } else {
-      await layer.delete(_selected, range: _range ? (from: _from, to: _to) : null);
+      final counts = await layer.count(selected, range: range);
+      if (!mounted) return;
+      if (counts.values.every((n) => n == 0)) return showToast(context, 'There is nothing to delete.');
+      if (!await showDeleteSelected(context, counts, range)) return;
+      await layer.delete(selected, range: range);
     }
     if (!mounted) return;
     setState(_selected.clear);
