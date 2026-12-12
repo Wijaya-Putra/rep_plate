@@ -67,27 +67,6 @@ class WorkoutTab extends StatelessWidget {
 
   Future<void> _create(BuildContext context) => createRoutine(context, app);
 
-  Future<void> _options(BuildContext context, Routine r) async {
-    final choice = await pickOne<String>(context, r.name, [
-      ('edit', 'Edit Routine'),
-      ('delete', 'Delete Routine'),
-    ]);
-    if (!context.mounted) return;
-    if (choice == 'edit') {
-      _push(context, RoutineScreen(app: app, routineId: r.id));
-    }
-    if (choice == 'delete' &&
-        await confirmDialog(
-          context,
-          title: 'Delete ${r.name}?',
-          body: 'The Routine and its target Sets are deleted.',
-          confirm: 'Delete',
-          destructive: true,
-        )) {
-      await app.routines.delete(r.id);
-    }
-  }
-
   Widget _empty(BuildContext context) => AppCard(
     padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
     child: Column(
@@ -171,7 +150,7 @@ class WorkoutTab extends StatelessWidget {
               AppIconButton(
                 icon: LucideIcons.ellipsis,
                 tooltip: '${r.name} options',
-                onPressed: () => _options(context, r),
+                onPressed: () => showRoutineOptions(context, app, r),
               ),
             ],
           ),
