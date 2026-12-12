@@ -18,10 +18,13 @@ import 'package:rep_plate/screens/exercises_screen.dart';
 import 'package:rep_plate/screens/food_form_screen.dart';
 import 'package:rep_plate/screens/food_log_screen.dart';
 import 'package:rep_plate/screens/food_screen.dart';
+import 'package:rep_plate/screens/home_screen.dart';
 import 'package:rep_plate/screens/label_prompt_screen.dart';
 import 'package:rep_plate/screens/meal_prompt_screen.dart';
 import 'package:rep_plate/screens/meal_slot_sheet.dart';
 import 'package:rep_plate/screens/meal_slots_screen.dart';
+import 'package:rep_plate/screens/onboarding_screen.dart';
+import 'package:rep_plate/screens/profile_fields.dart';
 import 'package:rep_plate/screens/profile_shortcuts.dart';
 import 'package:rep_plate/screens/routines_screen.dart';
 import 'package:rep_plate/screens/saved_meals_screen.dart';
@@ -39,7 +42,10 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 const sizes = {'small 320x568': Size(320, 568), 'normal 360x740': Size(360, 740), 'phone 411x914': Size(411, 914), 'landscape 914x411': Size(914, 411), 'tablet 800x1280': Size(800, 1280)};
 const scales = [1.0, 1.3, 2.0];
-const _roots = {'Shell/Home', 'FoodTab', 'WorkoutTab', 'ProfileTab'};
+const _roots = {
+  'Shell/Home', 'FoodTab', 'WorkoutTab', 'ProfileTab', 'Splash', 'Welcome', 'Home first day', 'FoodTab empty',
+  'WorkoutTab empty', //
+};
 
 Future<void> font(String family, List<String> files) async {
   final l = FontLoader(family);
@@ -73,13 +79,16 @@ void main() {
       await font('Barlow Condensed', ['BarlowCondensed-SemiBold.ttf', 'BarlowCondensed-Bold.ttf']);
     });
     final app = AppLayer(AppDatabase(NativeDatabase.memory()));
+    final fresh = AppLayer(AppDatabase(NativeDatabase.memory())); // first day: a profile and nothing else
     late Food food;
     late int routine, past, active;
     late Workout live;
     late Exercise benchPress;
     await t.runAsync(() async {
       await app.saveProfile(const Profile(sex: Sex.male, ageYears: 30, heightCm: 175, weightKg: 88.5,
-          activity: ActivityLevel.active, goal: Goal.lose, rateKgPerWeek: 0.5));
+          activity: ActivityLevel.veryActive, goal: Goal.lose, rateKgPerWeek: 0.5,
+          name: 'Bartholomew Maximilian Wijaya-Putra'));
+      await fresh.saveProfile((await app.profile())!);
       final slot = (await app.foodLog.mealSlots()).first.id;
       food = await app.nutrition.addFood('Nasi goreng spesial ayam kampung dengan telur mata sapi', FoodSource.label,
           {Nutrient.energyKcal: 1234, Nutrient.proteinG: 99, Nutrient.carbohydrateG: 250, Nutrient.fatG: 88});
@@ -106,7 +115,17 @@ void main() {
       await app.restTimer.skip();
     });
 
+    ProfileDraft draft() => ProfileDraft(const Profile(sex: Sex.male, ageYears: 30, heightCm: 175, weightKg: 88.5,
+        activity: ActivityLevel.veryActive, goal: Goal.gain, rateKgPerWeek: 0.75));
+
     final screens = <String, Widget Function()>{
+      'Splash': () => const SplashScreen(),
+      'Welcome': () => WelcomeScreen(app: fresh),
+      'SetupAbout': () => AboutYouScreen(app: fresh),
+      'SetupGoal': () => GoalScreen(app: fresh, draft: draft()),
+      'Home first day': () => HomeBody(app: fresh),
+      'FoodTab empty': () => FoodTab(app: fresh),
+      'WorkoutTab empty': () => WorkoutTab(app: fresh),
       'Popup options': () => _Open((c) => pickOne<int>(c, 'Upper body hypertrophy day with extra arm volume', [for (var i = 0; i < 8; i++) (i, 'Remove Exercise from the list $i')])),
       'Popup confirm': () => _Open((c) => confirmDialog(c, title: 'Delete Upper body hypertrophy day?', body: 'The Routine and its target Sets are deleted.', confirm: 'Delete', destructive: true)),
       'Popup name': () => _Open((c) => askRoutineName(c, 'Rename Routine', 'Push day')),
@@ -210,6 +229,7 @@ void main() {
     if (report.isNotEmpty) File('sizes-report.txt').writeAsStringSync(report);
     expect(found, isEmpty, reason: report);
     await t.runAsync(app.close);
+    await t.runAsync(fresh.close);
   }, timeout: const Timeout(Duration(minutes: 8)));
 }
 
