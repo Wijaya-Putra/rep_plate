@@ -50,7 +50,7 @@ void main() {
       final e = await app.workoutLog.addExercise(w, bench);
       await app.workoutLog.addSet(e, type: SetType.normal, weightKg: 80, reps: 5);
       clock.time = clock.time.add(const Duration(hours: 1));
-      await app.workoutLog.finishWorkout(w);
+      await app.workoutLog.finishWorkout(w, tickAll: true);
     });
     await tester.pumpWidget(ShadApp(home: HomeBody(app: app, now: DateTime(2026, 12, 10))));
     await settle(tester);
