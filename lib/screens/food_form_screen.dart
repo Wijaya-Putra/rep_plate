@@ -136,6 +136,8 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
         const SizedBox(width: 10),
         Expanded(
           child: Text('${food.name} added to ${_nameOf(entry.slot)}',
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 15, color: Color(0xFFFFFFFF))),
         ),
       ]),
