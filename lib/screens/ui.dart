@@ -587,7 +587,7 @@ Future<T?> showAppSheet<T>(BuildContext context, Widget Function(BuildContext) b
                         height: 5,
                         margin: const EdgeInsets.only(bottom: 14),
                         decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(3)))),
-                builder(context),
+                Flexible(child: SingleChildScrollView(child: builder(context))),
               ]),
             ),
           ),
@@ -669,7 +669,7 @@ Future<T?> pickOne<T>(BuildContext context, String title, List<(T, String)> opti
                 height: 48,
                 mainAxisAlignment: MainAxisAlignment.start,
                 foregroundColor:
-                    label.startsWith('Remove') || label.startsWith('Delete') ? AppColors.destructive : AppColors.ink,
+                    const ['Remove', 'Delete', 'Discard'].any(label.startsWith) ? AppColors.destructive : AppColors.ink,
                 onPressed: () => Navigator.pop(context, value),
                 child: fitLabel(Text(label)),
               ),

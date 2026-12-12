@@ -77,7 +77,7 @@ void main() {
       await app.workoutLog.addSet(e, weightKg: kg, reps: 5);
       await app.workoutLog.addSet(e, weightKg: kg + 5, reps: 3);
       clock.time = day.add(const Duration(hours: 1));
-      await app.workoutLog.finishWorkout(w);
+      await app.workoutLog.finishWorkout(w, tickAll: true);
     }
 
     await train(DateTime(2026, 12, 1, 18), 70);

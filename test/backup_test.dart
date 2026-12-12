@@ -22,7 +22,7 @@ Future<void> fill(AppLayer app) async {
   final workout = await app.workoutLog.startWorkout();
   final squat = await app.workoutLog.addExercise(workout, (await app.training.exercises()).first.id);
   await app.workoutLog.addSet(squat, weightKg: 60, reps: 5);
-  await app.workoutLog.finishWorkout(workout);
+  await app.workoutLog.finishWorkout(workout, tickAll: true);
 }
 
 void main() {
