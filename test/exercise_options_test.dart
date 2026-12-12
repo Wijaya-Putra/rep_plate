@@ -91,6 +91,22 @@ void main() {
       expect(await rest(fly), const Duration(minutes: 3));
     });
 
+    test('a rest time for one Workout only survives a restart of the app', () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      final first = AppLayer(db, clock: clock);
+      final id = (await first.training.createExercise(name: 'Zz Row', type: ExerciseType.weightReps, muscle: 'back')).id;
+      final w = await first.workoutLog.startWorkout();
+      final e = await first.workoutLog.addExercise(w, id);
+      await first.workoutLog.setRest(e, const Duration(minutes: 5), remember: false);
+
+      final restarted = AppLayer(db, clock: clock);
+      addTearDown(restarted.close);
+      final logged = (await restarted.workoutLog.workout(w)).exercises.single;
+      expect((logged.rest, logged.exercise.restSeconds), (const Duration(minutes: 5), null));
+      await restarted.workoutLog.tickSet(await restarted.workoutLog.addSet(e));
+      expect(restarted.restTimer.remaining, const Duration(minutes: 5));
+    });
+
     test('a new rest time restarts the running timer of that Exercise only', () async {
       final w = await app.workoutLog.startWorkout();
       final a = await app.workoutLog.addExercise(w, bench);
@@ -209,6 +225,23 @@ void main() {
       await tap(t, find.text('Done'));
       expect((await saved(t, w)).first.exercise.restSeconds, 150);
       expect(find.text('Rest Timer: 2min 30s'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('the "Use for every" switch stays off for a time of this Workout only', (t) async {
+      final handle = t.ensureSemantics();
+      final w = await open(t);
+      await options(t);
+      await tap(t, find.text('Rest Timer'));
+      await tap(t, find.byType(ShadSwitch));
+      await tap(t, find.text('2:30'));
+      await tap(t, find.text('Done'));
+      await options(t);
+      await tap(t, find.text('Rest Timer'));
+      expect(t.widget<ShadSwitch>(find.byType(ShadSwitch)).value, false);
+      await tap(t, find.text('Done'));
+      final first = (await saved(t, w)).first;
+      expect((first.rest, first.exercise.restSeconds), (const Duration(seconds: 150), null));
       handle.dispose();
     });
 

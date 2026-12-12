@@ -34,6 +34,7 @@ void main() {
     'ALTER TABLE workouts DROP COLUMN name',
     'ALTER TABLE workout_exercises DROP COLUMN superset_group',
     'ALTER TABLE workout_exercises DROP COLUMN note',
+    'ALTER TABLE workout_exercises DROP COLUMN rest_seconds',
     'ALTER TABLE exercises DROP COLUMN rest_seconds',
     'DROP TABLE app_settings_rows',
   ];
@@ -44,7 +45,7 @@ void main() {
     ('main v10', 10, [...noSpec65, noCalories]),
     ('v11', 11, noSpec65),
   ]) {
-    test('upgrades from $name to v12 and works', () async {
+    test('upgrades from $name to v13 and works', () async {
       final file = await _oldDatabase(dir, version, drops);
       final app = AppLayer(AppDatabase(NativeDatabase(file)));
       await app.nutrition.addFood('Rice', FoodSource.label, {Nutrient.energyKcal: 130});
@@ -57,7 +58,7 @@ void main() {
     });
   }
 
-  test('v11 data survives the upgrade to v12', () async {
+  test('v11 data survives the upgrade to v13', () async {
     final file = await _oldDatabase(dir, 11, [
       ...noSpec65,
       'INSERT INTO profiles (id, sex, age_years, height_cm, weight_kg, activity, goal, rate_kg_per_week) '

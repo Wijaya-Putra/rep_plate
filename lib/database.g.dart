@@ -5971,6 +5971,17 @@ class $WorkoutExercisesTable extends WorkoutExercises
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _restSecondsMeta = const VerificationMeta(
+    'restSeconds',
+  );
+  @override
+  late final GeneratedColumn<int> restSeconds = GeneratedColumn<int>(
+    'rest_seconds',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -5979,6 +5990,7 @@ class $WorkoutExercisesTable extends WorkoutExercises
     position,
     supersetGroup,
     note,
+    restSeconds,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -6034,6 +6046,15 @@ class $WorkoutExercisesTable extends WorkoutExercises
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
+    if (data.containsKey('rest_seconds')) {
+      context.handle(
+        _restSecondsMeta,
+        restSeconds.isAcceptableOrUnknown(
+          data['rest_seconds']!,
+          _restSecondsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -6067,6 +6088,10 @@ class $WorkoutExercisesTable extends WorkoutExercises
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       ),
+      restSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rest_seconds'],
+      ),
     );
   }
 
@@ -6086,6 +6111,9 @@ class WorkoutExerciseRow extends DataClass
   /// Exercises of one Workout with the same number are one Superset. Null: not in a Superset.
   final int? supersetGroup;
   final String? note;
+
+  /// Rest time for this Workout only; 0 is off; null uses the rest time of the Exercise.
+  final int? restSeconds;
   const WorkoutExerciseRow({
     required this.id,
     required this.workoutId,
@@ -6093,6 +6121,7 @@ class WorkoutExerciseRow extends DataClass
     required this.position,
     this.supersetGroup,
     this.note,
+    this.restSeconds,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6107,6 +6136,9 @@ class WorkoutExerciseRow extends DataClass
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
     }
+    if (!nullToAbsent || restSeconds != null) {
+      map['rest_seconds'] = Variable<int>(restSeconds);
+    }
     return map;
   }
 
@@ -6120,6 +6152,9 @@ class WorkoutExerciseRow extends DataClass
           ? const Value.absent()
           : Value(supersetGroup),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      restSeconds: restSeconds == null && nullToAbsent
+          ? const Value.absent()
+          : Value(restSeconds),
     );
   }
 
@@ -6135,6 +6170,7 @@ class WorkoutExerciseRow extends DataClass
       position: serializer.fromJson<int>(json['position']),
       supersetGroup: serializer.fromJson<int?>(json['supersetGroup']),
       note: serializer.fromJson<String?>(json['note']),
+      restSeconds: serializer.fromJson<int?>(json['restSeconds']),
     );
   }
   @override
@@ -6147,6 +6183,7 @@ class WorkoutExerciseRow extends DataClass
       'position': serializer.toJson<int>(position),
       'supersetGroup': serializer.toJson<int?>(supersetGroup),
       'note': serializer.toJson<String?>(note),
+      'restSeconds': serializer.toJson<int?>(restSeconds),
     };
   }
 
@@ -6157,6 +6194,7 @@ class WorkoutExerciseRow extends DataClass
     int? position,
     Value<int?> supersetGroup = const Value.absent(),
     Value<String?> note = const Value.absent(),
+    Value<int?> restSeconds = const Value.absent(),
   }) => WorkoutExerciseRow(
     id: id ?? this.id,
     workoutId: workoutId ?? this.workoutId,
@@ -6166,6 +6204,7 @@ class WorkoutExerciseRow extends DataClass
         ? supersetGroup.value
         : this.supersetGroup,
     note: note.present ? note.value : this.note,
+    restSeconds: restSeconds.present ? restSeconds.value : this.restSeconds,
   );
   WorkoutExerciseRow copyWithCompanion(WorkoutExercisesCompanion data) {
     return WorkoutExerciseRow(
@@ -6179,6 +6218,9 @@ class WorkoutExerciseRow extends DataClass
           ? data.supersetGroup.value
           : this.supersetGroup,
       note: data.note.present ? data.note.value : this.note,
+      restSeconds: data.restSeconds.present
+          ? data.restSeconds.value
+          : this.restSeconds,
     );
   }
 
@@ -6190,14 +6232,22 @@ class WorkoutExerciseRow extends DataClass
           ..write('exerciseId: $exerciseId, ')
           ..write('position: $position, ')
           ..write('supersetGroup: $supersetGroup, ')
-          ..write('note: $note')
+          ..write('note: $note, ')
+          ..write('restSeconds: $restSeconds')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, workoutId, exerciseId, position, supersetGroup, note);
+  int get hashCode => Object.hash(
+    id,
+    workoutId,
+    exerciseId,
+    position,
+    supersetGroup,
+    note,
+    restSeconds,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -6207,7 +6257,8 @@ class WorkoutExerciseRow extends DataClass
           other.exerciseId == this.exerciseId &&
           other.position == this.position &&
           other.supersetGroup == this.supersetGroup &&
-          other.note == this.note);
+          other.note == this.note &&
+          other.restSeconds == this.restSeconds);
 }
 
 class WorkoutExercisesCompanion extends UpdateCompanion<WorkoutExerciseRow> {
@@ -6217,6 +6268,7 @@ class WorkoutExercisesCompanion extends UpdateCompanion<WorkoutExerciseRow> {
   final Value<int> position;
   final Value<int?> supersetGroup;
   final Value<String?> note;
+  final Value<int?> restSeconds;
   const WorkoutExercisesCompanion({
     this.id = const Value.absent(),
     this.workoutId = const Value.absent(),
@@ -6224,6 +6276,7 @@ class WorkoutExercisesCompanion extends UpdateCompanion<WorkoutExerciseRow> {
     this.position = const Value.absent(),
     this.supersetGroup = const Value.absent(),
     this.note = const Value.absent(),
+    this.restSeconds = const Value.absent(),
   });
   WorkoutExercisesCompanion.insert({
     this.id = const Value.absent(),
@@ -6232,6 +6285,7 @@ class WorkoutExercisesCompanion extends UpdateCompanion<WorkoutExerciseRow> {
     required int position,
     this.supersetGroup = const Value.absent(),
     this.note = const Value.absent(),
+    this.restSeconds = const Value.absent(),
   }) : workoutId = Value(workoutId),
        exerciseId = Value(exerciseId),
        position = Value(position);
@@ -6242,6 +6296,7 @@ class WorkoutExercisesCompanion extends UpdateCompanion<WorkoutExerciseRow> {
     Expression<int>? position,
     Expression<int>? supersetGroup,
     Expression<String>? note,
+    Expression<int>? restSeconds,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -6250,6 +6305,7 @@ class WorkoutExercisesCompanion extends UpdateCompanion<WorkoutExerciseRow> {
       if (position != null) 'position': position,
       if (supersetGroup != null) 'superset_group': supersetGroup,
       if (note != null) 'note': note,
+      if (restSeconds != null) 'rest_seconds': restSeconds,
     });
   }
 
@@ -6260,6 +6316,7 @@ class WorkoutExercisesCompanion extends UpdateCompanion<WorkoutExerciseRow> {
     Value<int>? position,
     Value<int?>? supersetGroup,
     Value<String?>? note,
+    Value<int?>? restSeconds,
   }) {
     return WorkoutExercisesCompanion(
       id: id ?? this.id,
@@ -6268,6 +6325,7 @@ class WorkoutExercisesCompanion extends UpdateCompanion<WorkoutExerciseRow> {
       position: position ?? this.position,
       supersetGroup: supersetGroup ?? this.supersetGroup,
       note: note ?? this.note,
+      restSeconds: restSeconds ?? this.restSeconds,
     );
   }
 
@@ -6292,6 +6350,9 @@ class WorkoutExercisesCompanion extends UpdateCompanion<WorkoutExerciseRow> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (restSeconds.present) {
+      map['rest_seconds'] = Variable<int>(restSeconds.value);
+    }
     return map;
   }
 
@@ -6303,7 +6364,8 @@ class WorkoutExercisesCompanion extends UpdateCompanion<WorkoutExerciseRow> {
           ..write('exerciseId: $exerciseId, ')
           ..write('position: $position, ')
           ..write('supersetGroup: $supersetGroup, ')
-          ..write('note: $note')
+          ..write('note: $note, ')
+          ..write('restSeconds: $restSeconds')
           ..write(')'))
         .toString();
   }
@@ -14388,6 +14450,7 @@ typedef $$WorkoutExercisesTableCreateCompanionBuilder =
       required int position,
       Value<int?> supersetGroup,
       Value<String?> note,
+      Value<int?> restSeconds,
     });
 typedef $$WorkoutExercisesTableUpdateCompanionBuilder =
     WorkoutExercisesCompanion Function({
@@ -14397,6 +14460,7 @@ typedef $$WorkoutExercisesTableUpdateCompanionBuilder =
       Value<int> position,
       Value<int?> supersetGroup,
       Value<String?> note,
+      Value<int?> restSeconds,
     });
 
 final class $$WorkoutExercisesTableReferences
@@ -14491,6 +14555,11 @@ class $$WorkoutExercisesTableFilterComposer
 
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get restSeconds => $composableBuilder(
+    column: $table.restSeconds,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -14595,6 +14664,11 @@ class $$WorkoutExercisesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get restSeconds => $composableBuilder(
+    column: $table.restSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$WorkoutsTableOrderingComposer get workoutId {
     final $$WorkoutsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -14664,6 +14738,11 @@ class $$WorkoutExercisesTableAnnotationComposer
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<int> get restSeconds => $composableBuilder(
+    column: $table.restSeconds,
+    builder: (column) => column,
+  );
 
   $$WorkoutsTableAnnotationComposer get workoutId {
     final $$WorkoutsTableAnnotationComposer composer = $composerBuilder(
@@ -14777,6 +14856,7 @@ class $$WorkoutExercisesTableTableManager
                 Value<int> position = const Value.absent(),
                 Value<int?> supersetGroup = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                Value<int?> restSeconds = const Value.absent(),
               }) => WorkoutExercisesCompanion(
                 id: id,
                 workoutId: workoutId,
@@ -14784,6 +14864,7 @@ class $$WorkoutExercisesTableTableManager
                 position: position,
                 supersetGroup: supersetGroup,
                 note: note,
+                restSeconds: restSeconds,
               ),
           createCompanionCallback:
               ({
@@ -14793,6 +14874,7 @@ class $$WorkoutExercisesTableTableManager
                 required int position,
                 Value<int?> supersetGroup = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                Value<int?> restSeconds = const Value.absent(),
               }) => WorkoutExercisesCompanion.insert(
                 id: id,
                 workoutId: workoutId,
@@ -14800,6 +14882,7 @@ class $$WorkoutExercisesTableTableManager
                 position: position,
                 supersetGroup: supersetGroup,
                 note: note,
+                restSeconds: restSeconds,
               ),
           withReferenceMapper: (p0) => p0
               .map(

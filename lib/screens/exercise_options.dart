@@ -116,7 +116,7 @@ Future<void> editNote(BuildContext context, AppLayer app, LoggedExercise e) asyn
 
 /// Picks a rest time and saves nothing: the Routine editor saves it with the Routine.
 Future<Duration?> pickRestTime(BuildContext context, String name, Duration initial) async =>
-    (await showAppSheet<(Duration, bool)>(context, (_) => _RestSheet(name: name, initial: initial, canSkipSave: false)))
+    (await showAppSheet<(Duration, bool)>(context, (_) => _RestSheet(name: name, initial: initial)))
         ?.$1;
 
 /// Picks the rest time of an Exercise. In a past Workout ([forWorkout] false) the
@@ -126,7 +126,8 @@ Future<void> showRestSheet(BuildContext context, AppLayer app, LoggedExercise e,
   if (!context.mounted) return;
   final picked = await showAppSheet<(Duration, bool)>(
     context,
-    (_) => _RestSheet(name: e.exercise.name, initial: e.rest ?? defaultRest, canSkipSave: forWorkout),
+    (_) => _RestSheet(
+        name: e.exercise.name, initial: e.rest ?? defaultRest, remember: forWorkout ? e.oneOffRest == null : null),
   );
   if (picked == null) return;
   final (rest, remember) = picked;
@@ -138,11 +139,12 @@ Future<void> showRestSheet(BuildContext context, AppLayer app, LoggedExercise e,
 }
 
 class _RestSheet extends StatefulWidget {
-  const _RestSheet({required this.name, required this.initial, required this.canSkipSave});
+  const _RestSheet({required this.name, required this.initial, this.remember});
 
   final String name;
   final Duration initial;
-  final bool canSkipSave;
+  /// Start of the "Use for every" switch; null hides it.
+  final bool? remember;
 
   @override
   State<_RestSheet> createState() => _RestSheetState();
@@ -150,7 +152,7 @@ class _RestSheet extends StatefulWidget {
 
 class _RestSheetState extends State<_RestSheet> {
   late Duration _rest = widget.initial;
-  bool _remember = true;
+  late bool _remember = widget.remember ?? true;
 
   static String _short(Duration d) => d == Duration.zero
       ? 'Off'
@@ -201,7 +203,7 @@ class _RestSheetState extends State<_RestSheet> {
       ),
       for (var i = 0; i < restOptions.length; i += 4)
         Row(spacing: 8, children: [for (final d in restOptions.skip(i).take(4)) _option(d)]),
-      if (widget.canSkipSave)
+      if (widget.remember != null)
         Row(
           spacing: 12,
           children: [

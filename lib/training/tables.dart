@@ -60,6 +60,9 @@ class WorkoutExercises extends Table {
   /// Exercises of one Workout with the same number are one Superset. Null: not in a Superset.
   IntColumn get supersetGroup => integer().nullable()();
   TextColumn get note => text().nullable()();
+
+  /// Rest time for this Workout only; 0 is off; null uses the rest time of the Exercise.
+  IntColumn get restSeconds => integer().nullable()();
 }
 
 /// A Set, in id order within its Exercise. Only the fields of the Exercise Type are filled.
