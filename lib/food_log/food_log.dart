@@ -11,6 +11,8 @@ export 'accuracy.dart';
 export '../database.dart' show MealSlot;
 export 'tables.dart' show defaultMealSlots;
 
+const defaultQuickAddName = 'Quick add';
+
 class FoodLogEntry {
   const FoodLogEntry(this.id, this.foodName, this.source, this.grams, this.at, this.slotId, this.per100g,
       {this.serving, this.foodId});
@@ -34,6 +36,9 @@ class FoodLogEntry {
 
   /// The Serving it was logged in; null when logged in grams.
   final EntryServingRow? serving;
+
+  /// Calories typed by hand: no Food and no amount. It is stored as 100 g, so never show [grams].
+  bool get isQuickAdd => source == FoodSource.quickAdd;
 
   Accuracy get accuracy => accuracyOf(source, weighed: serving?.weighed ?? true);
 
@@ -120,6 +125,33 @@ class FoodLog {
         ).toColumns(true),
         ...nutrientColumns(food.per100g),
       }));
+
+  /// Logs typed [totals], with no Food. Calories are required; an absent macro is N/A.
+  Future<int> quickAdd(String name, Nutrients totals, {required DateTime at, required int slot}) async {
+    final id = await _db.into(_db.foodLogEntries).insert(_quickAddRow(name, totals, at, slot));
+    _changed();
+    return id;
+  }
+
+  Future<void> updateQuickAdd(int id, String name, Nutrients totals, {required DateTime at, required int slot}) async {
+    await (_db.update(_db.foodLogEntries)..where((e) => e.id.equals(id))).write(_quickAddRow(name, totals, at, slot));
+    _changed();
+  }
+
+  /// 100 g, so the per-100 g columns hold the totals.
+  Insertable<FoodLogEntryRow> _quickAddRow(String name, Nutrients totals, DateTime at, int slot) {
+    if (totals[Nutrient.energyKcal] == null) throw ArgumentError.value(totals, 'totals', 'Calories are required');
+    return RawValuesInsertable({
+      ...FoodLogEntriesCompanion.insert(
+        foodName: name.trim().isEmpty ? defaultQuickAddName : name.trim(),
+        source: FoodSource.quickAdd,
+        grams: 100,
+        eatenAt: at,
+        slot: slot,
+      ).toColumns(true),
+      ...nutrientColumns(totals),
+    });
+  }
 
   /// Logs [count] of [serving] of [food]; the Serving's weighed mark sets the Accuracy Level.
   Future<int> logServing(Food food, Serving serving,
