@@ -3,106 +3,429 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
+import 'alert_popup.dart';
 import 'exercise_options.dart';
 import 'exercises_screen.dart';
 import 'ui.dart';
 import 'workout_screen.dart';
 
-/// Edit Routine: rename, delete, and edit its Exercises and target Sets, laid out like a Workout.
-class RoutineScreen extends StatelessWidget {
+/// The options of a Routine: edit, duplicate, rename and delete.
+Future<void> showRoutineOptions(BuildContext context, AppLayer app, Routine r) async {
+  final choice = await showAppSheet<String>(context, (context) {
+    Widget row(String value, IconData icon, String title) => AppTile(
+      icon: icon,
+      title: title,
+      destructive: value == 'delete',
+      trailing: const SizedBox.shrink(),
+      onTap: () => Navigator.pop(context, value),
+    );
+    final sets = r.exercises.fold(0, (n, e) => n + e.sets.length);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(r.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 2),
+        Text('${countOf(r.exercises.length, 'exercise', 'exercises')} · ${countOf(sets, 'Set', 'Sets')}',
+            style: AppText.bodySmall.copyWith(fontSize: 14)),
+        const SizedBox(height: 8),
+        row('edit', LucideIcons.pencil, 'Edit Routine'),
+        row('duplicate', LucideIcons.copy, 'Duplicate'),
+        row('rename', LucideIcons.textCursorInput, 'Rename'),
+        row('delete', LucideIcons.trash2, 'Delete Routine'),
+      ],
+    );
+  });
+  if (choice == null || !context.mounted) return;
+  switch (choice) {
+    case 'edit':
+      await pushScreen<void>(context, RoutineScreen(app: app, routineId: r.id));
+    case 'duplicate':
+      await app.routines.duplicate(r.id);
+    case 'rename':
+      final name = await askRoutineName(context, 'Rename Routine', r.name);
+      if (name != null) await app.routines.rename(r.id, name);
+    case 'delete':
+      if (await confirmDeleteRoutine(context, r.name)) await app.routines.delete(r.id);
+  }
+}
+
+Future<bool> confirmDeleteRoutine(BuildContext context, String name) => showAlertPopup(context,
+    icon: popupTrash,
+    title: 'Delete $name?',
+    body: 'The Routine is removed. Workouts you already logged with it stay in your history.',
+    confirm: 'Delete Routine',
+    destructive: true);
+
+/// Edit Routine: its name, Exercises in drag order, their rest times and target Sets.
+/// Nothing is stored until Save.
+class RoutineScreen extends StatefulWidget {
   const RoutineScreen({super.key, required this.app, required this.routineId});
 
   final AppLayer app;
   final int routineId;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-        listenable: app,
-        builder: (context, _) => FutureBuilder<Routine>(
-          future: app.routines.routine(routineId),
-          builder: (context, snapshot) {
-            final r = snapshot.data;
-            if (r == null) return const AppLoading();
-            return AppPage(
-              title: r.name,
-              actions: [
-                AppIconButton(
-                  icon: LucideIcons.pencil,
-                  tooltip: 'Rename',
-                  onPressed: () async {
-                    final name = await askRoutineName(context, 'Rename Routine', r.name);
-                    if (name != null) await app.routines.rename(r.id, name);
-                  },
+  State<RoutineScreen> createState() => _RoutineScreenState();
+}
+
+class _RoutineScreenState extends State<RoutineScreen> {
+  final _name = TextEditingController();
+  String _storedName = '';
+  Duration _defaultRest = Duration.zero;
+  List<RoutineExerciseDraft>? _exercises;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final routine = await widget.app.routines.routine(widget.routineId);
+    final settings = await widget.app.settings.read();
+    if (!mounted) return;
+    setState(() {
+      _name.text = _storedName = routine.name;
+      _defaultRest = settings.defaultRest;
+      _exercises = [for (final e in routine.exercises) RoutineExerciseDraft.of(e)];
+    });
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    _saving = true;
+    final navigator = Navigator.of(context);
+    final name = _name.text.trim();
+    await widget.app.routines.save(widget.routineId, name: name.isEmpty ? _storedName : name, exercises: _exercises!);
+    navigator.pop();
+  }
+
+  /// [to] is the index after removal.
+  void _move(int from, int to) => setState(() => _exercises!.insert(to, _exercises!.removeAt(from)));
+
+  Future<void> _options(int i) async {
+    final list = _exercises!;
+    final choice = await pickOne<String>(context, list[i].exercise.name, [
+      if (i > 0) ('up', 'Move up'),
+      if (i < list.length - 1) ('down', 'Move down'),
+      ('remove', 'Remove Exercise'),
+    ]);
+    if (!mounted) return;
+    switch (choice) {
+      case 'up':
+        _move(i, i - 1);
+      case 'down':
+        _move(i, i + 1);
+      case 'remove':
+        setState(() => list.removeAt(i));
+    }
+  }
+
+  Duration _restOf(RoutineExerciseDraft e) =>
+      e.rest ?? (e.exercise.restSeconds == null ? _defaultRest : Duration(seconds: e.exercise.restSeconds!));
+
+  Future<void> _pickRest(RoutineExerciseDraft e) async {
+    final rest = await pickRestTime(context, e.exercise.name, _restOf(e));
+    if (rest == null || !mounted) return;
+    // The rest time belongs to the Exercise, so every place of it in the Routine shows it.
+    setState(() {
+      for (final o in _exercises!) {
+        if (o.exercise.id == e.exercise.id) o.rest = rest;
+      }
+    });
+  }
+
+  Future<void> _addExercises() async {
+    final picked = await pushScreen<List<Exercise>>(context, ExercisePicker(app: widget.app));
+    if (!mounted || picked == null) return;
+    setState(() => _exercises!.addAll([for (final e in picked) RoutineExerciseDraft(e)]));
+  }
+
+  Widget _card(int i) {
+    final e = _exercises![i];
+    final t = e.exercise.type;
+    // Normal Sets count 1, 2, 3...; warm-up, drop and failure Sets show a letter.
+    var number = 0;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(top: 4, bottom: 12),
+      decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppRadius.card)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Row(
+              children: [
+                ReorderableDragStartListener(
+                  index: i,
+                  child: Semantics(
+                    label: 'Drag to reorder ${e.exercise.name}',
+                    child: const SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Icon(LucideIcons.gripVertical, size: 20, color: AppColors.inkMuted),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    e.exercise.name,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.primaryDark),
+                  ),
                 ),
                 AppIconButton(
-                  icon: LucideIcons.trash2,
-                  tooltip: 'Delete Routine',
-                  onPressed: () async {
-                    final navigator = Navigator.of(context);
-                    final ok = await confirmDialog(context,
-                        title: 'Delete ${r.name}?',
-                        body: 'The Routine and its target Sets are deleted.',
-                        confirm: 'Delete',
-                        destructive: true);
-                    if (!ok) return;
-                    await app.routines.delete(r.id);
-                    navigator.pop();
+                  icon: LucideIcons.ellipsis,
+                  tooltip: '${e.exercise.name} options',
+                  onPressed: () => _options(i),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  button: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _pickRest(e),
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        'Rest Timer: ${restLabel(_restOf(e))}',
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.primaryDark),
+                      ),
+                    ),
+                  ),
+                ),
+                Row(
+                  spacing: 8,
+                  children: [
+                    for (final (n, label) in ['SET', for (final c in setColumns(t)) c.label, ''].indexed)
+                      _cell(
+                        n == 0 || label.isEmpty,
+                        Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.inkMuted),
+                        ),
+                      ),
+                  ],
+                ),
+                for (final s in e.sets)
+                  _TargetSetRow(
+                    key: ObjectKey(s),
+                    set: s,
+                    type: t,
+                    number: s.type == SetType.normal ? ++number : null,
+                    onTypeChanged: (type) => setState(() => s.type = type),
+                    onRemove: () => setState(() => e.sets.remove(s)),
+                  ),
+                const SizedBox(height: 4),
+                BlockButton(
+                  label: '+ Add Set',
+                  background: AppColors.divider,
+                  color: AppColors.ink,
+                  fontSize: 14,
+                  // A new Set starts with the values of the last Set, so the user only changes what differs.
+                  onTap: () {
+                    final last = e.sets.lastOrNull;
+                    setState(() => e.sets.add(RoutineSetDraft(
+                        weightKg: last?.weightKg,
+                        reps: last?.reps,
+                        durationSeconds: last?.durationSeconds,
+                        distanceKm: last?.distanceKm)));
                   },
                 ),
               ],
-              body: ColoredBox(
-                color: AppColors.card,
-                child: ListView(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  children: [
-                    for (final (i, e) in r.exercises.indexed)
-                      ExerciseSection(
-                        key: ValueKey(e.id),
-                        app: app,
-                        logged: LoggedExercise(e.id, e.exercise, [
-                          for (final s in e.sets)
-                            WorkoutSet(
-                                id: s.id,
-                                workoutExerciseId: e.id,
-                                type: s.type,
-                                weightKg: s.weightKg,
-                                reps: s.reps,
-                                durationSeconds: s.durationSeconds,
-                                distanceKm: s.distanceKm,
-                                done: false),
-                        ]),
-                        index: i,
-                        count: r.exercises.length,
-                        onMove: app.routines.moveExercise,
-                        onRemove: app.routines.removeExercise,
-                        onRest: () => showRestSheet(context, app, LoggedExercise(e.id, e.exercise, const []),
-                            forWorkout: false),
-                        onAddSet: app.routines.addSet,
-                        onSaveSet: app.routines.updateSet,
-                        onRemoveSet: app.routines.removeSet,
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                      child: BlockButton(
-                        label: '+ Add Exercise',
-                        background: AppColors.primaryTint,
-                        color: AppColors.primaryDark,
-                        fontSize: 15,
-                        onTap: () async {
-                          final picked = await pushScreen<List<Exercise>>(context, ExercisePicker(app: app));
-                          for (final e in picked ?? const <Exercise>[]) {
-                            await app.routines.addExercise(r.id, e.id);
-                          }
-                        },
-                      ),
-                    ),
-                  ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _exercises;
+    return AppPage(
+      title: 'Edit Routine',
+      close: true,
+      actions: [
+        ShadButton.ghost(
+          onPressed: list == null ? null : _save,
+          child: const Text('Save', style: TextStyle(color: AppColors.primary, fontSize: 15)),
+        ),
+      ],
+      body: list == null
+          ? const AppLoading()
+          : CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                  sliver: SliverToBoxAdapter(child: AppField(label: 'Routine name', controller: _name)),
                 ),
-              ),
-            );
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: SliverReorderableList(
+                    itemCount: list.length,
+                    // onReorderItem gives the index after removal.
+                    onReorderItem: _move,
+                    itemBuilder: (context, i) => KeyedSubtree(key: ObjectKey(list[i]), child: _card(i)),
+                  ),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  sliver: SliverToBoxAdapter(
+                    child: AppButton('+ Add Exercise', kind: AppButtonKind.tint, onPressed: _addExercises),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+/// A column of the target Set table: the Set number and the remove button are 44 wide.
+Widget _cell(bool narrow, Widget child) => narrow ? SizedBox(width: 44, child: child) : Expanded(child: child);
+
+/// One target Set: type button, the fields of the Exercise Type and a remove button.
+/// Writes each change to the draft [set].
+class _TargetSetRow extends StatefulWidget {
+  const _TargetSetRow({
+    super.key,
+    required this.set,
+    required this.type,
+    required this.number,
+    required this.onTypeChanged,
+    required this.onRemove,
+  });
+
+  final RoutineSetDraft set;
+  final ExerciseType type;
+
+  /// 1, 2, 3... for normal Sets; null for warm-up, drop and failure Sets.
+  final int? number;
+  final ValueChanged<SetType> onTypeChanged;
+  final VoidCallback onRemove;
+
+  @override
+  State<_TargetSetRow> createState() => _TargetSetRowState();
+}
+
+class _TargetSetRowState extends State<_TargetSetRow> {
+  static String _text(num? v) => v == null ? '' : v.toString().replaceAll(RegExp(r'\.0$'), '');
+  static double? _parse(String s) => double.tryParse(s.trim().replaceAll(',', '.'));
+
+  late final _weight = TextEditingController(text: _text(widget.set.weightKg));
+  late final _reps = TextEditingController(text: _text(widget.set.reps));
+  late final _minutes = TextEditingController(
+      text: _text(widget.set.durationSeconds == null ? null : widget.set.durationSeconds! / 60));
+  late final _distance = TextEditingController(text: _text(widget.set.distanceKm));
+
+  @override
+  void dispose() {
+    for (final c in [_weight, _reps, _minutes, _distance]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _chooseType() async {
+    final type = await pickOne<SetType>(context, 'Set type', [for (final s in SetType.values) (s, s.label)]);
+    if (type != null && mounted) widget.onTypeChanged(type);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.set;
+    final t = widget.type;
+    final mark = switch (s.type) {
+      SetType.warmUp => 'W',
+      SetType.dropSet => 'D',
+      SetType.failure => 'F',
+      SetType.normal => '${widget.number}',
+    };
+    final fields = <(TextEditingController, String, bool, void Function(String))>[
+      if (t.hasWeight) (_weight, 'Weight', true, (v) => s.weightKg = _parse(v)),
+      if (t.hasReps) (_reps, 'Reps', false, (v) => s.reps = int.tryParse(v.trim())),
+      if (t.hasDuration)
+        (
+          _minutes,
+          'Minutes',
+          true,
+          (v) {
+            final minutes = _parse(v);
+            s.durationSeconds = minutes == null ? null : (minutes * 60).round();
           },
         ),
-      );
+      if (t.hasDistance) (_distance, 'Distance', true, (v) => s.distanceKm = _parse(v)),
+    ];
+    return SizedBox(
+      height: 48,
+      child: Row(
+        spacing: 8,
+        children: [
+          SizedBox(
+            width: 44,
+            height: 44,
+            child: Semantics(
+              button: true,
+              label: s.type == SetType.normal
+                  ? 'Set $mark. Change set type'
+                  : 'Set $mark, ${s.type.label.toLowerCase()}. Change set type',
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _chooseType,
+                child: Center(
+                  child: Text(
+                    mark,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: s.type == SetType.warmUp ? const Color(0xFFC2410C) : AppColors.ink,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          for (final (controller, label, decimal, write) in fields)
+            Expanded(
+              child: NumInput(
+                controller: controller,
+                label: '$label, set $mark',
+                placeholder: '',
+                width: double.infinity,
+                height: 40,
+                decimal: decimal,
+                filled: true,
+                onChanged: () => write(controller.text),
+              ),
+            ),
+          AppIconButton(
+            icon: LucideIcons.x,
+            tooltip: 'Remove set $mark',
+            color: AppColors.inkMuted,
+            onPressed: widget.onRemove,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Asks for a name, creates the Routine and opens its editor.

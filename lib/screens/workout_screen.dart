@@ -28,11 +28,12 @@ String _previous(WorkoutSet s) => [
   if (s.distanceKm != null) '${_num(s.distanceKm)} km',
 ].join(' × ');
 
-/// One input column of a Set row: header label, flex share, and how it reads and writes a Set.
-typedef _Column = ({String label, int flex, double width});
+/// One input column of a Set row: header label, flex share and input width.
+typedef SetColumn = ({String label, int flex, double width});
 
-List<_Column> _columns(ExerciseType t) {
-  final cols = <_Column>[
+/// The input columns of a Set row. The Routine editor uses the labels too.
+List<SetColumn> setColumns(ExerciseType t) {
+  final cols = <SetColumn>[
     if (t.hasWeight)
       (
         label: t == ExerciseType.weightedBodyweight
@@ -354,7 +355,7 @@ class BlockButton extends StatelessWidget {
 typedef SaveSet = void Function(int setId,
     {required SetType type, double? weightKg, int? reps, int? durationSeconds, double? distanceKm});
 
-/// Adds a Set to one Exercise of a Workout or Routine.
+/// Adds a Set to one Exercise of a Workout.
 typedef AddSet = Future<int> Function(int itemId,
     {SetType type, double? weightKg, int? reps, int? durationSeconds, double? distanceKm});
 
@@ -362,8 +363,7 @@ typedef AddSet = Future<int> Function(int itemId,
 /// Superset, [rest] is the Exercise whose rest time runs for the whole Superset.
 typedef SupersetPlace = ({String letter, bool first, bool joined, LoggedExercise rest});
 
-/// One Exercise with its Set table. The Workout and the Routine editor both use it.
-/// The Routine editor passes no [onTick], so the tick column stays empty.
+/// One Exercise of a Workout with its Set table.
 class ExerciseSection extends StatelessWidget {
   const ExerciseSection({
     super.key,
@@ -378,8 +378,8 @@ class ExerciseSection extends StatelessWidget {
     required this.onRemoveSet,
     required this.onRest,
     this.onOptions,
-    this.onNote,
-    this.onTick,
+    required this.onNote,
+    required this.onTick,
     this.superset,
   });
 
@@ -389,19 +389,18 @@ class ExerciseSection extends StatelessWidget {
   final AddSet onAddSet;
   final SaveSet onSaveSet;
   final Future<void> Function(int setId) onRemoveSet;
-  final void Function(int setId, {bool done})? onTick;
+  final void Function(int setId, {bool done}) onTick;
   final VoidCallback onRest;
 
   /// Opens the options of a live Workout; null shows the short move and remove menu.
   final VoidCallback? onOptions;
 
-  /// Edits the note; null for a Routine, which has none.
-  final VoidCallback? onNote;
+  final VoidCallback onNote;
   final LoggedExercise logged;
   final int index;
   final int count;
 
-  /// Null when not in a Superset, as in a Routine.
+  /// Null when not in a Superset.
   final SupersetPlace? superset;
 
   Future<void> _options(BuildContext context) async {
@@ -423,7 +422,7 @@ class ExerciseSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = logged.exercise.type;
-    final cols = _columns(type);
+    final cols = setColumns(type);
     Widget head(String text, int flex) => Expanded(
       flex: flex,
       child: Center(
@@ -547,8 +546,8 @@ class ExerciseSection extends StatelessWidget {
                 ),
               ),
             ),
-          if (onNote != null && (logged.note ?? logged.noteHint) != null)
-            NoteLine(logged: logged, onTap: onNote!),
+          if ((logged.note ?? logged.noteHint) != null)
+            NoteLine(logged: logged, onTap: onNote),
           const SizedBox(height: 4),
           SizedBox(
             height: 30,
@@ -557,17 +556,9 @@ class ExerciseSection extends StatelessWidget {
                 head('SET', 14),
                 head('PREVIOUS', 30),
                 for (final c in cols) head(c.label, c.flex),
-                Expanded(
+                const Expanded(
                   flex: 14,
-                  child: onTick == null
-                      ? const SizedBox.shrink()
-                      : const Center(
-                          child: Icon(
-                            LucideIcons.check,
-                            size: 16,
-                            color: AppColors.inkMuted,
-                          ),
-                        ),
+                  child: Center(child: Icon(LucideIcons.check, size: 16, color: AppColors.inkMuted)),
                 ),
               ],
             ),
@@ -637,10 +628,10 @@ class _SetRow extends StatefulWidget {
 
   final SaveSet onSave;
   final Future<void> Function(int setId) onRemove;
-  final void Function(int setId, {bool done})? onTick;
+  final void Function(int setId, {bool done}) onTick;
   final WorkoutSet set;
   final ExerciseType type;
-  final List<_Column> columns;
+  final List<SetColumn> columns;
 
   /// 1, 2, 3... for normal Sets; null for warm-up, drop and failure Sets.
   final int? number;
@@ -797,14 +788,14 @@ class _SetRowState extends State<_SetRow> {
             ),
           Expanded(
             flex: 14,
-            child: widget.onTick == null ? const SizedBox.shrink() : Semantics(
+            child: Semantics(
               button: true,
               toggled: s.done,
               label: s.done ? 'Set done' : 'Mark set $_mark done',
               excludeSemantics: true,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => widget.onTick!(s.id, done: !s.done),
+                onTap: () => widget.onTick(s.id, done: !s.done),
                 child: Center(
                   child: Container(
                     width: 30,
@@ -829,7 +820,7 @@ class _SetRowState extends State<_SetRow> {
   }
 }
 
-/// A number field of a Set row. Tap focuses it and shows a number keyboard.
+/// A number field of a Set row, also used by the Routine editor. Tap focuses it and shows a number keyboard.
 /// The placeholder is the value of the same Set in the last Workout.
 class NumInput extends StatefulWidget {
   const NumInput({
@@ -838,6 +829,7 @@ class NumInput extends StatefulWidget {
     required this.label,
     required this.placeholder,
     this.width,
+    this.height = 36,
     required this.decimal,
     required this.filled,
     required this.onChanged,
@@ -847,15 +839,16 @@ class NumInput extends StatefulWidget {
   final String label;
   final String placeholder;
   final double? width;
+  final double height;
   final bool decimal;
   final bool filled;
   final VoidCallback onChanged;
 
   @override
-  State<NumInput> createState() => NumInputState();
+  State<NumInput> createState() => _NumInputState();
 }
 
-class NumInputState extends State<NumInput> {
+class _NumInputState extends State<NumInput> {
   final _focus = FocusNode();
 
   @override
@@ -888,7 +881,7 @@ class NumInputState extends State<NumInput> {
         onTap: _tap,
         child: Container(
           width: widget.width,
-          height: 36,
+          height: widget.height,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: widget.filled ? AppColors.divider : null,

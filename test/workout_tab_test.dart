@@ -120,18 +120,118 @@ void main() {
     },
   );
 
-  testWidgets('Routine editor edits a target Set reps in place', (t) async {
+  /// Opens the options of Push Day and taps [option].
+  Future<void> choose(WidgetTester t, String option) async {
+    await t.tap(find.byIcon(LucideIcons.ellipsis));
+    await settle(t);
+    await t.tap(find.text(option));
+    await settle(t);
+  }
+
+  Future<List<Routine>> routines(WidgetTester t, AppLayer app) async =>
+      (await t.runAsync(() => app.routines.all()))!;
+
+  void tallScreen(WidgetTester t) {
     t.view.physicalSize = const Size(800, 3000);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    final app = await open(t, (a) => FutureBuilder<int>(
-        future: a.routines.all().then((r) => r.first.id),
-        builder: (c, s) => s.data == null ? const SizedBox() : RoutineScreen(app: a, routineId: s.data!)),
-        routine: true);
-    await t.enterText(find.byType(EditableText).at(1), '12');
+  }
+
+  testWidgets('Routine options duplicate and rename; delete asks first', (t) async {
+    final app = await open(t, (a) => WorkoutTab(app: a), routine: true);
+    await t.tap(find.byIcon(LucideIcons.ellipsis));
     await settle(t);
-    final sets = (await t.runAsync(() => app.routines.all()))!.first.exercises.single.sets;
-    expect(sets.first.reps, 12);
+    expect(find.text('1 exercise · 3 Sets'), findsOneWidget);
+    await t.tap(find.text('Duplicate'));
+    await settle(t);
+    expect((await routines(t, app)).map((r) => r.name), ['Push Day', 'Push Day copy']);
+
+    await t.tap(find.byIcon(LucideIcons.ellipsis).first);
+    await settle(t);
+    await t.tap(find.text('Rename'));
+    await settle(t);
+    await t.enterText(find.byType(EditableText), 'Chest');
+    await t.tap(find.text('Save'));
+    await settle(t);
+    expect((await routines(t, app)).map((r) => r.name), ['Chest', 'Push Day copy']);
+
+    await t.tap(find.byIcon(LucideIcons.ellipsis).first);
+    await settle(t);
+    await t.tap(find.text('Delete Routine'));
+    await settle(t);
+    expect(find.text('Delete Chest?'), findsOneWidget);
+    await t.tap(find.text('Cancel'));
+    await settle(t);
+    expect(await routines(t, app), hasLength(2));
+    await t.tap(find.byIcon(LucideIcons.ellipsis).first);
+    await settle(t);
+    await t.tap(find.text('Delete Routine'));
+    await settle(t);
+    await t.tap(find.text('Delete Routine'));
+    await settle(t);
+    expect((await routines(t, app)).map((r) => r.name), ['Push Day copy']);
+  });
+
+  testWidgets('the Routine editor stores name, Sets and rest time on Save only', (t) async {
+    tallScreen(t);
+    final app = await open(t, (a) => WorkoutTab(app: a), routine: true);
+
+    Future<void> change() async {
+      await choose(t, 'Edit Routine');
+      // Fields: name, then weight and reps of each Set.
+      await t.enterText(find.byType(EditableText).at(0), 'Chest');
+      await t.enterText(find.byType(EditableText).at(2), '12');
+      await t.tap(find.byIcon(LucideIcons.x).last);
+      await t.pump();
+      await t.tap(find.textContaining('Rest Timer:'));
+      await settle(t);
+      await t.tap(find.text('3:00'));
+      await t.tap(find.text('Done'));
+      await settle(t);
+      expect(find.text('Rest Timer: 3min'), findsOneWidget);
+    }
+
+    Future<List<Object?>> stored() async {
+      final r = (await routines(t, app)).single;
+      final e = r.exercises.single;
+      return [r.name, e.exercise.restSeconds, [for (final s in e.sets) s.reps]];
+    }
+
+    await change();
+    await t.tap(find.byIcon(LucideIcons.x).first); // Close
+    await settle(t);
+    expect(find.byType(RoutineScreen), findsNothing);
+    expect(await stored(), ['Push Day', null, [10, 5, 4]]);
+
+    await change();
+    await t.tap(find.text('Save'));
+    await settle(t);
+    expect(find.byType(RoutineScreen), findsNothing);
+    expect(await stored(), ['Chest', 180, [12, 5]]);
+  });
+
+  testWidgets('dragging the handle reorders the Exercises of a Routine on Save', (t) async {
+    tallScreen(t);
+    final app = await open(t, (a) => WorkoutTab(app: a), routine: true);
+    await t.runAsync(() async {
+      final id = (await app.routines.all()).single.id;
+      await app.routines.addExercise(id, (await app.training.exercises(query: 'Plank')).first.id);
+    });
+    await settle(t);
+    await choose(t, 'Edit Routine');
+
+    final drag = await t.startGesture(t.getCenter(find.byIcon(LucideIcons.gripVertical).last));
+    await t.pump(const Duration(milliseconds: 100));
+    await drag.moveBy(const Offset(0, -20));
+    await t.pump();
+    await drag.moveBy(const Offset(0, -500));
+    await t.pump(const Duration(milliseconds: 300));
+    await drag.up();
+    await settle(t);
+    await t.tap(find.text('Save'));
+    await settle(t);
+    expect((await routines(t, app)).single.exercises.map((e) => e.exercise.name),
+        ['Plank', 'Barbell Bench Press - Medium Grip']);
   });
 
   testWidgets('New Routine asks a name, then opens the editor', (t) async {

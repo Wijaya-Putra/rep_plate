@@ -11,7 +11,9 @@ import 'package:rep_plate/main.dart';
 import 'package:rep_plate/screens/about_screen.dart';
 import 'package:rep_plate/screens/alert_popup.dart';
 import 'package:rep_plate/screens/backup_screen.dart';
+import 'package:rep_plate/screens/copy_meal_sheet.dart';
 import 'package:rep_plate/screens/custom_exercise_screen.dart';
+import 'package:rep_plate/screens/day_picker_sheet.dart';
 import 'package:rep_plate/screens/delete_data_screen.dart';
 import 'package:rep_plate/screens/exercise_options.dart';
 import 'package:rep_plate/screens/exercise_detail_screen.dart';
@@ -100,6 +102,8 @@ void main() {
       food = await app.nutrition.addFood('Nasi goreng spesial ayam kampung dengan telur mata sapi', FoodSource.label,
           {Nutrient.energyKcal: 1234, Nutrient.proteinG: 99, Nutrient.carbohydrateG: 250, Nutrient.fatG: 88});
       await app.foodLog.log(food, grams: 1250, at: DateTime.now(), slot: slot);
+      // Yesterday, so the empty Meal Slots of today offer a copy.
+      await app.foodLog.log(food, grams: 1250, at: DateTime.now().subtract(const Duration(days: 1)), slot: slot);
       await app.savedMeals.create('Sarapan standar hari latihan dengan tambahan protein', [(food.id, 1250), (food.id, 85)]);
       savedMeal = (await app.savedMeals.all()).single;
       serving = await app.nutrition.addServing(food, '1 piring besar penuh sekali', 1250, weighed: false);
@@ -147,6 +151,8 @@ void main() {
       'Popup options': () => _Open((c) => pickOne<int>(c, 'Upper body hypertrophy day with extra arm volume', [for (var i = 0; i < 8; i++) (i, 'Remove Exercise from the list $i')])),
       'Popup confirm': () => _Open((c) => confirmDialog(c, title: 'Delete Upper body hypertrophy day?', body: 'The Routine and its target Sets are deleted.', confirm: 'Delete', destructive: true)),
       'Popup name': () => _Open((c) => askRoutineName(c, 'Rename Routine', 'Push day')),
+      'Popup Routine options': () => _Open((c) async => showRoutineOptions(c, app, await app.routines.routine(routine))),
+      'Popup delete Routine': () => _Open((c) => confirmDeleteRoutine(c, 'Upper body hypertrophy day with extra arms')),
       'Popup date': () => _Open((c) => pickDate(c, title: 'Start date', initial: DateTime(2026, 12, 12), first: DateTime(2000), last: DateTime(2100))),
       'Popup time': () => _Open((c) => pickTime(c, DateTime(2026, 12, 12, 9, 30))),
       'Popup delete data': () => _Open((c) => showDeleteConfirm(c, title: 'Delete all data?', body: 'This removes every Food, Workout and Weight from this phone. You cannot undo it.', confirm: 'Delete everything')),
@@ -167,6 +173,8 @@ void main() {
       'Shell/Home': () => AppShell(app: app),
       'FoodTab': () => FoodTab(app: app),
       'FoodStats': () => FoodStats(app: app),
+      'Popup pick day': () => _Open((c) => showDayPicker(c, app, selected: DateTime.now(), today: DateTime.now())),
+      'Popup copy meal': () => _Open((c) => showCopyMeal(c, app, day: DateTime.now(), slot: 3, today: DateTime.now())),
       'FoodPicker': () => FoodPickerScreen(app: app),
       'FoodPicker results': () => FoodPickerScreen(app: app),
       'FoodPicker no results': () => FoodPickerScreen(app: app),
