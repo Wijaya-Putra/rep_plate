@@ -17,10 +17,6 @@ String _duration(Duration d) => d.inHours > 0
     ? '${d.inHours}h ${d.inMinutes % 60}min'
     : '${d.inMinutes}min ${(d.inSeconds % 60).toString().padLeft(2, '0')}s';
 
-String _date(DateTime t) =>
-    '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')} '
-    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-
 String _num(num? v) =>
     v == null ? '' : v.toString().replaceAll(RegExp(r'\.0$'), '');
 
@@ -57,7 +53,7 @@ List<_Column> _columns(ExerciseType t) {
       : cols;
 }
 
-/// A live Workout (with Finish) or a past Workout (with start time and duration edits).
+/// The Workout in progress, with Finish.
 class WorkoutScreen extends StatelessWidget {
   const WorkoutScreen({super.key, required this.app, required this.workoutId});
 
@@ -72,28 +68,6 @@ class WorkoutScreen extends StatelessWidget {
     for (final e in picked ?? const <Exercise>[]) {
       await app.workoutLog.addExercise(workoutId, e.id);
     }
-  }
-
-  Future<void> _delete(BuildContext context) async {
-    final ok = await showShadDialog<bool>(
-      context: context,
-      builder: (context) => ShadDialog.alert(
-        title: const Text('Delete this Workout?'),
-        actions: [
-          ShadButton.outline(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          ShadButton.destructive(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !context.mounted) return;
-    Navigator.of(context).pop();
-    await app.workoutLog.deleteWorkout(workoutId);
   }
 
   Future<void> _options(BuildContext context, Workout w) async {
@@ -140,35 +114,6 @@ class WorkoutScreen extends StatelessWidget {
     if (record != null && context.mounted) showNewRecord(context, record);
   }
 
-  Future<void> _editTimes(BuildContext context, Workout w) async {
-    final date = await pickDate(
-      context,
-      title: 'Start date',
-      initial: w.startedAt,
-      first: DateTime(2000),
-      last: DateTime(2100),
-    );
-    if (date == null || !context.mounted) return;
-    final time = await pickTime(context, w.startedAt);
-    if (time == null || !context.mounted) return;
-    final minutes = await showShadDialog<int>(
-      context: context,
-      builder: (_) => _MinutesDialog(initial: w.duration!.inMinutes),
-    );
-    if (minutes == null) return;
-    await app.workoutLog.editWorkout(
-      workoutId,
-      startedAt: DateTime(
-        date.year,
-        date.month,
-        date.day,
-        time.hour,
-        time.minute,
-      ),
-      duration: Duration(minutes: minutes),
-    );
-  }
-
   /// The Superset place of [e]. Supersets are lettered A, B... from the top.
   SupersetPlace? _superset(Workout w, LoggedExercise e) {
     final group = e.supersetGroup;
@@ -193,14 +138,12 @@ class WorkoutScreen extends StatelessWidget {
         if (w == null || identical(w, _deleted)) {
           return const AppLoading();
         }
-        final live = w.duration == null;
         final list = ColoredBox(
           color: AppColors.card,
           child: ListView(
             padding: const EdgeInsets.only(bottom: 16),
             children: [
               _Stats(workout: w),
-              if (!live) _CaloriesBurnt(app: app, workoutId: workoutId),
               for (final (i, e) in w.exercises.indexed)
                 ExerciseSection(
                   app: app,
@@ -209,16 +152,14 @@ class WorkoutScreen extends StatelessWidget {
                   count: w.exercises.length,
                   onMove: app.workoutLog.moveExercise,
                   onRemove: app.workoutLog.removeExercise,
-                  onOptions: live ? () => showExerciseOptions(context, app, w, e) : null,
+                  onOptions: () => showExerciseOptions(context, app, w, e),
                   superset: _superset(w, e),
-                  onRest: () => showRestSheet(context, app, w.lastOfSuperset(e), forWorkout: live),
+                  onRest: () => showRestSheet(context, app, w.lastOfSuperset(e), forWorkout: true),
                   onNote: () => editNote(context, app, e),
                   onAddSet: app.workoutLog.addSet,
                   onSaveSet: app.workoutLog.updateSet,
                   onRemoveSet: app.workoutLog.removeSet,
-                  onTick: live
-                      ? (id, {done = true}) => _tick(context, id, done)
-                      : app.workoutLog.tickSet,
+                  onTick: (id, {done = true}) => _tick(context, id, done),
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -233,24 +174,6 @@ class WorkoutScreen extends StatelessWidget {
             ],
           ),
         );
-        if (!live) {
-          return AppPage(
-            title: _date(w.startedAt),
-            actions: [
-              AppIconButton(
-                icon: LucideIcons.clock,
-                tooltip: 'Edit start time and duration',
-                onPressed: () => _editTimes(context, w),
-              ),
-              AppIconButton(
-                icon: LucideIcons.trash2,
-                tooltip: 'Delete Workout',
-                onPressed: () => _delete(context),
-              ),
-            ],
-            body: list,
-          );
-        }
         return ColoredBox(
           color: AppColors.card,
           child: SafeArea(
@@ -861,7 +784,7 @@ class _SetRowState extends State<_SetRow> {
             Expanded(
               flex: widget.columns[i].flex,
               child: Center(
-                child: _NumInput(
+                child: NumInput(
                   controller: f.$1,
                   label: '${f.$3}, set $_mark',
                   placeholder: _num(f.$2),
@@ -908,12 +831,13 @@ class _SetRowState extends State<_SetRow> {
 
 /// A number field of a Set row. Tap focuses it and shows a number keyboard.
 /// The placeholder is the value of the same Set in the last Workout.
-class _NumInput extends StatefulWidget {
-  const _NumInput({
+class NumInput extends StatefulWidget {
+  const NumInput({
+    super.key,
     required this.controller,
     required this.label,
     required this.placeholder,
-    required this.width,
+    this.width,
     required this.decimal,
     required this.filled,
     required this.onChanged,
@@ -922,16 +846,16 @@ class _NumInput extends StatefulWidget {
   final TextEditingController controller;
   final String label;
   final String placeholder;
-  final double width;
+  final double? width;
   final bool decimal;
   final bool filled;
   final VoidCallback onChanged;
 
   @override
-  State<_NumInput> createState() => _NumInputState();
+  State<NumInput> createState() => NumInputState();
 }
 
-class _NumInputState extends State<_NumInput> {
+class NumInputState extends State<NumInput> {
   final _focus = FocusNode();
 
   @override
@@ -1176,83 +1100,6 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
   );
 }
 
-/// Shows Calories Burnt of a finished Workout, marks an estimate, and edits or clears the typed value.
-class _CaloriesBurnt extends StatelessWidget {
-  const _CaloriesBurnt({required this.app, required this.workoutId});
-
-  final AppLayer app;
-  final int workoutId;
-
-  Future<void> _edit(BuildContext context, WorkoutSummary s) async {
-    final result = await showAppSheet<({double? kcal})>(context, (_) => _KcalSheet(summary: s));
-    if (result != null) {
-      await app.workoutLog.setCaloriesBurnt(workoutId, result.kcal);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => LiveQuery<WorkoutSummary>(
-    listenable: app,
-    load: () => app.trainingStats.summary(workoutId),
-    builder: (context, snapshot) {
-      final s = snapshot.data;
-      if (s == null) return const SizedBox.shrink();
-      final kcal = s.caloriesBurnt;
-      return ShadButton.ghost(
-        onPressed: () => _edit(context, s),
-        child: fitLabel(Text(
-          kcal == null
-              ? 'Calories Burnt: add'
-              : 'Calories Burnt: ${s.caloriesBurntIsEstimate ? '~' : ''}${kcal.round()} kcal'
-                    '${s.caloriesBurntIsEstimate ? ' (estimate)' : ''}',
-        )),
-      );
-    },
-  );
-}
-
-class _MinutesDialog extends StatefulWidget {
-  const _MinutesDialog({required this.initial});
-
-  final int initial;
-
-  @override
-  State<_MinutesDialog> createState() => _MinutesDialogState();
-}
-
-class _MinutesDialogState extends State<_MinutesDialog> {
-  late final _minutes = TextEditingController(text: '${widget.initial}');
-
-  @override
-  void dispose() {
-    _minutes.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => ShadDialog(
-    title: const Text('Duration (minutes)'),
-    actions: [
-      ShadButton.outline(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      ShadButton(
-        onPressed: () {
-          final m = int.tryParse(_minutes.text.trim());
-          if (m != null && m >= 0) Navigator.pop(context, m);
-        },
-        child: const Text('Save'),
-      ),
-    ],
-    child: ShadInput(
-      controller: _minutes,
-      keyboardType: TextInputType.number,
-      autofocus: true,
-    ),
-  );
-}
-
 /// Rest timer: shows above the bottom edge while a rest runs. Counts down; -15 s, +15 s or skip.
 class _RestBar extends StatelessWidget {
   const _RestBar({required this.app});
@@ -1492,48 +1339,3 @@ class ActiveWorkoutBar extends StatelessWidget {
 
 /// Edit Calories Burnt of a finished Workout, laid out like the Workout complete sheet.
 /// Pops with the typed kcal, or null kcal for "Use estimate".
-class _KcalSheet extends StatefulWidget {
-  const _KcalSheet({required this.summary});
-
-  final WorkoutSummary summary;
-
-  @override
-  State<_KcalSheet> createState() => _KcalSheetState();
-}
-
-class _KcalSheetState extends State<_KcalSheet> {
-  late final _kcal = TextEditingController(
-    text: widget.summary.caloriesBurntIsEstimate ? '' : '${widget.summary.caloriesBurnt?.round()}',
-  );
-
-  @override
-  void dispose() {
-    _kcal.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final estimate = widget.summary.caloriesBurntIsEstimate ? widget.summary.caloriesBurnt?.round() : null;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-      const Text('Calories Burnt', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-      const SizedBox(height: 14),
-      AppField(label: 'Calories Burnt', controller: _kcal, unit: 'kcal', keyboardType: TextInputType.number),
-      if (estimate != null) ...[
-        const SizedBox(height: 14),
-        Row(children: [
-          const Icon(LucideIcons.flame, size: 16, color: Color(0xFFB45309)),
-          const SizedBox(width: 8),
-          Expanded(child: Text('Estimate from duration and your weight: ~$estimate kcal', style: AppText.bodySmall)),
-        ]),
-      ],
-      const SizedBox(height: 14),
-      AppButton('Save', onPressed: () {
-        final k = double.tryParse(_kcal.text.trim());
-        if (k != null && k >= 0) Navigator.pop(context, (kcal: k));
-      }),
-      const SizedBox(height: 8),
-      AppButton('Use estimate', kind: AppButtonKind.text, onPressed: () => Navigator.pop(context, (kcal: null))),
-    ]);
-  }
-}

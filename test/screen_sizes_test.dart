@@ -19,6 +19,7 @@ import 'package:rep_plate/screens/exercises_screen.dart';
 import 'package:rep_plate/screens/food_form_screen.dart';
 import 'package:rep_plate/screens/food_log_screen.dart';
 import 'package:rep_plate/screens/food_screen.dart';
+import 'package:rep_plate/screens/history_screens.dart';
 import 'package:rep_plate/screens/home_screen.dart';
 import 'package:rep_plate/screens/label_prompt_screen.dart';
 import 'package:rep_plate/screens/meal_prompt_screen.dart';
@@ -181,7 +182,9 @@ void main() {
       'RoutineDetail': () => RoutineDetailScreen(app: app, routineId: routine),
       'RoutineEdit': () => RoutineScreen(app: app, routineId: routine),
       'WorkoutLive': () => WorkoutScreen(app: app, workoutId: active),
-      'WorkoutPast': () => WorkoutScreen(app: app, workoutId: past),
+      'WorkoutHistory': () => WorkoutHistoryScreen(app: app),
+      'WorkoutDetail': () => WorkoutDetailScreen(app: app, workoutId: past),
+      'EditWorkout': () => EditWorkoutScreen(app: app, workoutId: past),
       'Exercises': () => ExercisesScreen(app: app),
       'ExerciseDetail': () => ExerciseDetailScreen(app: app, exercise: benchPress),
       'CustomExercise': () => CustomExerciseScreen(app: app),
@@ -192,6 +195,9 @@ void main() {
       'Backup': () => BackupScreen(app: app),
       'DeleteData': () => DeleteDataScreen(app: app),
       'Weight': () => WeightScreen(app: app),
+      'Popup log weight': () => WeightScreen(app: app),
+      'Popup edit weight': () => WeightScreen(app: app),
+      'Calendar rest day': () => CalendarPage(app: app, now: DateTime(2027, 1, 31), initialMonth: DateTime(2027, 1)),
       'Measures': () => MeasuresPage(app: app),
       'Statistics': () => StatisticsPage(app: app),
       'Calendar': () => CalendarPage(app: app),
@@ -240,6 +246,23 @@ void main() {
           for (var i = 0; i < 4; i++) {
             await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
             await t.pump(const Duration(milliseconds: 20));
+          }
+          if (s.key == 'Calendar rest day') {
+            await t.tap(find.byKey(const ValueKey('day-2027-01-05')), warnIfMissed: false);
+            for (var i = 0; i < 3; i++) {
+              await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+              await t.pump(const Duration(milliseconds: 20));
+            }
+          }
+          if (s.key == 'Popup log weight' || s.key == 'Popup edit weight') {
+            final open = s.key == 'Popup log weight'
+                ? find.text('Log weight')
+                : find.byIcon(LucideIcons.ellipsis).first;
+            await t.tap(open, warnIfMissed: false);
+            for (var i = 0; i < 3; i++) {
+              await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+              await t.pump(const Duration(milliseconds: 200));
+            }
           }
           if (s.key == 'ScanFailed') {
             await t.tap(find.bySemanticsLabel('Take photo'));

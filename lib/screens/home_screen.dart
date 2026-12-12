@@ -8,6 +8,7 @@ import '../dates.dart';
 import '../design.dart';
 import 'food_form_screen.dart';
 import 'format_home.dart';
+import 'history_screens.dart';
 import 'profile_shortcuts.dart';
 import 'routines_screen.dart';
 import 'ui.dart';
@@ -219,7 +220,7 @@ class _HomeBodyState extends State<HomeBody> {
                     const Expanded(child: Text('Last workout', style: AppText.cardTitle)),
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: () => pushScreen<void>(context, StatisticsPage(app: app)),
+                      onTap: () => pushScreen<void>(context, WorkoutHistoryScreen(app: app)),
                       child: const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                         child: Text('See all',
@@ -231,7 +232,10 @@ class _HomeBodyState extends State<HomeBody> {
                 if (recent.isEmpty)
                   const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 14), child: Text('No workouts yet'))
                 else
-                  _LastWorkout(app: app, r: recent.first),
+                  DecoratedBox(
+                    decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.page))),
+                    child: WorkoutRow(app: app, r: recent.first),
+                  ),
               ]),
             ),
           ],
@@ -247,53 +251,6 @@ class _HomeBodyState extends State<HomeBody> {
           ),
         );
       },
-    );
-  }
-}
-
-class _LastWorkout extends StatelessWidget {
-  const _LastWorkout({required this.app, required this.r});
-
-  final AppLayer app;
-  final RecentWorkout r;
-
-  @override
-  Widget build(BuildContext context) {
-    final w = r.workout;
-    final minutes = w.duration?.inMinutes;
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => pushScreen<void>(context, WorkoutScreen(app: app, workoutId: w.id)),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.fromLTRB(14, 8, 12, 8),
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.page))),
-          child: Row(children: [
-            const AppIconChip(LucideIcons.dumbbell, dark: true, size: 36),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(w.name, style: AppText.cardTitle),
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(
-                    [
-                      dayLabel(w.startedAt),
-                      if (minutes != null) '$minutes min',
-                      '${thousands(r.summary.volumeKg)} kg',
-                      if (r.personalRecords > 0) '${r.personalRecords} PR${r.personalRecords > 1 ? 's' : ''}',
-                    ].join(' · '),
-                    style: AppText.bodySmall,
-                  ),
-                ),
-              ]),
-            ),
-            const Icon(LucideIcons.chevronRight, size: 18, color: AppColors.inkFaint),
-          ]),
-        ),
-      ),
     );
   }
 }
