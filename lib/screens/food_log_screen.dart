@@ -115,9 +115,11 @@ class PickerField extends StatelessWidget {
       ]);
 }
 
-/// The "This entry" card: energy and Protein / Carbs / Fat for [grams] of a Food with [per100g].
+/// The energy card ("This entry"): energy and Protein / Carbs / Fat for [grams] of a Food with [per100g].
 class EntrySummary extends StatelessWidget {
-  const EntrySummary({super.key, required this.per100g, required this.grams});
+  const EntrySummary({super.key, required this.per100g, required this.grams, this.title = 'This entry'});
+
+  final String title;
 
   final Nutrients per100g;
   final double? grams;
@@ -142,7 +144,7 @@ class EntrySummary extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          const Expanded(child: Text('This entry', style: AppText.cardTitle)),
+          Expanded(child: Text(title, style: AppText.cardTitle)),
           AppStat(amount(Nutrient.energyKcal), unit: per100g[Nutrient.energyKcal] == null ? null : 'kcal', size: 32),
         ]),
         const SizedBox(height: 12),

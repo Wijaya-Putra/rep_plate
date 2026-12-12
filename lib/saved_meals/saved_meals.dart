@@ -8,6 +8,9 @@ class SavedMealItem {
   const SavedMealItem(this.food, this.grams);
   final Food food;
   final double grams;
+
+  /// The eaten amount of each nutrient; N/A ones are left out.
+  Nutrients get amounts => {for (final e in food.per100g.entries) e.key: e.value * grams / 100};
 }
 
 class SavedMeal {
@@ -71,14 +74,28 @@ class SavedMeals {
     ];
   }
 
-  /// Logs one Food Log Entry per item, each with the Food's current values and its own Accuracy Level.
-  Future<void> log(int id, {required DateTime at, required int slot}) async {
-    final meal = (await all()).firstWhere((m) => m.id == id);
-    await _db.transaction(() async {
-      for (final i in meal.items) {
-        await _foodLog.log(i.food, grams: i.grams, at: at, slot: slot);
-      }
-    });
+  Future<void> rename(int id, String name) async {
+    await (_db.update(_db.savedMeals)..where((m) => m.id.equals(id))).write(SavedMealsCompanion(name: Value(name)));
     _changed();
+  }
+
+  /// Logs one Food Log Entry per item, each with the Food's current values and its own Accuracy Level.
+  /// [skip] holds the positions of the items that the user did not eat.
+  Future<void> log(int id, {required DateTime at, required int slot, Set<int> skip = const {}}) async {
+    final meal = (await all()).firstWhere((m) => m.id == id);
+    await _foodLog.logAll([
+      for (final (n, i) in meal.items.indexed)
+        if (!skip.contains(n)) (i.food, i.grams),
+    ], at: at, slot: slot);
+  }
+
+  /// The Foods logged on [day], with the grams of each Food added up. Entries of a deleted Food are left out.
+  Future<List<SavedMealItem>> itemsLoggedOn(DateTime day) async {
+    final grams = <int, double>{};
+    for (final e in await _foodLog.entries(day)) {
+      if (e.foodId case final id?) grams[id] = (grams[id] ?? 0) + e.grams;
+    }
+    final foods = {for (final f in await Nutrition(_db, _changed).foods()) f.id: f};
+    return [for (final MapEntry(:key, :value) in grams.entries) SavedMealItem(foods[key]!, value)];
   }
 }
