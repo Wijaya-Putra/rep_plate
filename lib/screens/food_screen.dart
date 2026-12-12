@@ -4,6 +4,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../app_layer.dart';
 import '../dates.dart';
 import '../design.dart';
+import 'copy_meal_sheet.dart';
+import 'day_picker_sheet.dart';
 import 'food_form_screen.dart';
 import 'food_log_screen.dart';
 import 'scan_label_screen.dart';
@@ -28,9 +30,10 @@ class FoodTab extends StatefulWidget {
 
 class _FoodTabState extends State<FoodTab> {
   String _view = 'diary';
+  final _diary = GlobalKey<FoodDailyState>();
 
   late final _views = <String, (String, Widget Function())>{
-    'diary': ('Diary', () => FoodDaily(app: widget.app, now: widget.now)),
+    'diary': ('Diary', () => FoodDaily(key: _diary, app: widget.app, now: widget.now)),
     'stats': ('Stats', () => FoodStats(app: widget.app, now: widget.now)),
   };
 
@@ -50,6 +53,11 @@ class _FoodTabState extends State<FoodTab> {
                   padding: const EdgeInsets.only(left: 16, right: 6),
                   child: Row(children: [
                     const Expanded(child: Text('Food', style: AppText.pageTitle)),
+                    if (_view == 'diary')
+                      AppIconButton(
+                          icon: LucideIcons.calendar,
+                          tooltip: 'Pick a day',
+                          onPressed: () => _diary.currentState?.pickDay()),
                     AppIconButton(
                         icon: LucideIcons.bookmark,
                         tooltip: 'Saved Meals',
@@ -94,10 +102,10 @@ class FoodDaily extends StatefulWidget {
   final DateTime? day;
 
   @override
-  State<FoodDaily> createState() => _FoodDailyState();
+  State<FoodDaily> createState() => FoodDailyState();
 }
 
-class _FoodDailyState extends State<FoodDaily> {
+class FoodDailyState extends State<FoodDaily> {
   late final DateTime _today = dateOnly(widget.now ?? DateTime.now());
   late DateTime _day = widget.day == null ? _today : dateOnly(widget.day!);
   late Future<List<Object?>> _data = _load();
@@ -121,6 +129,7 @@ class _FoodDailyState extends State<FoodDaily> {
         app.foodLog.mealSlots(),
         app.targets.today(),
         app.trainingStats.caloriesBurntOn(_day),
+        app.foodLog.recentDays(_day),
       ]);
 
   void _reload() => setState(() {
@@ -131,6 +140,12 @@ class _FoodDailyState extends State<FoodDaily> {
         _day = d;
         _data = _load();
       });
+
+  /// The calendar popup: any day up to today.
+  Future<void> pickDay() async {
+    final d = await showDayPicker(context, app, selected: _day, today: _today);
+    if (d != null && mounted) _select(d);
+  }
 
   /// A swipe on the strip moves a week; the day stays the same weekday, never after today.
   void _shiftWeek(int by) {
@@ -230,7 +245,17 @@ class _FoodDailyState extends State<FoodDaily> {
             width: 44, height: 44, child: Icon(LucideIcons.plus, size: 22, color: AppColors.primary)),
       );
 
-  Widget _slotHeader(MealSlot slot, String? kcal, {required double height}) => GestureDetector(
+  Widget _copyButton(MealSlot slot) => Semantics(
+        button: true,
+        label: 'Copy a meal into ${slot.name}',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => showCopyMeal(context, app, day: _day, slot: slot.id, today: _today),
+          child: const SizedBox(width: 44, height: 44, child: Icon(LucideIcons.copy, size: 20, color: AppColors.inkMuted)),
+        ),
+      );
+
+  Widget _slotHeader(MealSlot slot, String? kcal, {required double height, bool copy = false}) => GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _add(slot.id),
         child: Container(
@@ -243,6 +268,7 @@ class _FoodDailyState extends State<FoodDaily> {
                 if (kcal != null) TextSpan(text: ' · $kcal', style: AppText.bodySmall.copyWith(fontWeight: FontWeight.w500)),
               ])),
             ),
+            if (copy) _copyButton(slot),
             _addButton(slot.name),
           ]),
         ),
@@ -322,6 +348,7 @@ class _FoodDailyState extends State<FoodDaily> {
           final burnt = d == null ? 0.0 : d[3] as double;
           double kcalOf(Iterable<FoodLogEntry> es) => es.fold(0.0, (t, e) => t + (e.amount(Nutrient.energyKcal) ?? 0));
           final empty = entries.isEmpty;
+          final canCopy = d != null && (d[4] as List<FoodDay>).isNotEmpty;
           final summary = d != null ? _summary(kcalOf(entries), burnt, target) : const SizedBox(height: 70);
           // With very large text the pinned summary leaves no room for the list, so it scrolls with it.
           final scrollSummary = MediaQuery.textScalerOf(context).scale(1) > 1.5;
@@ -335,7 +362,7 @@ class _FoodDailyState extends State<FoodDaily> {
                       if (scrollSummary) ...[summary, const SizedBox(height: 8)],
                       if (empty) ...[_emptyCard(), const SizedBox(height: 8)],
                       for (final s in slots) ...[
-                        _slotCard(s, entries.where((e) => e.slotId == s.id).toList(), dayEmpty: empty),
+                        _slotCard(s, entries.where((e) => e.slotId == s.id).toList(), dayEmpty: empty, canCopy: canCopy),
                         SizedBox(height: empty ? 8 : 10),
                       ],
                     ]),
@@ -344,11 +371,11 @@ class _FoodDailyState extends State<FoodDaily> {
         },
       );
 
-  Widget _slotCard(MealSlot slot, List<FoodLogEntry> es, {required bool dayEmpty}) {
+  Widget _slotCard(MealSlot slot, List<FoodLogEntry> es, {required bool dayEmpty, required bool canCopy}) {
     if (dayEmpty) {
       return Container(
         decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppRadius.card)),
-        child: _slotHeader(slot, null, height: 52),
+        child: _slotHeader(slot, null, height: 52, copy: canCopy),
       );
     }
     if (es.isEmpty) {
@@ -356,7 +383,7 @@ class _FoodDailyState extends State<FoodDaily> {
         foregroundPainter: const _DashedBorder(),
         child: Container(
           decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(14)),
-          child: _slotHeader(slot, 'nothing logged', height: 48),
+          child: _slotHeader(slot, 'nothing logged', height: 48, copy: canCopy),
         ),
       );
     }

@@ -11,7 +11,9 @@ import 'package:rep_plate/main.dart';
 import 'package:rep_plate/screens/about_screen.dart';
 import 'package:rep_plate/screens/alert_popup.dart';
 import 'package:rep_plate/screens/backup_screen.dart';
+import 'package:rep_plate/screens/copy_meal_sheet.dart';
 import 'package:rep_plate/screens/custom_exercise_screen.dart';
+import 'package:rep_plate/screens/day_picker_sheet.dart';
 import 'package:rep_plate/screens/delete_data_screen.dart';
 import 'package:rep_plate/screens/exercise_options.dart';
 import 'package:rep_plate/screens/exercise_detail_screen.dart';
@@ -99,6 +101,8 @@ void main() {
       food = await app.nutrition.addFood('Nasi goreng spesial ayam kampung dengan telur mata sapi', FoodSource.label,
           {Nutrient.energyKcal: 1234, Nutrient.proteinG: 99, Nutrient.carbohydrateG: 250, Nutrient.fatG: 88});
       await app.foodLog.log(food, grams: 1250, at: DateTime.now(), slot: slot);
+      // Yesterday, so the empty Meal Slots of today offer a copy.
+      await app.foodLog.log(food, grams: 1250, at: DateTime.now().subtract(const Duration(days: 1)), slot: slot);
       await app.savedMeals.create('Sarapan standar hari latihan dengan tambahan protein', [(food.id, 1250), (food.id, 85)]);
       savedMeal = (await app.savedMeals.all()).single;
       serving = await app.nutrition.addServing(food, '1 piring besar penuh sekali', 1250, weighed: false);
@@ -168,6 +172,8 @@ void main() {
       'Shell/Home': () => AppShell(app: app),
       'FoodTab': () => FoodTab(app: app),
       'FoodStats': () => FoodStats(app: app),
+      'Popup pick day': () => _Open((c) => showDayPicker(c, app, selected: DateTime.now(), today: DateTime.now())),
+      'Popup copy meal': () => _Open((c) => showCopyMeal(c, app, day: DateTime.now(), slot: 3, today: DateTime.now())),
       'FoodPicker': () => FoodPickerScreen(app: app),
       'FoodPicker results': () => FoodPickerScreen(app: app),
       'FoodPicker no results': () => FoodPickerScreen(app: app),
