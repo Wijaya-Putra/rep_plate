@@ -19,15 +19,20 @@ void main() {
   setUp(() => app = AppLayer(AppDatabase(NativeDatabase.memory()), clock: clock = _Clock()));
   tearDown(() => app.close());
 
+  /// Alternates real time and frames, so that database work of the screen ends.
+  Future<void> settle(WidgetTester t) async {
+    for (var i = 0; i < 5; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await t.pump();
+    }
+  }
+
   Future<void> show(WidgetTester t, Widget page) async {
     t.view.physicalSize = const Size(800, 2400);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.pumpWidget(ShadApp(home: page));
-    for (var i = 0; i < 3; i++) {
-      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
-      await t.pump();
-    }
+    await settle(t);
   }
 
   Future<void> workout(Exercise e, String name, List<(SetType, double?, int)> sets) async {
@@ -112,7 +117,7 @@ void main() {
     await t.tap(find.text('Weight & Distance'));
     await t.pump();
     await t.tap(find.text('Save exercise'));
-    await t.pumpAndSettle();
+    await settle(t);
 
     final e = (await t.runAsync(() => app.training.exercises(query: 'sled march')))!.single;
     expect((e.equipment, e.type), ('machine', ExerciseType.weightDistance));
