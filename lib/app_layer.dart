@@ -15,6 +15,7 @@ import 'review/adaptive_target.dart';
 import 'review/review.dart';
 import 'review/weekly_review.dart';
 import 'saved_meals/saved_meals.dart';
+import 'settings.dart';
 import 'targets.dart';
 import 'targets/targets.dart';
 import 'training/routines.dart';
@@ -38,6 +39,7 @@ export 'review/adaptive_target.dart';
 export 'review/review.dart';
 export 'review/weekly_review.dart';
 export 'saved_meals/saved_meals.dart';
+export 'settings.dart';
 export 'targets.dart';
 export 'targets/targets.dart';
 export 'training/routines.dart';
@@ -57,24 +59,25 @@ class AppLayer extends ChangeNotifier {
   final RestNotifier _restNotifier;
   final ReviewNotifier _reviewNotifier;
 
+  late final settings = Settings(_db, _settingsChanged);
   late final review = Review(_db, notifyListeners, _clock);
   late final nutrition = Nutrition(_db, notifyListeners);
   late final barcodes = Barcodes(_db, nutrition, _off);
   late final recipes = Recipes(_db, notifyListeners);
-  late final foodLog = FoodLog(_db, notifyListeners);
+  late final foodLog = FoodLog(_db, notifyListeners, settings);
   late final mealPrompt = MealPrompt(_db, nutrition, foodLog);
   late final savedMeals = SavedMeals(_db, notifyListeners, foodLog);
 
   late final training = Training(_db, notifyListeners);
   late final targets = Targets(_db, notifyListeners, profile);
-  late final backup = Backup(_db, _profileChanged);
+  late final backup = Backup(_db, _restored, _clock);
   late final dataDeletion = DataDeletion(_db, notifyListeners, restTimer);
   late final routines = Routines(_db, notifyListeners);
-  late final restTimer = RestTimer(_restNotifier, notifyListeners, _clock);
+  late final restTimer = RestTimer(_restNotifier, notifyListeners, _clock, settings);
   late final workoutLog = WorkoutLog(_db, notifyListeners, _clock, restTimer);
-  late final trainingStats = TrainingStats(workoutLog, currentWeightKg);
+  late final trainingStats = TrainingStats(workoutLog, currentWeightKg, settings);
   late final weeklyReview =
-      WeeklyReview(_db, _clock, _reviewNotifier, review, foodLog, workoutLog, trainingStats, targets);
+      WeeklyReview(_db, _clock, _reviewNotifier, settings, review, foodLog, workoutLog, trainingStats, targets);
 
   late final autoBackup = AutoBackup(_db, backup, weeklyReview);
   late final coachPrompt = CoachPrompt(profile, weeklyReview);
@@ -83,6 +86,19 @@ class AppLayer extends ChangeNotifier {
   /// Fires only when the profile changes (save or backup restore), so tabs can skip other updates.
   final profileChanges = ValueNotifier<int>(0);
   Future<Profile?>? _profile;
+
+  /// Fires only when the settings change (save or backup restore).
+  final settingsChanges = ValueNotifier<int>(0);
+
+  void _settingsChanged() {
+    settingsChanges.value++;
+    notifyListeners();
+  }
+
+  void _restored() {
+    settingsChanges.value++;
+    _profileChanged();
+  }
 
   void _profileChanged() {
     _profile = null;

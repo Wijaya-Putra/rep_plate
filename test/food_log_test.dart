@@ -140,14 +140,39 @@ void main() {
     expect(totals[Nutrient.energyKcal].toString(), '0 kcal');
   });
 
-  test('lastEntryOf gives the newest entry of a Food with its Serving; null when never logged', () async {
+  test('a Food to pick has the amount and time of its newest entry', () async {
     final rice = await app.nutrition.addFood('Nasi', FoodSource.label, {Nutrient.energyKcal: 180});
-    expect(await app.foodLog.lastEntryOf(rice.id), isNull);
-    await app.foodLog.log(rice, grams: 100, at: lunchTime, slot: slot['Lunch']!);
+    await app.foodLog.log(rice, grams: 70, at: lunchTime, slot: slot['Lunch']!);
     final piring = await app.nutrition.addServing(rice, '1 piring', 200, weighed: true);
-    await app.foodLog.logServing(rice, piring, count: 1, at: lunchTime.add(const Duration(hours: 1)), slot: slot['Lunch']!);
-    final last = (await app.foodLog.lastEntryOf(rice.id))!;
-    expect((last.grams, last.serving?.name), (200.0, '1 piring'));
+    final later = lunchTime.add(const Duration(hours: 1));
+    await app.foodLog.logServing(rice, piring, count: 2, at: later, slot: slot['Lunch']!);
+    // Entered last, but eaten first.
+    await app.foodLog.log(rice, grams: 30, at: lunchTime, slot: slot['Lunch']!);
+
+    final pick = (await app.foodLog.foodPicks()).single;
+    expect((pick.grams, pick.serving?.name, pick.amountText, pick.kcal, pick.lastUsed), (400.0, '1 piring', '2 servings', 720.0, later));
+  });
+
+  test('a Food that was never logged is picked as its first Serving, else 100 g', () async {
+    final geprek = await app.nutrition.addFood('Ayam geprek', FoodSource.estimate, {Nutrient.energyKcal: 240});
+    await app.nutrition.addServing(geprek, '1 porsi', 200, weighed: false);
+    await app.nutrition.addFood('Sate ayam', FoodSource.estimate, {});
+    expect([for (final p in await app.foodLog.foodPicks()) (p.food.name, p.amountText, p.kcal, p.lastUsed)], [
+      ('Ayam geprek', '1 serving', 480.0, null),
+      ('Sate ayam', '100 g', null, null),
+    ]);
+  });
+
+  test('logging a pick keeps its Serving; deleting the entry undoes the add', () async {
+    final rice = await app.nutrition.addFood('Nasi', FoodSource.label, {Nutrient.energyKcal: 180});
+    await app.nutrition.addServing(rice, '1 piring', 200, weighed: false);
+    final id = await app.foodLog.logPick((await app.foodLog.foodPicks()).single, at: lunchTime, slot: slot['Dinner']!);
+    final e = (await app.foodLog.entries(today)).single;
+    expect((e.id, e.grams, e.serving?.name, e.slotId), (id, 200.0, '1 piring', slot['Dinner']));
+
+    await app.foodLog.delete(id);
+    expect(await app.foodLog.entries(today), isEmpty);
+    expect((await app.foodLog.foodPicks()).single.lastUsed, isNull);
   });
 
   test('updateServingCount scales grams and keeps the Serving', () async {

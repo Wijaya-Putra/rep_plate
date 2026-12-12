@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../database.dart';
 import '../dates.dart';
+import '../settings.dart';
 import 'tables.dart';
 import 'workout_log.dart';
 
@@ -80,10 +81,11 @@ class NewRecord {
 
 /// Volume, calories burned, Personal Records and Exercise history.
 class TrainingStats {
-  TrainingStats(this._workoutLog, this._weightKg);
+  TrainingStats(this._workoutLog, this._weightKg, this._settings);
 
   final WorkoutLog _workoutLog;
   final Future<double?> Function() _weightKg;
+  final Settings _settings;
 
   /// Volume counts only Exercise Types with an external weight and reps.
   static bool _external(ExerciseType t) =>
@@ -116,14 +118,14 @@ class TrainingStats {
   }
 
   /// Per-week totals of finished Workouts, oldest first, ending with the week of [now].
-  /// Weeks start on Monday. Duration is in minutes, Volume in kg.
+  /// Duration is in minutes, Volume in kg.
   Future<List<double>> weeklySeries(WeekMeasure m, {required DateTime now, int weeks = 8}) async {
-    final monday = DateTime(now.year, now.month, now.day - (now.weekday - 1));
+    final thisWeek = startOfWeek(now, (await _settings.read()).weekStartDay);
     final series = List.filled(weeks, 0.0);
     for (final w in await _workoutLog.pastWorkouts()) {
       final day = dateOnly(w.startedAt);
       // Whole days, rounded: a DST shift makes a day 23 or 25 hours.
-      final i = weeks - 1 - ((monday.difference(day).inHours / 24).round() + 6) ~/ 7;
+      final i = weeks - 1 - ((thisWeek.difference(day).inHours / 24).round() + 6) ~/ 7;
       if (i < 0 || i >= weeks) continue;
       series[i] += switch (m) {
         WeekMeasure.duration => w.duration!.inSeconds / 60,

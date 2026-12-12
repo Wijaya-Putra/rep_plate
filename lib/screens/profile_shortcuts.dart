@@ -290,7 +290,9 @@ class _CalendarPageState extends State<CalendarPage> {
 
   @override
   Widget build(BuildContext context) {
-    final lead = DateTime(_month.year, _month.month).weekday - 1; // Monday first
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final start = weekStartDay(context);
+    final lead = (DateTime(_month.year, _month.month).weekday - start + 7) % 7;
     final count = DateTime(_month.year, _month.month + 1, 0).day;
     return AppPage(
       title: 'Calendar',
@@ -325,11 +327,11 @@ class _CalendarPageState extends State<CalendarPage> {
                     ]),
                   ),
                   Row(children: [
-                    for (final h in const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
+                    for (var i = 0; i < 7; i++)
                       Expanded(
                         child: Padding(
                           padding: const EdgeInsets.only(bottom: 4),
-                          child: Text(h, textAlign: TextAlign.center, style: AppText.label.copyWith(fontSize: 12)),
+                          child: Text(days[(start - 1 + i) % 7], textAlign: TextAlign.center, style: AppText.label.copyWith(fontSize: 12)),
                         ),
                       ),
                   ]),

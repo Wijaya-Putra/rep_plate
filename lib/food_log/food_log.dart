@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../database.dart';
 import '../dates.dart';
 import '../nutrition/nutrition.dart';
+import '../settings.dart';
 import 'accuracy.dart';
 import 'tables.dart';
 
@@ -49,14 +50,39 @@ class FoodDay {
   final List<(MealSlot, List<FoodLogEntry>)> groups;
 }
 
+/// A Food in Add food, with the amount of its newest entry.
+/// A Food that was never logged gets its first Serving, else 100 g.
+class FoodPick {
+  const FoodPick(this.food, this.serving, {double? count, this.lastUsed}) : count = count ?? (serving == null ? 100 : 1);
+  final Food food;
+
+  /// Null: the amount is in grams.
+  final Serving? serving;
+
+  /// Number of Servings, or grams when [serving] is null.
+  final double count;
+  final DateTime? lastUsed;
+
+  double get grams => count * (serving?.grams ?? 1);
+
+  /// Null when N/A.
+  double? get kcal {
+    final per100 = food.per100g[Nutrient.energyKcal];
+    return per100 == null ? null : per100 * grams / 100;
+  }
+
+  String get amountText => '${formatAmount(count)} ${serving == null ? 'g' : count == 1 ? 'serving' : 'servings'}';
+}
+
 enum FoodPeriod { day, week, month }
 
 /// Food Log Entries and the day view.
 class FoodLog {
-  FoodLog(this._db, this._changed);
+  FoodLog(this._db, this._changed, this._settings);
 
   final AppDatabase _db;
   final void Function() _changed;
+  final Settings _settings;
 
   /// Logs [grams] of [food] and keeps a copy of its values.
   Future<int> log(Food food, {required double grams, required DateTime at, required int slot}) async {
@@ -137,32 +163,34 @@ class FoodLog {
     _changed();
   }
 
-  /// Foods of the most recently eaten entries, newest first, each once.
-  Future<List<Food>> recentFoods({int limit = 10}) async {
-    final latest = _db.foodLogEntries.eatenAt.max();
-    final rows = await (_db.select(_db.foods).join([
-      innerJoin(_db.foodLogEntries, _db.foodLogEntries.foodId.equalsExp(_db.foods.id)),
-    ])
-          ..groupBy([_db.foods.id])
-          ..addColumns([latest])
-          ..orderBy([OrderingTerm.desc(latest)])
-          ..limit(limit))
-        .get();
+  /// Every Food by name, each with the amount that a one-tap add logs.
+  Future<List<FoodPick>> foodPicks() async {
+    final foods = await (_db.select(_db.foods)..orderBy([(f) => OrderingTerm.asc(f.name)])).get();
+    final servings = await (_db.select(_db.servings)..orderBy([(s) => OrderingTerm.asc(s.name)])).get();
+    final newest = await (_db.select(_db.foodLogEntries)
+          ..where((_) => const CustomExpression('food_log_entries.id IN (SELECT id FROM (SELECT id, '
+              'row_number() OVER (PARTITION BY food_id ORDER BY eaten_at DESC, id DESC) AS n '
+              'FROM food_log_entries WHERE food_id IS NOT NULL) WHERE n = 1)')))
+        .join([leftOuterJoin(_db.entryServings, _db.entryServings.entryId.equalsExp(_db.foodLogEntries.id))]).get();
+    final lastOf = {for (final r in newest) r.readTable(_db.foodLogEntries).foodId!: _toEntry(r)};
     return [
-      for (final r in rows.map((r) => r.readTable(_db.foods))) Food(r.id, r.name, r.source, nutrientsOf(r)),
+      for (final f in foods)
+        () {
+          final food = Food(f.id, f.name, f.source, nutrientsOf(f));
+          final own = servings.where((s) => s.foodId == f.id).map((s) => Serving(s.id, s.name, s.grams, s.weighed));
+          final last = lastOf[f.id];
+          if (last == null) return FoodPick(food, own.firstOrNull);
+          // A Serving that was deleted or renamed since then is logged in grams.
+          final serving = own.where((s) => s.name == last.serving?.name).firstOrNull;
+          return FoodPick(food, serving, count: serving == null ? last.grams : last.serving!.count, lastUsed: last.at);
+        }(),
     ];
   }
 
-  /// The newest entry of the Food with [foodId], or null when it was never logged.
-  Future<FoodLogEntry?> lastEntryOf(int foodId) async {
-    final rows = await ((_db.select(_db.foodLogEntries)
-          ..where((e) => e.foodId.equals(foodId))
-          ..orderBy([(e) => OrderingTerm.desc(e.eatenAt), (e) => OrderingTerm.desc(e.id)]))
-        .join([leftOuterJoin(_db.entryServings, _db.entryServings.entryId.equalsExp(_db.foodLogEntries.id))])
-      ..limit(1))
-        .get();
-    return rows.map(_toEntry).firstOrNull;
-  }
+  /// Logs the amount of [pick] and returns the entry id. Undo it with [delete].
+  Future<int> logPick(FoodPick pick, {required DateTime at, required int slot}) => pick.serving == null
+      ? log(pick.food, grams: pick.grams, at: at, slot: slot)
+      : logServing(pick.food, pick.serving!, count: pick.count, at: at, slot: slot);
 
   Future<void> delete(int id) async {
     await _db.transaction(() async {
@@ -193,28 +221,26 @@ class FoodLog {
     ];
   }
 
-  static (DateTime, DateTime) _range(FoodPeriod period, DateTime anchor) {
+  Future<(DateTime, DateTime)> _range(FoodPeriod period, DateTime anchor) async {
     final d = dateOnly(anchor);
+    final week = startOfWeek(d, (await _settings.read()).weekStartDay);
     return switch (period) {
       FoodPeriod.day => (d, DateTime(d.year, d.month, d.day + 1)),
-      FoodPeriod.week => (
-          DateTime(d.year, d.month, d.day - (d.weekday - 1)),
-          DateTime(d.year, d.month, d.day - (d.weekday - 1) + 7)
-        ),
+      FoodPeriod.week => (week, DateTime(week.year, week.month, week.day + 7)),
       FoodPeriod.month => (DateTime(d.year, d.month), DateTime(d.year, d.month + 1)),
     };
   }
 
   /// How many entries in the period have N/A energy, so [kcalBySlot] left them out.
   Future<int> naEnergyCount(FoodPeriod period, DateTime anchor) async {
-    final (start, end) = _range(period, anchor);
+    final (start, end) = await _range(period, anchor);
     return (await _entriesIn(start, end)).where((e) => e.amount(Nutrient.energyKcal) == null).length;
   }
 
-  /// Energy per Meal Slot over the day, week (Monday to Sunday) or month of [anchor], largest first.
+  /// Energy per Meal Slot over the day, week or month of [anchor], largest first.
   /// Entries with N/A energy add nothing, as in the day totals. Slots with no energy are left out.
   Future<List<(MealSlot, double)>> kcalBySlot(FoodPeriod period, DateTime anchor) async {
-    final (start, end) = _range(period, anchor);
+    final (start, end) = await _range(period, anchor);
     final entries = await _entriesIn(start, end);
     final result = [
       for (final s in await mealSlots())
@@ -223,9 +249,9 @@ class FoodLog {
     return result..sort((a, b) => b.$2.compareTo(a.$2)); // stable: ties keep slot order
   }
 
-  /// Energy of each day of the day, week (Monday to Sunday) or month of [anchor], N/A left out.
+  /// Energy of each day of the day, week or month of [anchor], N/A left out.
   Future<List<(DateTime, double)>> kcalByDay(FoodPeriod period, DateTime anchor) async {
-    final (start, end) = _range(period, anchor);
+    final (start, end) = await _range(period, anchor);
     final entries = await _entriesIn(start, end);
     return [
       for (var d = start; d.isBefore(end); d = DateTime(d.year, d.month, d.day + 1))
@@ -315,9 +341,13 @@ class FoodLog {
     _changed();
   }
 
-  Future<bool> hasEntries(int slotId) async =>
-      await (_db.select(_db.foodLogEntries)..where((e) => e.slot.equals(slotId))..limit(1)).getSingleOrNull() !=
-      null;
+  Future<int> entryCount(int slotId) async {
+    final n = countAll();
+    final q = _db.selectOnly(_db.foodLogEntries)
+      ..addColumns([n])
+      ..where(_db.foodLogEntries.slot.equals(slotId));
+    return (await q.getSingle()).read(n)!;
+  }
 
   /// Removes a Meal Slot. Its entries move to [moveTo], which is required when it has entries.
   Future<void> removeMealSlot(int id, {int? moveTo}) async {
@@ -328,7 +358,7 @@ class FoodLog {
     }
     await _db.transaction(() async {
       if (moveTo == null) {
-        if (await hasEntries(id)) throw ArgumentError.notNull('moveTo');
+        if (await entryCount(id) > 0) throw ArgumentError.notNull('moveTo');
       } else {
         await (_db.update(_db.foodLogEntries)..where((e) => e.slot.equals(id)))
             .write(FoodLogEntriesCompanion(slot: Value(moveTo)));

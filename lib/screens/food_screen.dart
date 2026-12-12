@@ -138,7 +138,7 @@ class _FoodDailyState extends State<FoodDaily> {
   }
 
   Widget _strip() {
-    final monday = _addDays(_day, -(_day.weekday - 1));
+    final first = startOfWeek(_day, weekStartDay(context));
     return GestureDetector(
       onHorizontalDragEnd: (e) {
         final v = e.primaryVelocity ?? 0;
@@ -149,7 +149,7 @@ class _FoodDailyState extends State<FoodDaily> {
         color: AppColors.card,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: Row(children: [
-          for (var i = 0; i < 7; i++) _dayCell(_addDays(monday, i)),
+          for (var i = 0; i < 7; i++) _dayCell(_addDays(first, i)),
         ]),
       ),
     );
@@ -453,11 +453,11 @@ class _FoodStatsState extends State<FoodStats> {
     return switch (_period) {
       FoodPeriod.day => '${_weekdays[d.weekday - 1]} ${d.day} ${_mon(d)}',
       FoodPeriod.week => () {
-          final mon = _addDays(d, -(d.weekday - 1));
-          final sun = _addDays(mon, 6);
-          return mon.month == sun.month
-              ? '${mon.day} – ${sun.day} ${_mon(sun)}'
-              : '${mon.day} ${_mon(mon)} – ${sun.day} ${_mon(sun)}';
+          final first = startOfWeek(d, weekStartDay(context));
+          final last = _addDays(first, 6);
+          return first.month == last.month
+              ? '${first.day} – ${last.day} ${_mon(last)}'
+              : '${first.day} ${_mon(first)} – ${last.day} ${_mon(last)}';
         }(),
       FoodPeriod.month => '${_months[d.month - 1]} ${d.year}',
     };

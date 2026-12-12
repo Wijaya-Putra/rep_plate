@@ -46,14 +46,14 @@ void main() {
     await app.workoutLog.finishWorkout(w, tickAll: true);
   }
 
-  test('defaults are week start Monday, review Sunday 19:00; the next review is scheduled', () async {
+  test('defaults are review Sunday 19:00; the next review is scheduled', () async {
     final s = await app.weeklyReview.settings();
-    expect((s.weekStartDay, s.reviewDay, s.hour, s.minute), (DateTime.monday, DateTime.sunday, 19, 0));
+    expect((s.reviewDay, s.hour, s.minute), (DateTime.sunday, 19, 0));
     clock.time = DateTime(2026, 12, 10, 8);
     await app.weeklyReview.saveSettings(s);
     expect(notifier.scheduled, DateTime(2026, 12, 13, 19));
     await app.weeklyReview.saveSettings(ReviewSettings(
-        weekStartDay: DateTime.monday, reviewDay: DateTime.friday, hour: 8, minute: 30));
+        reviewDay: DateTime.friday, hour: 8, minute: 30));
     expect(notifier.scheduled, DateTime(2026, 12, 11, 8, 30));
   });
 
@@ -87,8 +87,9 @@ void main() {
   });
 
   test('week boundaries follow the settings', () async {
+    await app.settings.save(weekStartDay: DateTime.wednesday);
     await app.weeklyReview.saveSettings(ReviewSettings(
-        weekStartDay: DateTime.wednesday, reviewDay: DateTime.tuesday, hour: 20, minute: 0));
+        reviewDay: DateTime.tuesday, hour: 20, minute: 0));
     clock.time = DateTime(2026, 12, 15, 20); // Tuesday review time
     await eat('A', FoodSource.label, {Nutrient.energyKcal: 100}, 100, DateTime(2026, 12, 9, 12)); // Wed: in
     await eat('B', FoodSource.label, {Nutrient.energyKcal: 500}, 100, DateTime(2026, 12, 8, 12)); // Tue before: out

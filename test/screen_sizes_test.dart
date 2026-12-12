@@ -9,6 +9,7 @@ import 'package:rep_plate/database.dart';
 import 'package:rep_plate/design.dart';
 import 'package:rep_plate/main.dart';
 import 'package:rep_plate/screens/about_screen.dart';
+import 'package:rep_plate/screens/alert_popup.dart';
 import 'package:rep_plate/screens/backup_screen.dart';
 import 'package:rep_plate/screens/custom_exercise_screen.dart';
 import 'package:rep_plate/screens/delete_data_screen.dart';
@@ -19,12 +20,14 @@ import 'package:rep_plate/screens/food_log_screen.dart';
 import 'package:rep_plate/screens/food_screen.dart';
 import 'package:rep_plate/screens/label_prompt_screen.dart';
 import 'package:rep_plate/screens/meal_prompt_screen.dart';
+import 'package:rep_plate/screens/meal_slot_sheet.dart';
 import 'package:rep_plate/screens/meal_slots_screen.dart';
 import 'package:rep_plate/screens/profile_shortcuts.dart';
 import 'package:rep_plate/screens/routines_screen.dart';
 import 'package:rep_plate/screens/saved_meals_screen.dart';
 import 'package:rep_plate/screens/scan_review_screen.dart';
 import 'package:rep_plate/screens/serving_form_screen.dart';
+import 'package:rep_plate/screens/settings_screen.dart';
 import 'package:rep_plate/screens/targets_screen.dart';
 import 'package:rep_plate/screens/ui.dart';
 import 'package:rep_plate/screens/weekly_review_screen.dart';
@@ -110,6 +113,11 @@ void main() {
       'Popup date': () => _Open((c) => pickDate(c, title: 'Start date', initial: DateTime(2026, 12, 12), first: DateTime(2000), last: DateTime(2100))),
       'Popup time': () => _Open((c) => pickTime(c, DateTime(2026, 12, 12, 9, 30))),
       'Popup delete data': () => _Open((c) => showDeleteConfirm(c, title: 'Delete all data?', body: 'This removes every Food, Workout and Weight from this phone. You cannot undo it.', confirm: 'Delete everything')),
+      'Popup delete selected': () => _Open((c) => showDeleteSelected(c, {DeleteCategory.foodEntries: 12345, DeleteCategory.workouts: 678, DeleteCategory.routines: 12}, (from: DateTime(2025, 11, 1), to: DateTime(2026, 11, 30)))),
+      'Popup import confirm': () => _Open((c) => showAlertPopup(c, icon: popupWarning, title: 'Replace all data?', bold: 'rep_plate_backup_2026-12-01.json', body: " (saved 1 Dec 2026) will replace everything on this phone. Export a backup first if you want to keep today's data.", confirm: 'Replace with backup')),
+      'Popup export done': () => _Open((c) => showExportDone(c, 'rep-plate-2026-12-11 (1).json', Uint8List(1200000), inDownloads: true)),
+      'Popup remove slot': () => _Open((c) => confirmRemoveSlot(c, const MealSlot(id: 9, name: 'Afternoon snack', position: 9), 12, others: [for (var i = 0; i < 6; i++) MealSlot(id: i, name: 'Second breakfast $i', position: i)], initial: 2)),
+      'Popup slot name': () => _Open((c) => showShadDialog<String>(context: c, builder: (_) => const MealSlotNameDialog(title: 'Rename Meal Slot', initial: 'Afternoon snack'))),
       'Popup unticked Sets': () => _Open((c) => askUnticked(c, 12)),
       'Popup discard Workout': () => _Open((c) => confirmDiscard(c, live)),
       'Popup new record': () => _Open((c) async => showNewRecord(c, NewRecord(live.exercises.first.exercise, live.exercises.first.sets.first, 77.5))),
@@ -118,6 +126,9 @@ void main() {
       'FoodTab': () => FoodTab(app: app),
       'FoodStats': () => FoodStats(app: app),
       'FoodPicker': () => FoodPickerScreen(app: app),
+      'FoodPicker results': () => FoodPickerScreen(app: app),
+      'FoodPicker no results': () => FoodPickerScreen(app: app),
+      'Popup Meal Slot': () => _Open((c) => pickMealSlot(c, app, day: DateTime.now(), selected: 0, pickedAt: DateTime(2026, 12, 12, 12, 30))),
       'FoodForm': () => FoodFormScreen(app: app),
       'Entry': () => EntryScreen(app: app, foodName: food.name, food: food),
       'ServingForm': () => ServingFormScreen(app: app, food: food),
@@ -145,8 +156,13 @@ void main() {
       'Statistics': () => StatisticsPage(app: app),
       'Calendar': () => CalendarPage(app: app),
       'WeeklyReview': () => WeeklyReviewScreen(app: app),
+      'Settings': () => SettingsScreen(app: app),
       'About': () => const AboutScreen(),
+      'Licenses': () => const LicensesScreen(),
     };
+
+    // Typed into the first input once the screen is open; a result is then added with one tap.
+    const typed = {'FoodPicker results': 'nasi', 'FoodPicker no results': 'ayam bakar madu pedas manis'};
 
     final found = <String, Set<String>>{};
     var where = '';
@@ -173,6 +189,17 @@ void main() {
           for (var i = 0; i < 4; i++) {
             await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
             await t.pump(const Duration(milliseconds: 20));
+          }
+          if (typed[s.key] case final text?) {
+            await t.enterText(find.byType(EditableText).first, text);
+            await t.pump();
+            final add = find.byIcon(LucideIcons.plus).hitTestable();
+            if (s.key == 'FoodPicker results' && add.evaluate().isNotEmpty) {
+              await t.tap(add.first);
+              await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+            }
+            await t.pump(const Duration(milliseconds: 400));
+            await t.pump(const Duration(milliseconds: 400));
           }
         }
       }

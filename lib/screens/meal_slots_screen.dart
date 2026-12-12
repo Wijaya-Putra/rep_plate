@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import 'alert_popup.dart';
 import 'ui.dart';
 
 /// Rename, add, remove and reorder Meal Slots.
@@ -14,7 +15,7 @@ class MealSlotsScreen extends StatelessWidget {
   Future<void> _add(BuildContext context) async {
     final name = await showShadDialog<String>(
       context: context,
-      builder: (_) => const _NameDialog(title: 'Add Meal Slot'),
+      builder: (_) => const MealSlotNameDialog(title: 'Add Meal Slot'),
     );
     if (name != null) await app.foodLog.addMealSlot(name);
   }
@@ -22,30 +23,18 @@ class MealSlotsScreen extends StatelessWidget {
   Future<void> _rename(BuildContext context, MealSlot slot) async {
     final name = await showShadDialog<String>(
       context: context,
-      builder: (_) => _NameDialog(title: 'Rename Meal Slot', initial: slot.name),
+      builder: (_) => MealSlotNameDialog(title: 'Rename Meal Slot', initial: slot.name),
     );
     if (name != null) await app.foodLog.renameMealSlot(slot.id, name);
   }
 
-  /// Asks where to move the entries first when the slot has any.
   Future<void> _remove(BuildContext context, MealSlot slot, List<MealSlot> slots) async {
-    int? moveTo;
-    if (await app.foodLog.hasEntries(slot.id)) {
-      if (!context.mounted) return;
-      moveTo = await showShadDialog<int>(
-        context: context,
-        builder: (context) => ShadDialog(
-          title: Text('Move the entries of ${slot.name} to'),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            for (final s in slots)
-              if (s.id != slot.id)
-                ShadButton.ghost(onPressed: () => Navigator.pop(context, s.id), child: Text(s.name)),
-          ]),
-        ),
-      );
-      if (moveTo == null) return;
-    }
-    await app.foodLog.removeMealSlot(slot.id, moveTo: moveTo);
+    final count = await app.foodLog.entryCount(slot.id);
+    if (!context.mounted) return;
+    final i = slots.indexWhere((s) => s.id == slot.id);
+    final choice = await confirmRemoveSlot(context, slot, count,
+        others: [for (final s in slots) if (s.id != slot.id) s], initial: slots[i == 0 ? 1 : i - 1].id);
+    if (choice != null) await app.foodLog.removeMealSlot(slot.id, moveTo: choice.moveTo);
   }
 
   @override
@@ -119,18 +108,54 @@ class MealSlotsScreen extends StatelessWidget {
   );
 }
 
+/// Asks before a Meal Slot goes and, when it has entries, where they move. Null when cancelled.
+Future<({int? moveTo})?> confirmRemoveSlot(BuildContext context, MealSlot slot, int count,
+    {required List<MealSlot> others, required int initial}) async {
+  int? moveTo = count == 0 ? null : initial;
+  final ok = await showAlertPopup(
+    context,
+    icon: popupTrash,
+    title: 'Remove ${slot.name}?',
+    body: count == 0
+        ? '${slot.name} has no food entries.'
+        : '${slot.name} has ${countOf(count, 'food entry. Move it', 'food entries. Move them')} to:',
+    extra: count == 0
+        ? null
+        : ShadRadioGroup<int>(
+            initialValue: initial,
+            onChanged: (v) => moveTo = v,
+            spacing: 0,
+            items: [
+              for (final s in others)
+                ShadRadio(
+                  value: s.id,
+                  size: 22,
+                  circleSize: 12,
+                  radioPadding: EdgeInsets.zero,
+                  padding: const EdgeInsets.only(left: 12),
+                  label: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 13), child: Text(s.name, style: AppText.input)),
+                ),
+            ],
+          ),
+    confirm: count == 0 ? 'Remove' : 'Remove and move entries',
+    destructive: true,
+  );
+  return ok ? (moveTo: moveTo) : null;
+}
+
 /// Owns its controller, so the dialog exit animation never uses a disposed one.
-class _NameDialog extends StatefulWidget {
-  const _NameDialog({required this.title, this.initial});
+class MealSlotNameDialog extends StatefulWidget {
+  const MealSlotNameDialog({super.key, required this.title, this.initial});
 
   final String title;
   final String? initial;
 
   @override
-  State<_NameDialog> createState() => _NameDialogState();
+  State<MealSlotNameDialog> createState() => _NameDialogState();
 }
 
-class _NameDialogState extends State<_NameDialog> {
+class _NameDialogState extends State<MealSlotNameDialog> {
   late final _name = TextEditingController(text: widget.initial);
 
   @override
@@ -147,15 +172,19 @@ class _NameDialogState extends State<_NameDialog> {
   @override
   Widget build(BuildContext context) => ShadDialog(
     title: Text(widget.title),
-    actions: [
-      ShadButton.outline(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-      ShadButton(onPressed: _done, child: const Text('Save')),
-    ],
-    child: ShadInput(
-      controller: _name,
-      autofocus: true,
-      placeholder: const Text('Name'),
-      onSubmitted: (_) => _done(),
-    ),
+    closeIcon: const SizedBox.shrink(),
+    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('Name', style: AppText.label),
+      const SizedBox(height: 6),
+      ShadInput(controller: _name, autofocus: true, onSubmitted: (_) => _done()),
+      const SizedBox(height: 14),
+      Row(spacing: 10, children: [
+        Expanded(
+          child: ShadButton.outline(
+              height: 48, onPressed: () => Navigator.pop(context), child: fitLabel(const Text('Cancel'))),
+        ),
+        Expanded(child: ShadButton(height: 48, onPressed: _done, child: fitLabel(const Text('Save')))),
+      ]),
+    ]),
   );
 }
