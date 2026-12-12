@@ -280,8 +280,16 @@ class FoodLog {
       _entriesIn(DateTime(day.year, day.month, day.day), DateTime(day.year, day.month, day.day + 1));
 
   /// Days of [month] that have entries, newest first.
-  Future<List<FoodDay>> month(DateTime month) async {
-    final all = await _entriesIn(DateTime(month.year, month.month), DateTime(month.year, month.month + 1));
+  Future<List<FoodDay>> month(DateTime month) async =>
+      _days(await _entriesIn(DateTime(month.year, month.month), DateTime(month.year, month.month + 1)));
+
+  /// The meals to copy from: the last 4 days with entries before [day], within 30 days, newest first.
+  Future<List<FoodDay>> recentDays(DateTime day) async {
+    final end = dateOnly(day);
+    return (await _days(await _entriesIn(DateTime(end.year, end.month, end.day - 30), end))).take(4).toList();
+  }
+
+  Future<List<FoodDay>> _days(List<FoodLogEntry> all) async {
     final slots = await mealSlots();
     final byDay = <DateTime, List<FoodLogEntry>>{};
     for (final e in all) {
@@ -359,11 +367,19 @@ class FoodLog {
   }
 
   /// Adds a copy of every entry of [from] to [to], with the same time, Meal Slot, values and Serving.
-  Future<void> copyDay({required DateTime from, required DateTime to}) async {
+  Future<void> copyDay({required DateTime from, required DateTime to}) => _copy(_dayQuery(from), to);
+
+  /// Like [copyDay], for the entries of one Meal Slot only; the copies go into [toSlot].
+  Future<void> copyMeal(
+          {required DateTime from, required int fromSlot, required DateTime to, required int toSlot}) =>
+      _copy(_dayQuery(from)..where((e) => e.slot.equals(fromSlot)), to, slot: toSlot);
+
+  Future<void> _copy(SimpleSelectStatement<$FoodLogEntriesTable, FoodLogEntryRow> query, DateTime to, {int? slot}) async {
     await _db.transaction(() async {
-      for (final r in await _dayQuery(from).get()) {
+      for (final r in await query.get()) {
         final id = await _db.into(_db.foodLogEntries).insert(r.toCompanion(false).copyWith(
             id: const Value.absent(),
+            slot: Value(slot ?? r.slot),
             eatenAt: Value(DateTime(to.year, to.month, to.day, r.eatenAt.hour, r.eatenAt.minute, r.eatenAt.second))));
         final s = await (_db.select(_db.entryServings)..where((s) => s.entryId.equals(r.id))).getSingleOrNull();
         if (s != null) await _db.into(_db.entryServings).insert(s.copyWith(entryId: id));
