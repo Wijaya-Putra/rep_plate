@@ -1,13 +1,15 @@
 import 'package:flutter/widgets.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
-import 'food_log_screen.dart';
+import 'meal_review_screen.dart';
 import 'prompt_steps.dart';
 import 'ui.dart';
 
-/// Copy the meal-photo AI Prompt, paste the reply, check the items, save them as Low accuracy entries.
+/// Copy the meal-photo AI Prompt and paste the reply. A valid reply opens [MealReviewScreen].
 /// Saves on [day] (default today) into the Meal Slot [slot] (default from the time of day).
+/// Pops with true after a save.
 class MealPromptScreen extends StatefulWidget {
   const MealPromptScreen({super.key, required this.app, this.day, this.slot, this.now});
 
@@ -24,19 +26,7 @@ class MealPromptScreen extends StatefulWidget {
 
 class _MealPromptScreenState extends State<MealPromptScreen> {
   final _reply = TextEditingController();
-  List<String> _errors = [];
-  List<MealItem> _items = [];
-  List<MealSlot> _slots = [];
-  late final DateTime _now = widget.now ?? DateTime.now();
-  late int? _slot = widget.slot;
-
-  @override
-  void initState() {
-    super.initState();
-    widget.app.foodLog.mealSlots().then((s) {
-      if (mounted) setState(() => (_slots = s, _slot ??= defaultSlotFor(_now, s)));
-    });
-  }
+  bool _unreadable = false;
 
   @override
   void dispose() {
@@ -44,51 +34,66 @@ class _MealPromptScreenState extends State<MealPromptScreen> {
     super.dispose();
   }
 
-  void _check() => setState(() {
-        final r = widget.app.mealPrompt.parse(_reply.text);
-        _errors = r.errors;
-        _items = r.items;
-      });
-
-  Future<void> _save() async {
-    final slot = _slot ?? defaultSlotFor(_now, await widget.app.foodLog.mealSlots());
-    final d = widget.day ?? _now;
-    await widget.app.mealPrompt.save(_items, at: DateTime(d.year, d.month, d.day, _now.hour, _now.minute), slot: slot);
-    if (mounted) Navigator.of(context).pop();
+  Future<void> _check() async {
+    final r = widget.app.mealPrompt.parse(_reply.text);
+    setState(() => _unreadable = r.errors.isNotEmpty);
+    if (_unreadable) return;
+    final saved = await pushScreen<bool>(context,
+        MealReviewScreen(app: widget.app, items: r.items, day: widget.day, slot: widget.slot, now: widget.now));
+    if (saved == true && mounted) Navigator.of(context).pop(true);
   }
 
-  String get _slotName => _slots.where((s) => s.id == _slot).firstOrNull?.name ?? '';
+  List<Widget> _error() {
+    final border = ShadBorder.all(color: AppColors.destructive, width: 2, radius: BorderRadius.circular(AppRadius.input));
+    return [
+      const Text('AI reply', style: AppText.label),
+      const SizedBox(height: 6),
+      ShadTextarea(
+          controller: _reply, minHeight: 120, decoration: ShadDecoration(border: border, focusedBorder: border)),
+      const SizedBox(height: 12),
+      Semantics(
+        liveRegion: true,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(12)),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(LucideIcons.triangleAlert, size: 20, color: AppColors.destructive),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text.rich(
+                const TextSpan(children: [
+                  TextSpan(text: 'No foods found in this reply.', style: TextStyle(fontWeight: FontWeight.w600)),
+                  TextSpan(
+                      text: ' The AI didn\'t answer in the prompt\'s format. Ask it to '
+                          '"answer using the format in my prompt", then paste the new reply.'),
+                ]),
+                style: AppText.bodySmall.copyWith(fontSize: 14, height: 20 / 14, color: const Color(0xFF7F1D1D)),
+              ),
+            ),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 12),
+      CopyPromptButton(widget.app.mealPrompt.text, label: 'Copy prompt again'),
+      const SizedBox(height: 12),
+      AppButton('Check reply', kind: AppButtonKind.outline, small: true, onPressed: _check),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
     return AppPage(
-      title: 'Food photo',
-      footer: _items.isEmpty ? null : AppButton('Save entry', onPressed: _save),
+      title: 'Meal photo',
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        PromptCard(
-          prompt: widget.app.mealPrompt.text,
-          askText: 'Paste the prompt and your food photo into your AI app.',
-          reply: _reply,
-          onCheck: _check,
-        ),
-        for (final e in _errors) Padding(padding: const EdgeInsets.only(top: 8), child: Text(e, style: const TextStyle(color: AppColors.destructive))),
-        if (_items.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          const AppSectionLabel('Found in the reply'),
-          const SizedBox(height: 8),
-          AppGroup(children: [
-            for (final i in _items)
-              AppTile(
-                title: i.name,
-                subtitle: '${formatAmount(i.grams)} g · $_slotName',
-                trailing: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: AppColors.warningTint, borderRadius: BorderRadius.circular(999)),
-                  child: Text('Low accuracy', style: AppText.caption.copyWith(fontWeight: FontWeight.w600, color: AppColors.warningInk)),
-                ),
-              ),
-          ]),
-        ],
+        if (_unreadable)
+          ..._error()
+        else
+          PromptCard(
+            prompt: widget.app.mealPrompt.text,
+            askText: 'Paste the prompt and your meal photo into your AI app.',
+            reply: _reply,
+            onCheck: _check,
+          ),
       ]),
     );
   }

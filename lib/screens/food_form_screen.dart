@@ -183,8 +183,11 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
     if (added != null && mounted) _wasAdded(added.$1, null, added.$2);
   }
 
-  void _mealPhoto() =>
-      pushScreen<void>(context, MealPromptScreen(app: app, day: widget.day, slot: _slot, now: widget.now));
+  Future<void> _mealPhoto() async {
+    final saved =
+        await pushScreen<bool>(context, MealPromptScreen(app: app, day: widget.day, slot: _slot, now: widget.now));
+    if (saved == true && mounted) Navigator.of(context).pop(); // Back to the food diary.
+  }
 
   Widget _shortcut(String label, IconData icon, VoidCallback onTap, {bool blue = false}) => GestureDetector(
         behavior: HitTestBehavior.opaque,

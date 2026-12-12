@@ -72,7 +72,7 @@ class AppLayer extends ChangeNotifier {
   late final barcodes = Barcodes(_db, nutrition, _off);
   late final recipes = Recipes(_db, notifyListeners);
   late final foodLog = FoodLog(_db, notifyListeners, settings);
-  late final mealPrompt = MealPrompt(_db, nutrition, foodLog);
+  late final mealPrompt = MealPrompt(nutrition, foodLog);
   late final savedMeals = SavedMeals(_db, notifyListeners, foodLog);
 
   late final training = Training(_db, notifyListeners);
