@@ -9,13 +9,10 @@ import 'ui.dart';
 
 /// Shows the numbers read from a label. Hard-to-read values are highlighted. Pops with the new Food.
 class ScanReviewScreen extends StatefulWidget {
-  const ScanReviewScreen({super.key, required this.app, required this.scan, this.hasText = true});
+  const ScanReviewScreen({super.key, required this.app, required this.scan});
 
   final AppLayer app;
   final LabelScan scan;
-
-  /// False when recognition found no text at all.
-  final bool hasText;
 
   @override
   State<ScanReviewScreen> createState() => _ScanReviewScreenState();
@@ -109,7 +106,6 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
   @override
   Widget build(BuildContext context) {
     final anyHard = widget.scan.hard.any((f) => !_fixed.contains(f));
-    final ok = widget.hasText && widget.scan.hard.length < ScanField.values.length;
     return AppPage(
       title: 'Check label',
       actions: [
@@ -119,19 +115,13 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-              color: ok ? AppColors.successTint : AppColors.warningTint, borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: AppColors.successTint, borderRadius: BorderRadius.circular(12)),
           child: Row(children: [
-            Icon(ok ? LucideIcons.check : LucideIcons.triangleAlert,
-                size: 20, color: ok ? AppColors.success : AppColors.warningInk),
+            const Icon(LucideIcons.check, size: 20, color: AppColors.success),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                ok
-                    ? 'Label read. Check the numbers before saving.'
-                    : 'The label was not read. Retake the photo, or type the numbers.',
-                style: AppText.bodySmall.copyWith(color: ok ? const Color(0xFF14532D) : AppColors.warningInk),
-              ),
+              child: Text('Label read. Check the numbers before saving.',
+                  style: AppText.bodySmall.copyWith(color: const Color(0xFF14532D))),
             ),
           ]),
         ),
