@@ -34,6 +34,7 @@ import 'package:rep_plate/screens/profile_shortcuts.dart';
 import 'package:rep_plate/screens/quick_add_screen.dart';
 import 'package:rep_plate/screens/routines_screen.dart';
 import 'package:rep_plate/screens/scan_label_screen.dart';
+import 'package:rep_plate/screens/saved_foods_screen.dart';
 import 'package:rep_plate/screens/saved_meals_screen.dart';
 import 'package:rep_plate/screens/scan_review_screen.dart';
 import 'package:rep_plate/screens/serving_form_screen.dart';
@@ -201,6 +202,7 @@ void main() {
       'CameraPermission': () => ScanLabelScreen(app: app),
       'ScanFailed': () => ScanLabelScreen(app: app),
       'ScanReview': () => ScanReviewScreen(app: app, scan: parseLabelText('Energi total 250 kkal\nProtein 5 g')),
+      'SavedFoods': () => SavedFoodsScreen(app: app),
       'SavedMeals': () => SavedMealsScreen(app: app),
       'SavedMealForm': () => SavedMealForm(app: app, meal: savedMeal),
       'Popup SavedMealOptions': () => _Open((c) => showSavedMealOptions(c, app, savedMeal)),

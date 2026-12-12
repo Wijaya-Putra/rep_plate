@@ -1,8 +1,10 @@
 import 'package:flutter/widgets.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
 import '../format.dart';
+import 'custom_exercise_screen.dart';
 import 'format_home.dart';
 import 'ui.dart';
 
@@ -36,7 +38,29 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
 
   _View _view = _View.history;
 
-  Exercise get _exercise => widget.exercise;
+  late Exercise _exercise = widget.exercise;
+
+  Future<void> _edit() async {
+    final saved = await pushScreen<Exercise>(context, CustomExerciseScreen(app: widget.app, exercise: _exercise));
+    if (saved != null && mounted) setState(() => _exercise = saved);
+  }
+
+  Future<void> _delete() async {
+    const used = 'A workout or routine has this exercise. You cannot delete it.';
+    final training = widget.app.training;
+    if (await training.isUsed(_exercise.id)) {
+      if (mounted) showToast(context, used);
+      return;
+    }
+    if (!mounted) return;
+    final yes = await confirmDialog(context,
+        title: 'Delete exercise?', body: _exercise.name, confirm: 'Delete', destructive: true);
+    if (!yes) return;
+    final deleted = await training.deleteExercise(_exercise.id);
+    if (!mounted) return;
+    if (!deleted) return showToast(context, used);
+    Navigator.of(context).pop();
+  }
 
   Future<(List<ExerciseSession>, PersonalRecords)> _load() async {
     final stats = widget.app.trainingStats;
@@ -53,6 +77,13 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
     ].join(' · ');
     return AppPage(
       title: e.name,
+      actions: [
+        // Only your own Exercises: a built-in one has a sourceId.
+        if (e.sourceId == null) ...[
+          AppIconButton(icon: LucideIcons.pencil, tooltip: 'Edit exercise', onPressed: _edit),
+          AppIconButton(icon: LucideIcons.trash2, tooltip: 'Delete exercise', onPressed: _delete),
+        ],
+      ],
       body: LiveQuery(
         listenable: widget.app,
         load: _load,

@@ -5,6 +5,7 @@ import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
 import 'package:rep_plate/screens/custom_exercise_screen.dart';
 import 'package:rep_plate/screens/exercise_detail_screen.dart';
+import 'package:rep_plate/screens/exercises_screen.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 class _Clock implements Clock {
@@ -123,5 +124,51 @@ void main() {
     expect((e.equipment, e.type), ('machine', ExerciseType.weightDistance));
     expect(e.primaryMuscles, ['glutes']);
     expect(e.secondaryMuscles, ['hamstrings']);
+  });
+
+  testWidgets('Only a custom Exercise has Edit and Delete', (t) async {
+    final bench = (await t.runAsync(() => app.training.exercises(query: 'Barbell Bench Press - Medium Grip')))!.single;
+    await show(t, ExerciseDetailScreen(app: app, exercise: bench));
+    expect(find.bySemanticsLabel('Edit exercise'), findsNothing);
+    expect(find.bySemanticsLabel('Delete exercise'), findsNothing);
+
+    final mine = (await t.runAsync(() => app.training.createExercise(name: 'Mine', type: ExerciseType.duration)))!;
+    await show(t, ExerciseDetailScreen(key: UniqueKey(), app: app, exercise: mine));
+    expect(find.bySemanticsLabel('Edit exercise'), findsOneWidget);
+    expect(find.bySemanticsLabel('Delete exercise'), findsOneWidget);
+  });
+
+  test('A custom Exercise can change and go; a used one keeps its type and stays', () async {
+    final mine = await app.training.createExercise(name: 'Mine', type: ExerciseType.duration, muscle: 'chest');
+    var e = await app.training.updateExercise(mine.id, name: ' New name ', type: ExerciseType.weightReps);
+    expect((e.name, e.type), ('New name', ExerciseType.weightReps));
+    expect(e.primaryMuscles, isEmpty);
+
+    await workout(e, 'Push', [(SetType.normal, 10, 5)]);
+    e = await app.training.updateExercise(mine.id, name: 'Again', type: ExerciseType.duration);
+    expect((e.name, e.type), ('Again', ExerciseType.weightReps));
+    expect(await app.training.deleteExercise(mine.id), isFalse);
+
+    final unused = await app.training.createExercise(name: 'Unused', type: ExerciseType.duration);
+    expect(await app.training.deleteExercise(unused.id), isTrue);
+    expect(await app.training.exercises(query: 'Unused'), isEmpty);
+
+    final builtIn = (await app.training.exercises(query: 'Barbell Bench Press - Medium Grip')).single;
+    expect(await app.training.deleteExercise(builtIn.id), isFalse);
+    final after = await app.training.updateExercise(builtIn.id, name: 'Changed', type: ExerciseType.duration);
+    expect(after.name, builtIn.name);
+  });
+
+  testWidgets('Picker info button shows the details and does not pick', (t) async {
+    await t.runAsync(() => app.training.createExercise(name: '0 mine', type: ExerciseType.duration));
+    await show(t, ExercisePicker(app: app));
+    await t.tap(find.bySemanticsLabel('Details of 0 mine'));
+    await settle(t);
+    await t.pumpAndSettle();
+    expect(find.byType(ExerciseDetailScreen), findsOneWidget);
+    await t.tap(find.bySemanticsLabel('Back'));
+    await t.pumpAndSettle();
+    await settle(t);
+    expect(find.text('Add exercises'), findsOneWidget);
   });
 }

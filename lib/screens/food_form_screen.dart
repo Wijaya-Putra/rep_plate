@@ -14,7 +14,8 @@ import 'quick_add_screen.dart';
 import 'saved_meals_screen.dart';
 import 'ui.dart';
 
-/// Add food: search the user's Foods, shortcuts, and the recent ones. Each Food has a one-tap add with Undo.
+/// Add food: search the user's Foods, shortcuts, the recent ones, then the other saved ones. Each Food has a
+/// one-tap add with Undo.
 /// Logs on [day] (default today) into the Meal Slot [slot] (default from the time of day).
 class FoodPickerScreen extends StatefulWidget {
   const FoodPickerScreen({super.key, required this.app, this.day, this.slot, this.now});
@@ -379,6 +380,16 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
 
   List<Widget> _start(List<FoodPick> picks) {
     final recent = [for (final id in _recent) ...picks.where((p) => p.food.id == id && p.lastUsed != null)];
+    final saved = picks.where((p) => !_recent.contains(p.food.id) || p.lastUsed == null).toList();
+    List<Widget> section(String title, List<FoodPick> foods) => [
+          if (foods.isNotEmpty) ...[
+            Padding(padding: const EdgeInsets.only(top: 20, bottom: 4), child: Text(title, style: AppText.cardTitle)),
+            for (final (i, p) in foods.indexed) ...[
+              if (i > 0) const ColoredBox(color: AppColors.segmentTrack, child: SizedBox(height: 1)),
+              _row(p),
+            ],
+          ],
+        ];
     return [
       GridView.count(
         crossAxisCount: 2,
@@ -394,13 +405,8 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
           _shortcut('New food', LucideIcons.filePlus, _newFood),
         ],
       ),
-      if (recent.isNotEmpty) ...[
-        const Padding(padding: EdgeInsets.only(top: 20, bottom: 4), child: Text('Recent', style: AppText.cardTitle)),
-        for (final (i, p) in recent.indexed) ...[
-          if (i > 0) const ColoredBox(color: AppColors.segmentTrack, child: SizedBox(height: 1)),
-          _row(p),
-        ],
-      ],
+      ...section('Recent', recent),
+      ...section('Saved Foods', saved),
     ];
   }
 

@@ -13,6 +13,7 @@ import 'format_home.dart';
 import 'scan_label_screen.dart';
 import 'meal_slots_screen.dart';
 import 'quick_add_screen.dart';
+import 'saved_foods_screen.dart';
 import 'saved_meals_screen.dart';
 import 'ui.dart';
 
@@ -60,6 +61,10 @@ class _FoodTabState extends State<FoodTab> {
                           icon: LucideIcons.calendar,
                           tooltip: 'Pick a day',
                           onPressed: () => _diary.currentState?.pickDay()),
+                    AppIconButton(
+                        icon: LucideIcons.apple,
+                        tooltip: 'Saved Foods',
+                        onPressed: () => _push(SavedFoodsScreen(app: widget.app))),
                     AppIconButton(
                         icon: LucideIcons.bookmark,
                         tooltip: 'Saved Meals',

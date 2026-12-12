@@ -7,23 +7,26 @@ import 'exercises_screen.dart' show pickLibraryValue;
 import 'format_home.dart' show capitalize;
 import 'ui.dart';
 
-/// Creates a custom Exercise.
+/// Creates a custom Exercise, or changes [exercise]. Pops with the changed Exercise.
 class CustomExerciseScreen extends StatefulWidget {
-  const CustomExerciseScreen({super.key, required this.app});
+  const CustomExerciseScreen({super.key, required this.app, this.exercise});
 
   final AppLayer app;
+  final Exercise? exercise;
 
   @override
   State<CustomExerciseScreen> createState() => _CustomExerciseScreenState();
 }
 
 class _CustomExerciseScreenState extends State<CustomExerciseScreen> {
-  final _name = TextEditingController();
-  String? _equipment;
-  String? _muscle;
-  final _others = <String>{};
-  ExerciseType _type = ExerciseType.weightReps;
+  late final _name = TextEditingController(text: widget.exercise?.name);
+  late String? _equipment = widget.exercise?.equipment;
+  late String? _muscle = widget.exercise?.primaryMuscles.firstOrNull;
+  late final _others = <String>{...?widget.exercise?.secondaryMuscles};
+  late ExerciseType _type = widget.exercise?.type ?? ExerciseType.weightReps;
   late final _values = Future.wait([widget.app.training.equipment(), widget.app.training.muscles()]);
+  late final _used =
+      widget.exercise == null ? Future.value(false) : widget.app.training.isUsed(widget.exercise!.id);
 
   @override
   void dispose() {
@@ -33,14 +36,25 @@ class _CustomExerciseScreenState extends State<CustomExerciseScreen> {
 
   Future<void> _save() async {
     if (_name.text.trim().isEmpty) return showToast(context, 'Enter a name');
-    await widget.app.training.createExercise(
-      name: _name.text,
-      type: _type,
-      equipment: _equipment,
-      muscle: _muscle,
-      otherMuscles: _others.toList(),
-    );
-    if (mounted) Navigator.of(context).pop();
+    final old = widget.exercise;
+    final training = widget.app.training;
+    final saved = old == null
+        ? await training.createExercise(
+            name: _name.text,
+            type: _type,
+            equipment: _equipment,
+            muscle: _muscle,
+            otherMuscles: _others.toList(),
+          )
+        : await training.updateExercise(
+            old.id,
+            name: _name.text,
+            type: _type,
+            equipment: _equipment,
+            muscle: _muscle,
+            otherMuscles: _others.toList(),
+          );
+    if (mounted) Navigator.of(context).pop(saved);
   }
 
   Widget _labelled(String label, Widget child) => Column(
@@ -113,7 +127,7 @@ class _CustomExerciseScreenState extends State<CustomExerciseScreen> {
 
   @override
   Widget build(BuildContext context) => AppPage(
-        title: 'New exercise',
+        title: widget.exercise == null ? 'New exercise' : 'Edit exercise',
         close: true,
         footer: AppButton('Save exercise', onPressed: _save),
         body: FutureBuilder(
@@ -145,9 +159,18 @@ class _CustomExerciseScreenState extends State<CustomExerciseScreen> {
                 ),
                 _labelled(
                   'What you log',
-                  Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (final t in ExerciseType.values) _chip(t.label, t == _type, () => setState(() => _type = t)),
-                  ]),
+                  FutureBuilder(
+                    future: _used,
+                    builder: (context, used) => switch (used.data) {
+                      null => const AppLoading(),
+                      true => Text('${_type.label}. You cannot change it, because a workout or routine has this exercise.',
+                          style: AppText.bodySmall),
+                      false => Wrap(spacing: 8, runSpacing: 8, children: [
+                          for (final t in ExerciseType.values)
+                            _chip(t.label, t == _type, () => setState(() => _type = t)),
+                        ]),
+                    },
+                  ),
                 ),
               ]),
             );

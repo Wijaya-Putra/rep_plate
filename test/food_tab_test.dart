@@ -241,10 +241,10 @@ void main() {
   testWidgets('Add food: Undo removes the add; Done shows the number added and closes', (tester) async {
     final app = await openAddFood(tester);
     expect(find.textContaining('Done'), findsNothing);
-    await tapAndWait(tester, find.byIcon(LucideIcons.plus));
+    await tapAndWait(tester, find.byIcon(LucideIcons.plus).first);
     expect(find.text('Rice added to Lunch'), findsOneWidget);
     expect(find.text('Done · 1 added'), findsOneWidget);
-    expect(find.byIcon(LucideIcons.plus), findsNothing); // the row shows a check
+    expect(find.byIcon(LucideIcons.plus), findsOneWidget); // the Recent row shows a check; the saved Food keeps its plus
 
     await tapAndWait(tester, find.text('Undo'));
     expect(await entries(tester, app), hasLength(1));
@@ -295,7 +295,7 @@ void main() {
     expect(find.text("Nothing yet · picked because it's 12:30 PM"), findsOneWidget);
     expect(find.text('Nothing yet'), findsNWidgets(2));
     await tapAndWait(tester, find.text('Dinner'));
-    await tapAndWait(tester, find.byIcon(LucideIcons.plus));
+    await tapAndWait(tester, find.byIcon(LucideIcons.plus).first);
     expect((await entries(tester, app)).last.slotId, 2);
 
     await tapAndWait(tester, find.text('Dinner'));

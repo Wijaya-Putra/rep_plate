@@ -46,6 +46,19 @@ class ExercisePicker extends StatefulWidget {
 class _ExercisePickerState extends State<ExercisePicker> {
   final _picked = <Exercise>[];
 
+  Future<void> _details(Exercise e) async {
+    await pushScreen<void>(context, ExerciseDetailScreen(app: widget.app, exercise: e));
+    // A custom Exercise can change or go on that screen.
+    final now = {for (final x in await widget.app.training.exercises()) x.id: x};
+    if (!mounted) return;
+    setState(() {
+      final kept = [for (final p in _picked) ?now[p.id]];
+      _picked
+        ..clear()
+        ..addAll(kept);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final n = _picked.length;
@@ -63,6 +76,7 @@ class _ExercisePickerState extends State<ExercisePicker> {
       body: ExerciseBrowser(
         app: widget.app,
         selected: {for (final e in _picked) e.id},
+        onInfo: _details,
         onTap: (e) => setState(() {
           if (!_picked.any((p) => p.id == e.id)) {
             _picked.add(e);
@@ -115,18 +129,21 @@ Future<String?> pickLibraryValue(
 );
 
 /// Search box, equipment and muscle filter pills, and the Exercise list. With [selected] set, rows
-/// show a checkbox (the picker); without it they show a chevron (the library).
+/// show a checkbox (the picker); without it they show a chevron (the library). [onInfo] adds a
+/// details button to each row.
 class ExerciseBrowser extends StatefulWidget {
   const ExerciseBrowser({
     super.key,
     required this.app,
     required this.onTap,
     this.selected,
+    this.onInfo,
   });
 
   final AppLayer app;
   final ValueChanged<Exercise> onTap;
   final Set<int>? selected;
+  final ValueChanged<Exercise>? onInfo;
 
   @override
   State<ExerciseBrowser> createState() => _ExerciseBrowserState();
@@ -271,6 +288,16 @@ class _ExerciseBrowserState extends State<ExerciseBrowser> {
                   ],
                 ),
               ),
+              if (widget.onInfo != null)
+                Semantics(
+                  container: true,
+                  child: AppIconButton(
+                    icon: LucideIcons.info,
+                    tooltip: 'Details of ${e.name}',
+                    onPressed: () => widget.onInfo!(e),
+                    color: AppColors.inkMuted,
+                  ),
+                ),
               if (widget.selected == null)
                 const Icon(
                   LucideIcons.chevronRight,
