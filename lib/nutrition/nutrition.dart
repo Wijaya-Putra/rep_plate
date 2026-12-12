@@ -61,6 +61,13 @@ class Nutrition {
     return Serving(id, name, grams, weighed);
   }
 
+  /// Past entries keep their copy of the old Serving.
+  Future<void> updateServing(int id, String name, double grams, {required bool weighed}) async {
+    await (_db.update(_db.servings)..where((s) => s.id.equals(id)))
+        .write(ServingsCompanion(name: Value(name), grams: Value(grams), weighed: Value(weighed)));
+    _changed();
+  }
+
   Future<List<Serving>> servings(Food food) async {
     final rows = await (_db.select(_db.servings)
           ..where((s) => s.foodId.equals(food.id))

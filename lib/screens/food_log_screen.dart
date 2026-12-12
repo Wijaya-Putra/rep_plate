@@ -23,6 +23,38 @@ String dayWord(DateTime d, DateTime now) {
   return switch (diff) { 0 => 'Today', 1 => 'Yesterday', _ => formatDate(d) };
 }
 
+/// "85 g · 162 kcal" for a Serving of a Food with [per100g].
+String servingLine(Serving s, Nutrients per100g) {
+  final kcal = per100g[Nutrient.energyKcal];
+  return '${formatAmount(s.grams)} g · ${kcal == null ? 'N/A' : '${formatAmount(kcal * s.grams / 100)} kcal'}';
+}
+
+/// White "Delete ..." button at the end of an edit screen.
+class DeleteRow extends StatelessWidget {
+  const DeleteRow(this.label, {super.key, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            height: 48,
+            decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppRadius.input)),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const Icon(LucideIcons.trash2, size: 20, color: AppColors.destructive),
+              const SizedBox(width: 8),
+              fitLabel(Text(label,
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.destructive))),
+            ]),
+          ),
+        ),
+      );
+}
+
 /// Label above a 48 px input with an optional [unit]; validated by the enclosing [ShadForm].
 Widget appFormField(
   String label,
@@ -186,7 +218,19 @@ class _EntryScreenState extends State<EntryScreen> {
 
   /// True: measure by Servings (Log: the chosen [_serving]; Edit: the entry's own Serving).
   late bool _byServing = widget.entry?.serving != null;
-  Serving? _serving;
+  late Serving? _serving = _own;
+
+  /// Edit entry: the Food of the entry; null when it was deleted.
+  Food? _entryFood;
+
+  /// Edit entry: the Serving that the entry was logged in, from its own copy.
+  late final Serving? _own = switch (widget.entry) {
+    FoodLogEntry(:final grams, serving: final s?) => Serving(-1, s.name, grams / s.count, s.weighed),
+    _ => null,
+  };
+
+  /// Log food only: an amount in steps of 100 g, logged in grams.
+  static const _hundred = Serving(0, '100 g', 100, true);
 
   Nutrients get _per100g => _food?.per100g ?? widget.entry!.per100g;
   bool get _editing => widget.entry != null;
@@ -203,11 +247,23 @@ class _EntryScreenState extends State<EntryScreen> {
         _slot ??= defaultSlotFor(_now, s);
       });
     });
-    if (widget.food != null) {
-      widget.app.nutrition.servings(widget.food!).then((s) {
-        if (mounted) setState(() => _servings = s);
-      });
-    }
+    _loadServings();
+  }
+
+  Future<void> _loadServings() async {
+    var food = _food;
+    final id = widget.entry?.foodId;
+    if (id != null) food = (await widget.app.nutrition.foods()).where((f) => f.id == id).firstOrNull;
+    final list = food == null ? <Serving>[] : await widget.app.nutrition.servings(food);
+    if (!mounted) return;
+    final own = _own;
+    setState(() {
+      if (_editing) _entryFood = food;
+      _servings = [
+        ?own,
+        ...list.where((s) => own == null || s.name != own.name || s.grams != own.grams),
+      ];
+    });
   }
 
   void _refresh() => setState(() {});
@@ -223,15 +279,13 @@ class _EntryScreenState extends State<EntryScreen> {
   double? get _totalGrams {
     if (!_byServing) return parseNumber(_grams.text);
     final c = parseNumber(_count.text);
-    if (c == null) return null;
-    if (_editing) return widget.entry!.grams / widget.entry!.serving!.count * c;
-    return _serving == null ? null : _serving!.grams * c;
+    return c == null || _serving == null ? null : _serving!.grams * c;
   }
 
   String get _slotName => _slotList.where((s) => s.id == _slot).firstOrNull?.name ?? '';
 
   Future<void> _newServing() async {
-    final food = _food!;
+    final food = (_food ?? _entryFood)!;
     final s = await pushScreen<Serving>(
         context, ServingFormScreen(app: widget.app, food: food, grams: _byServing ? null : parseNumber(_grams.text)));
     if (s != null && mounted) {
@@ -244,18 +298,11 @@ class _EntryScreenState extends State<EntryScreen> {
   }
 
   Future<void> _setMode(bool byServing) async {
-    if (byServing && !_editing && _servings.isEmpty) return _newServing();
+    if (byServing && _servings.isEmpty) return _newServing();
     setState(() {
       _byServing = byServing;
       if (byServing) _serving ??= _servings.firstOrNull;
     });
-  }
-
-  Future<void> _pickServing() async {
-    final i = await pickOne<int>(context, 'Serving size', [
-      for (final (i, s) in _servings.indexed) (i, '${s.name} = ${formatAmount(s.grams)} g · ${s.weighed ? 'weighed' : 'guessed'}'),
-    ]);
-    if (i != null) setState(() => _serving = _servings[i]);
   }
 
   Future<void> _pickSlot() async {
@@ -272,8 +319,14 @@ class _EntryScreenState extends State<EntryScreen> {
 
   Future<void> _editFood() async {
     await pushScreen<void>(context, FoodFormScreen(app: widget.app, food: _food));
-    final foods = await widget.app.nutrition.foods();
-    if (mounted) setState(() => _food = foods.where((f) => f.id == _food!.id).firstOrNull ?? _food);
+    final food = (await widget.app.nutrition.foods()).where((f) => f.id == _food!.id).firstOrNull;
+    if (!mounted) return;
+    if (food == null) return Navigator.of(context).pop(); // Deleted.
+    final picked = _serving?.id;
+    setState(() => _food = food);
+    await _loadServings();
+    if (mounted && picked != _hundred.id) setState(() => _serving = _servings.where((s) => s.id == picked).firstOrNull);
+    if (mounted && _byServing) setState(() => _serving ??= _servings.firstOrNull);
   }
 
   Future<void> _save() async {
@@ -282,13 +335,14 @@ class _EntryScreenState extends State<EntryScreen> {
     final entry = widget.entry;
     if (entry == null) {
       final slot = _slot!;
-      final id = _byServing
+      final id = _byServing && _serving!.id != _hundred.id
           ? await log.logServing(_food!, _serving!, count: parseNumber(_count.text)!, at: _at, slot: slot)
-          : await log.log(_food!, grams: parseNumber(_grams.text)!, at: _at, slot: slot);
+          : await log.log(_food!, grams: _totalGrams!, at: _at, slot: slot);
       if (mounted) await Navigator.of(context).maybePop<AddedEntry>((id: id, slot: slot));
       return;
     } else if (_byServing) {
-      await log.updateServingCount(entry.id, count: parseNumber(_count.text)!, at: _at, slot: _slot!);
+      await log.updateServingCount(entry.id,
+          count: parseNumber(_count.text)!, at: _at, slot: _slot!, serving: _serving);
     } else {
       await log.update(entry.id, grams: parseNumber(_grams.text)!, at: _at, slot: _slot!);
     }
@@ -298,6 +352,58 @@ class _EntryScreenState extends State<EntryScreen> {
   Future<void> _delete() async {
     await widget.app.foodLog.delete(widget.entry!.id);
     if (mounted) Navigator.of(context).pop();
+  }
+
+  Widget _link(String label, VoidCallback onTap, {double inset = 0}) => Semantics(
+        button: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: EdgeInsets.symmetric(horizontal: inset),
+            alignment: Alignment.centerLeft,
+            child: Text(label, style: AppText.label.copyWith(fontSize: 14, color: AppColors.primaryDark)),
+          ),
+        ),
+      );
+
+  /// One radio row of the Serving list.
+  Widget _servingRow(Serving v) {
+    final on = v.id == _serving?.id;
+    // The "100 g" row is its own weight.
+    final line = servingLine(v, _per100g);
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: on,
+      child: AppTile(
+        title: v.name,
+        subtitle: v.id == _hundred.id ? line.split(' · ').last : line,
+        trailing: Icon(on ? LucideIcons.circleDot : LucideIcons.circle,
+            size: 22, color: on ? AppColors.primary : AppColors.inkFaint),
+        onTap: () => setState(() => _serving = v),
+      ),
+    );
+  }
+
+  /// "2 potong · 170 g" and the energy of it.
+  Widget _servingSummary() {
+    final count = parseNumber(_count.text);
+    final grams = _totalGrams;
+    final kcal = _per100g[Nutrient.energyKcal];
+    final name = _serving?.name ?? '';
+    final amount = count == null || grams == null
+        ? '-'
+        : '${name.startsWith('1 ') ? '${_plain(count)} ${name.substring(2)}' : '${_plain(count)} × $name'}'
+            ' · ${formatAmount(grams)} g';
+    return AppCard(
+      child: Row(children: [
+        Expanded(child: Text(amount, style: AppText.cardTitle)),
+        const SizedBox(width: 10),
+        AppStat(kcal == null ? 'N/A' : (grams == null ? '-' : formatAmount(kcal * grams / 100)),
+            unit: kcal == null ? null : 'kcal', size: 32),
+      ]),
+    );
   }
 
   @override
@@ -310,14 +416,7 @@ class _EntryScreenState extends State<EntryScreen> {
       return v == null || v <= 0 || v > max ? message : null;
     }
 
-    final measure = !_editing || widget.entry!.serving != null;
-    final countField = appFormField('Amount', _count,
-        unit: 'serving', keyboardType: decimalKeyboard, validator: (s) => positive(s, 100, 'Enter a number from 0 to 100'));
-    final gramsField = appFormField('Amount', _grams,
-        unit: 'g',
-        keyboardType: decimalKeyboard,
-        autofocus: !_editing,
-        validator: (s) => positive(s, 10000, 'Enter grams from 0 to 10000'));
+    final measure = !_editing || _own != null || _entryFood != null;
     return AppPage(
       title: _editing ? 'Edit entry' : 'Log food',
       actions: [
@@ -341,33 +440,28 @@ class _EntryScreenState extends State<EntryScreen> {
                   onChanged: _setMode),
             ],
             const SizedBox(height: 14),
-            if (_editing)
-              _byServing ? countField : gramsField
-            else ...[
-              if (_byServing && _serving != null) ...[
-                PickerField(
-                    label: 'Serving size',
-                    value: '${_serving!.name} = ${formatAmount(_serving!.grams)} g',
-                    onTap: _pickServing),
-                const SizedBox(height: 14),
-              ],
+            if (_byServing) ...[
+              AppGroup(children: [
+                for (final v in [..._servings, if (!_editing) _hundred]) _servingRow(v),
+                _link('+ New serving size', _newServing, inset: 16),
+              ]),
+              const SizedBox(height: 14),
               _Stepper(
-                  controller: _byServing ? _count : _grams,
-                  unit: _byServing ? 'serving' : 'g',
-                  step: _byServing ? 0.5 : 10,
-                  validator: _byServing
-                      ? (s) => positive(s, 100, 'Enter a number from 0 to 100')
-                      : (s) => positive(s, 10000, 'Enter grams from 0 to 10000')),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: _newServing,
-                child: Container(
-                  height: 44,
-                  alignment: Alignment.centerLeft,
-                  child: Text('+ Save as a serving size',
-                      style: AppText.label.copyWith(fontSize: 14, color: AppColors.primaryDark)),
-                ),
-              ),
+                  controller: _count,
+                  step: 0.5,
+                  validator: (s) => positive(s, 100, 'Enter a number from 0 to 100')),
+            ] else if (_editing)
+              appFormField('Amount', _grams,
+                  unit: 'g',
+                  keyboardType: decimalKeyboard,
+                  validator: (s) => positive(s, 10000, 'Enter grams from 0 to 10000'))
+            else ...[
+              _Stepper(
+                  controller: _grams,
+                  unit: 'g',
+                  step: 10,
+                  validator: (s) => positive(s, 10000, 'Enter grams from 0 to 10000')),
+              _link('+ Save as a serving size', _newServing),
             ],
             const SizedBox(height: 14),
             if (_editing)
@@ -379,24 +473,13 @@ class _EntryScreenState extends State<EntryScreen> {
             else
               PickerField(label: 'Meal Slot', value: _slotName, onTap: _pickSlot),
             const SizedBox(height: 14),
-            EntrySummary(per100g: _per100g, grams: _totalGrams),
+            if (_byServing && !_editing)
+              _servingSummary()
+            else
+              EntrySummary(per100g: _per100g, grams: _totalGrams),
             if (_editing) ...[
               const SizedBox(height: 14),
-              Semantics(
-                button: true,
-                child: GestureDetector(
-                  onTap: _delete,
-                  child: Container(
-                    height: 48,
-                    decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppRadius.input)),
-                    child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(LucideIcons.trash2, size: 20, color: AppColors.destructive),
-                      SizedBox(width: 8),
-                      Text('Delete entry', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.destructive)),
-                    ]),
-                  ),
-                ),
-              ),
+              DeleteRow('Delete entry', onTap: _delete),
             ],
           ],
         ),
@@ -405,12 +488,13 @@ class _EntryScreenState extends State<EntryScreen> {
   }
 }
 
-/// Amount row: minus button, big number input with unit, plus button.
+/// Amount row: minus button, big number input, plus button. Grams have the [unit] in the input;
+/// servings have no unit and sit in one "How many?" line.
 class _Stepper extends StatelessWidget {
-  const _Stepper({required this.controller, required this.unit, required this.step, required this.validator});
+  const _Stepper({required this.controller, this.unit, required this.step, required this.validator});
 
   final TextEditingController controller;
-  final String unit;
+  final String? unit;
   final double step;
   final String? Function(String) validator;
 
@@ -438,28 +522,32 @@ class _Stepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = unit == 'g' ? 'grams' : 'servings';
-    final s = _plain(step);
+    final input = ShadInputFormField(
+      controller: controller,
+      textAlign: TextAlign.center,
+      keyboardType: decimalKeyboard,
+      validator: validator,
+      constraints: const BoxConstraints(minHeight: 52),
+      style: AppText.stat.copyWith(fontSize: 28),
+      trailing: unit == null
+          ? null
+          : Text(unit!, style: AppText.body.copyWith(fontSize: 16, color: AppColors.inkMuted, fontWeight: FontWeight.w400)),
+    );
+    final less = _button(LucideIcons.minus, unit == null ? 'Half a serving less' : '${_plain(step)} grams less', -step);
+    final more = _button(LucideIcons.plus, unit == null ? 'Half a serving more' : '${_plain(step)} grams more', step);
+    const gap = SizedBox(width: 10);
+    if (unit == null) {
+      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Expanded(child: SizedBox(height: 52, child: Align(alignment: Alignment.centerLeft, child: Text('How many?', style: AppText.label)))),
+        gap, less, gap,
+        SizedBox(width: 80, child: input),
+        gap, more,
+      ]);
+    }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('Amount', style: AppText.label),
       const SizedBox(height: 6),
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _button(LucideIcons.minus, '$s $name less', -step),
-        const SizedBox(width: 10),
-        Expanded(
-          child: ShadInputFormField(
-            controller: controller,
-            textAlign: TextAlign.center,
-            keyboardType: decimalKeyboard,
-            validator: validator,
-            constraints: const BoxConstraints(minHeight: 52),
-            style: AppText.stat.copyWith(fontSize: 28),
-            trailing: Text(unit, style: AppText.body.copyWith(fontSize: 16, color: AppColors.inkMuted, fontWeight: FontWeight.w400)),
-          ),
-        ),
-        const SizedBox(width: 10),
-        _button(LucideIcons.plus, '$s $name more', step),
-      ]),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [less, gap, Expanded(child: input), gap, more]),
     ]);
   }
 }
