@@ -341,9 +341,13 @@ class FoodLog {
     _changed();
   }
 
-  Future<bool> hasEntries(int slotId) async =>
-      await (_db.select(_db.foodLogEntries)..where((e) => e.slot.equals(slotId))..limit(1)).getSingleOrNull() !=
-      null;
+  Future<int> entryCount(int slotId) async {
+    final n = countAll();
+    final q = _db.selectOnly(_db.foodLogEntries)
+      ..addColumns([n])
+      ..where(_db.foodLogEntries.slot.equals(slotId));
+    return (await q.getSingle()).read(n)!;
+  }
 
   /// Removes a Meal Slot. Its entries move to [moveTo], which is required when it has entries.
   Future<void> removeMealSlot(int id, {int? moveTo}) async {
@@ -354,7 +358,7 @@ class FoodLog {
     }
     await _db.transaction(() async {
       if (moveTo == null) {
-        if (await hasEntries(id)) throw ArgumentError.notNull('moveTo');
+        if (await entryCount(id) > 0) throw ArgumentError.notNull('moveTo');
       } else {
         await (_db.update(_db.foodLogEntries)..where((e) => e.slot.equals(id)))
             .write(FoodLogEntriesCompanion(slot: Value(moveTo)));

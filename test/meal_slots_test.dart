@@ -46,7 +46,7 @@ void inMemory() {
     final dinner = await idOf(app, 'Dinner');
     await app.foodLog.log(rice, grams: 100, at: lunchTime, slot: snack);
     await app.foodLog.log(rice, grams: 50, at: lunchTime, slot: snack);
-    expect(await app.foodLog.hasEntries(snack), isTrue);
+    expect(await app.foodLog.entryCount(snack), 2);
     expect(() => app.foodLog.removeMealSlot(snack), throwsArgumentError);
     expect(() => app.foodLog.removeMealSlot(snack, moveTo: snack), throwsArgumentError);
     expect(await names(app), contains('Snack'));
@@ -58,7 +58,7 @@ void inMemory() {
 
   test('a Meal Slot without entries is removed without asking', () async {
     final lunch = await idOf(app, 'Lunch');
-    expect(await app.foodLog.hasEntries(lunch), isFalse);
+    expect(await app.foodLog.entryCount(lunch), 0);
     await app.foodLog.removeMealSlot(lunch);
     expect(await names(app), ['Breakfast', 'Dinner', 'Snack']);
   });
