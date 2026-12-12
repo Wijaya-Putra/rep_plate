@@ -169,6 +169,20 @@ class WorkoutScreen extends StatelessWidget {
     );
   }
 
+  /// The Superset place of [e]. Supersets are lettered A, B... from the top.
+  SupersetPlace? _superset(Workout w, LoggedExercise e) {
+    final group = e.supersetGroup;
+    if (group == null) return null;
+    final groups = {for (final o in w.exercises) ?o.supersetGroup}.toList();
+    final i = w.exercises.indexOf(e);
+    return (
+      letter: String.fromCharCode(65 + groups.indexOf(group)),
+      first: w.exercises.indexWhere((o) => o.supersetGroup == group) == i,
+      joined: i > 0 && w.exercises[i - 1].supersetGroup == group,
+      rest: w.lastOfSuperset(e),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return LiveQuery<Workout>(
@@ -195,10 +209,9 @@ class WorkoutScreen extends StatelessWidget {
                   count: w.exercises.length,
                   onMove: app.workoutLog.moveExercise,
                   onRemove: app.workoutLog.removeExercise,
-                  onOptions: live ? () => showExerciseOptions(context, app, workoutId, e) : null,
-                  onRest: () => live
-                      ? showRestSheet(context, app, e)
-                      : showRestSheet(context, app, e, forWorkout: false),
+                  onOptions: live ? () => showExerciseOptions(context, app, w, e) : null,
+                  superset: _superset(w, e),
+                  onRest: () => showRestSheet(context, app, w.lastOfSuperset(e), forWorkout: live),
                   onNote: () => editNote(context, app, e),
                   onAddSet: app.workoutLog.addSet,
                   onSaveSet: app.workoutLog.updateSet,
@@ -422,6 +435,10 @@ typedef SaveSet = void Function(int setId,
 typedef AddSet = Future<int> Function(int itemId,
     {SetType type, double? weightKg, int? reps, int? durationSeconds, double? distanceKm});
 
+/// Where an Exercise is in its Superset. [first] is its top Exercise, [joined] follows one of the same
+/// Superset, [rest] is the Exercise whose rest time runs for the whole Superset.
+typedef SupersetPlace = ({String letter, bool first, bool joined, LoggedExercise rest});
+
 /// One Exercise with its Set table. The Workout and the Routine editor both use it.
 /// The Routine editor passes no [onTick], so the tick column stays empty.
 class ExerciseSection extends StatelessWidget {
@@ -440,6 +457,7 @@ class ExerciseSection extends StatelessWidget {
     this.onOptions,
     this.onNote,
     this.onTick,
+    this.superset,
   });
 
   final AppLayer app;
@@ -459,6 +477,9 @@ class ExerciseSection extends StatelessWidget {
   final LoggedExercise logged;
   final int index;
   final int count;
+
+  /// Null when not in a Superset, as in a Routine.
+  final SupersetPlace? superset;
 
   Future<void> _options(BuildContext context) async {
     final choice = await pickOne<String>(context, logged.exercise.name, [
@@ -503,8 +524,18 @@ class ExerciseSection extends StatelessWidget {
       decoration: BoxDecoration(
         border: index == 0
             ? null
-            : const Border(top: BorderSide(color: AppColors.divider, width: 8)),
+            : Border(
+                top: superset?.joined ?? false
+                    ? const BorderSide(color: AppColors.supersetTint, width: 2)
+                    : const BorderSide(color: AppColors.divider, width: 8),
+              ),
       ),
+      // Painted over the edge, so the content does not move.
+      foregroundDecoration: superset == null
+          ? null
+          : const BoxDecoration(
+              border: Border(left: BorderSide(color: AppColors.superset, width: 4)),
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -514,15 +545,39 @@ class ExerciseSection extends StatelessWidget {
               children: [
                 const SizedBox(width: 16),
                 Expanded(
-                  child: Text(
-                    logged.exercise.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primaryDark,
-                    ),
+                  child: Row(
+                    spacing: 6,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          logged.exercise.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primaryDark,
+                          ),
+                        ),
+                      ),
+                      if (superset != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppColors.supersetTint,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            'Superset ${superset!.letter}',
+                            maxLines: 1,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.supersetInk,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
                 AppIconButton(
@@ -534,39 +589,41 @@ class ExerciseSection extends StatelessWidget {
               ],
             ),
           ),
-          LiveQuery<AppSettings>(
-            listenable: app,
-            load: app.settings.read,
-            builder: (context, snapshot) => Semantics(
-              button: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onRest,
-                child: Container(
-                  height: 22,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    spacing: 6,
-                    children: [
-                      const Icon(
-                        LucideIcons.timer,
-                        size: 14,
-                        color: AppColors.primaryDark,
-                      ),
-                      Text(
-                        'Rest Timer: ${snapshot.hasData ? restLabel(logged.rest ?? snapshot.data!.defaultRest) : ''}',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
+          // A Superset has one rest, shown at its top.
+          if (superset?.first ?? true)
+            LiveQuery<AppSettings>(
+              listenable: app,
+              load: app.settings.read,
+              builder: (context, snapshot) => Semantics(
+                button: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onRest,
+                  child: Container(
+                    height: 22,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      spacing: 6,
+                      children: [
+                        const Icon(
+                          LucideIcons.timer,
+                          size: 14,
                           color: AppColors.primaryDark,
                         ),
-                      ),
-                    ],
+                        Text(
+                          'Rest Timer: ${snapshot.hasData ? restLabel((superset?.rest ?? logged).rest ?? snapshot.data!.defaultRest) : ''}',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.primaryDark,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
           if (onNote != null && (logged.note ?? logged.noteHint) != null)
             NoteLine(logged: logged, onTap: onNote!),
           const SizedBox(height: 4),

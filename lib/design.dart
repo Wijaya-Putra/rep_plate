@@ -26,6 +26,9 @@ abstract final class AppColors {
   static const warningTint = Color(0xFFFEF3C7);
   static const warningInk = Color(0xFF92400E);
   static const sky = Color(0xFF0EA5E9); // Carbs bar
+  static const superset = Color(0xFF8B5CF6); // stripe of a Superset
+  static const supersetTint = Color(0xFFEDE9FE);
+  static const supersetInk = Color(0xFF6D28D9);
   static const scrim = Color(0x730F172A); // 45% ink
 }
 

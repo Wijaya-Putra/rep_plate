@@ -123,6 +123,7 @@ void main() {
       await app.workoutLog.finishWorkout(past);
       active = await app.workoutLog.startWorkout(routineId: routine);
       live = await app.workoutLog.workout(active);
+      await app.workoutLog.linkSuperset(live.exercises.first.id, live.exercises.last.id);
       await app.restTimer.skip();
       await app.workoutLog.setNote(live.exercises.first.id, 'Grip just outside the knurling, pause at the chest');
       live = await app.workoutLog.workout(active);
@@ -152,7 +153,7 @@ void main() {
       'Popup slot name': () => _Open((c) => showShadDialog<String>(context: c, builder: (_) => const MealSlotNameDialog(title: 'Rename Meal Slot', initial: 'Afternoon snack'))),
       'Popup unticked Sets': () => _Open((c) => askUnticked(c, 12)),
       'Popup discard Workout': () => _Open((c) => confirmDiscard(c, live)),
-      'Popup exercise options': () => _Open((c) => showExerciseOptions(c, app, active, live.exercises.first)),
+      'Popup exercise options': () => _Open((c) => showExerciseOptions(c, app, live, live.exercises.first)),
       'Popup rest time': () => _Open((c) => showRestSheet(c, app, live.exercises.first)),
       'Popup note': () => _Open((c) => editNote(c, app, live.exercises.first)),
       'ReplaceExercise': () => ReplaceExerciseScreen(app: app, logged: live.exercises.first),
