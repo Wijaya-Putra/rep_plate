@@ -607,6 +607,15 @@ String formatDate(DateTime d) {
   return '${m[d.month - 1]} ${d.day}, ${d.year}';
 }
 
+/// Date such as "1 Dec 2026".
+String formatDay(DateTime d) => '${formatDayMonth(d)} ${d.year}';
+
+/// Date such as "1 Dec".
+String formatDayMonth(DateTime d) {
+  const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return '${d.day} ${m[d.month - 1]}';
+}
+
 /// Picks a date in a dialog; null when dismissed.
 Future<DateTime?> pickDate(BuildContext context,
     {required String title, required DateTime initial, required DateTime first, required DateTime last}) {

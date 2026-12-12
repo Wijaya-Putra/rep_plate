@@ -145,4 +145,19 @@ void main() {
         throwsArgumentError);
     expect((await app.foodLog.entries(DateTime(2026, 12, 9))).length, 1);
   });
+
+  test('count says how many records a delete removes, with and without a range', () async {
+    expect(await app.dataDeletion.count(DeleteCategory.values.toSet()), {
+      DeleteCategory.foodEntries: 2,
+      DeleteCategory.workouts: 2,
+      DeleteCategory.weightEntries: 2,
+      DeleteCategory.routines: 1,
+      DeleteCategory.foodsAndMeals: 2,
+    });
+    expect(
+        await app.dataDeletion.count({DeleteCategory.foodEntries, DeleteCategory.routines},
+            range: (from: DateTime(2026, 12, 20), to: DateTime(2026, 12, 20))),
+        {DeleteCategory.foodEntries: 1, DeleteCategory.routines: 1});
+    await expectKept();
+  });
 }
