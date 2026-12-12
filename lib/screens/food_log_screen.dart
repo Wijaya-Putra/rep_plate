@@ -144,6 +144,9 @@ class LogFoodButton extends StatelessWidget {
       );
 }
 
+/// What [EntryScreen] pops with after it logged a Food: the entry id and its Meal Slot.
+typedef AddedEntry = ({int id, int slot});
+
 /// Logs [food] (Log food), or edits and deletes [entry] (Edit entry) when given.
 class EntryScreen extends StatefulWidget {
   const EntryScreen({super.key, required this.app, required this.foodName, this.food, this.entry, this.day, this.slot, this.now})
@@ -278,11 +281,12 @@ class _EntryScreenState extends State<EntryScreen> {
     final log = widget.app.foodLog;
     final entry = widget.entry;
     if (entry == null) {
-      if (_byServing) {
-        await log.logServing(_food!, _serving!, count: parseNumber(_count.text)!, at: _at, slot: _slot!);
-      } else {
-        await log.log(_food!, grams: parseNumber(_grams.text)!, at: _at, slot: _slot!);
-      }
+      final slot = _slot!;
+      final id = _byServing
+          ? await log.logServing(_food!, _serving!, count: parseNumber(_count.text)!, at: _at, slot: slot)
+          : await log.log(_food!, grams: parseNumber(_grams.text)!, at: _at, slot: slot);
+      if (mounted) await Navigator.of(context).maybePop<AddedEntry>((id: id, slot: slot));
+      return;
     } else if (_byServing) {
       await log.updateServingCount(entry.id, count: parseNumber(_count.text)!, at: _at, slot: _slot!);
     } else {
