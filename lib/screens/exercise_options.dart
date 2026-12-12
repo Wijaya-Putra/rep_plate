@@ -114,7 +114,12 @@ Future<void> editNote(BuildContext context, AppLayer app, LoggedExercise e) asyn
   }
 }
 
-/// Picks the rest time of an Exercise. In a Routine or a past Workout ([forWorkout] false) the
+/// Picks a rest time and saves nothing: the Routine editor saves it with the Routine.
+Future<Duration?> pickRestTime(BuildContext context, String name, Duration initial) async =>
+    (await showAppSheet<(Duration, bool)>(context, (_) => _RestSheet(name: name, initial: initial, canSkipSave: false)))
+        ?.$1;
+
+/// Picks the rest time of an Exercise. In a past Workout ([forWorkout] false) the
 /// Exercise always remembers it.
 Future<void> showRestSheet(BuildContext context, AppLayer app, LoggedExercise e, {bool forWorkout = true}) async {
   final defaultRest = (await app.settings.read()).defaultRest;
