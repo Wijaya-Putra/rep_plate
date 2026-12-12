@@ -266,6 +266,11 @@ void main() {
               await t.pump(const Duration(milliseconds: 20));
             }
           }
+          if (s.key == 'Popup edit weight') {
+            // The rows are below the fold on small screens: the list builds them after a scroll.
+            await t.drag(find.byType(ListView).last, const Offset(0, -2000));
+            await t.pump(const Duration(milliseconds: 200));
+          }
           if (s.key == 'Popup log weight' || s.key == 'Popup edit weight') {
             final open = s.key == 'Popup log weight'
                 ? find.text('Log weight')
