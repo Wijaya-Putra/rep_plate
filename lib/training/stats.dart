@@ -138,14 +138,19 @@ class TrainingStats {
 
   /// Calories Burnt over the Workouts that started on [day]. Workouts without a value add 0.
   Future<double> caloriesBurntOn(DateTime day) async {
-    var sum = 0.0;
+    final d = dateOnly(day);
+    return (await caloriesBurntByDay(d, DateTime(d.year, d.month, d.day + 1)))[d] ?? 0;
+  }
+
+  /// [caloriesBurntOn] for each day from [from] up to, not including, [to] that has a Workout.
+  Future<Map<DateTime, double>> caloriesBurntByDay(DateTime from, DateTime to) async {
+    final days = <DateTime, double>{};
     for (final w in await _workoutLog.pastWorkouts()) {
-      final t = w.startedAt;
-      if (t.year == day.year && t.month == day.month && t.day == day.day) {
-        sum += (await summary(w.id)).caloriesBurnt ?? 0;
-      }
+      if (w.startedAt.isBefore(from) || !w.startedAt.isBefore(to)) continue;
+      final kcal = (await summary(w.id)).caloriesBurnt ?? 0;
+      days.update(dateOnly(w.startedAt), (sum) => sum + kcal, ifAbsent: () => kcal);
     }
-    return sum;
+    return days;
   }
 
   /// The newest finished Workouts with their totals and Personal Record count.

@@ -56,4 +56,59 @@ void main() {
     expect(await app.foodLog.kcalByDay(FoodPeriod.day, DateTime(2026, 12, 9)), [(DateTime(2026, 12, 9), 300.0)]);
     expect((await app.foodLog.kcalByDay(FoodPeriod.month, DateTime(2026, 12, 9))).length, 31);
   });
+
+  group('month stats', () {
+    final today = DateTime(2026, 12, 10);
+    Future<int> profile() async {
+      await app.saveProfile(const Profile(
+          sex: Sex.male,
+          ageYears: 30,
+          heightCm: 175,
+          weightKg: 80,
+          activity: ActivityLevel.sedentary,
+          goal: Goal.maintain,
+          rateKgPerWeek: 0));
+      return (await app.calorieTarget())!;
+    }
+
+    Future<void> eat(int day, double kcal) =>
+        app.foodLog.quickAdd('Meal', {Nutrient.energyKcal: kcal}, at: DateTime(2026, 11, day, 12), slot: 0);
+
+    test('daily average, days logged and weekly averages clipped to the month', () async {
+      await eat(1, 1000); // Sun: a week of its own with a Monday start
+      await eat(2, 1000);
+      await eat(3, 3000);
+      await eat(3, 1000);
+      // 30 Nov already has 200 kcal of rice.
+      final m = await app.foodMonth(DateTime(2026, 11, 15), today: today);
+      expect((m.daysLogged, m.days), (4, 30));
+      expect(m.dailyAverage, (1000 + 1000 + 4000 + 200) / 4);
+      expect([for (final (d, k) in m.weeks) (d.day, k)],
+          [(1, 1000.0), (2, 2500.0), (9, null), (16, null), (23, null), (30, 200.0)]);
+      expect((m.underTarget, m.over), (null, null)); // no profile: no Calorie Target
+
+      await app.settings.save(weekStartDay: DateTime.sunday);
+      final sunday = await app.foodMonth(DateTime(2026, 11), today: today);
+      expect([for (final (d, _) in sunday.weeks) d.day], [1, 8, 15, 22, 29]);
+      expect((await app.foodMonth(today, today: today)).days, 10); // the current month counts up to today
+    });
+
+    test('Under target, Over and Best streak use Calorie Target + Calories Burnt', () async {
+      final target = (await profile()).toDouble();
+      await eat(2, target); // exactly 0 kcal left: not over
+      await eat(3, target + 300); // over, but the Workout below covers it
+      await eat(4, target + 1); // over
+      await eat(5, 100);
+      await eat(7, 100); // day 6 has no entry: the run ends
+      await eat(8, 100);
+      final w = await app.workoutLog.startWorkout();
+      await app.workoutLog.finishWorkout(w);
+      await app.workoutLog.editWorkout(w, startedAt: DateTime(2026, 11, 3, 18), duration: const Duration(hours: 1));
+      await app.workoutLog.setCaloriesBurnt(w, 300);
+
+      final m = await app.foodMonth(DateTime(2026, 11), today: today);
+      expect((m.underTarget, m.over), (6, 1)); // and 30 Nov
+      expect(m.bestStreak, 2);
+    });
+  });
 }

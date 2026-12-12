@@ -170,6 +170,8 @@ void main() {
       'Shell/Home': () => AppShell(app: app),
       'FoodTab': () => FoodTab(app: app),
       'FoodStats': () => FoodStats(app: app),
+      'FoodStats day': () => FoodStats(app: app),
+      'FoodStats month': () => FoodStats(app: app),
       'Popup pick day': () => _Open((c) => showDayPicker(c, app, selected: DateTime.now(), today: DateTime.now())),
       'Popup copy meal': () => _Open((c) => showCopyMeal(c, app, day: DateTime.now(), slot: 3, today: DateTime.now())),
       'FoodPicker': () => FoodPickerScreen(app: app),
@@ -258,6 +260,13 @@ void main() {
           for (var i = 0; i < 4; i++) {
             await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
             await t.pump(const Duration(milliseconds: 20));
+          }
+          if (s.key.startsWith('FoodStats ')) {
+            await t.tap(find.text(s.key.endsWith('day') ? 'Day' : 'Month'));
+            for (var i = 0; i < 4; i++) {
+              await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+              await t.pump(const Duration(milliseconds: 20));
+            }
           }
           if (s.key == 'ScanFailed') {
             await t.tap(find.bySemanticsLabel('Take photo'));

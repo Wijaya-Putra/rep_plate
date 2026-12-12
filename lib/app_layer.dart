@@ -8,7 +8,9 @@ import 'backup/backup.dart';
 import 'data_deletion/data_deletion.dart';
 import 'barcode/barcode.dart';
 import 'database.dart';
+import 'dates.dart';
 import 'food_log/food_log.dart';
+import 'food_log/month_stats.dart';
 import 'nutrition/nutrition.dart';
 import 'nutrition/recipe.dart';
 import 'review/adaptive_target.dart';
@@ -32,6 +34,7 @@ export 'backup/backup.dart';
 export 'data_deletion/data_deletion.dart';
 export 'barcode/barcode.dart';
 export 'food_log/food_log.dart';
+export 'food_log/month_stats.dart' show FoodMonth;
 export 'nutrition/label_scan.dart';
 export 'nutrition/nutrition.dart';
 export 'nutrition/recipe.dart';
@@ -148,6 +151,23 @@ class AppLayer extends ChangeNotifier {
   }
 
   Future<int?> calorieTarget() async => (await targets.today())?.kcal;
+
+  /// Food stats of the month of [month].
+  Future<FoodMonth> foodMonth(DateTime month, {required DateTime today}) async {
+    final from = DateTime(month.year, month.month);
+    final days = await foodLog.month(from);
+    return foodMonthOf(
+      from,
+      {
+        for (final d in days)
+          dateOnly(d.day): d.totals[Nutrient.energyKcal]!.valueCount == 0 ? null : d.totals[Nutrient.energyKcal]!.sum,
+      },
+      burnt: await trainingStats.caloriesBurntByDay(from, DateTime(month.year, month.month + 1)),
+      target: await calorieTarget(),
+      weekStartDay: (await settings.read()).weekStartDay,
+      today: today,
+    );
+  }
 
   Future<void> close() => _db.close();
 }
