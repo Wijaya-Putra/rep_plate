@@ -150,6 +150,8 @@ void main() {
       'Popup options': () => _Open((c) => pickOne<int>(c, 'Upper body hypertrophy day with extra arm volume', [for (var i = 0; i < 8; i++) (i, 'Remove Exercise from the list $i')])),
       'Popup confirm': () => _Open((c) => confirmDialog(c, title: 'Delete Upper body hypertrophy day?', body: 'The Routine and its target Sets are deleted.', confirm: 'Delete', destructive: true)),
       'Popup name': () => _Open((c) => askRoutineName(c, 'Rename Routine', 'Push day')),
+      'Popup Routine options': () => _Open((c) async => showRoutineOptions(c, app, await app.routines.routine(routine))),
+      'Popup delete Routine': () => _Open((c) => confirmDeleteRoutine(c, 'Upper body hypertrophy day with extra arms')),
       'Popup date': () => _Open((c) => pickDate(c, title: 'Start date', initial: DateTime(2026, 12, 12), first: DateTime(2000), last: DateTime(2100))),
       'Popup time': () => _Open((c) => pickTime(c, DateTime(2026, 12, 12, 9, 30))),
       'Popup delete data': () => _Open((c) => showDeleteConfirm(c, title: 'Delete all data?', body: 'This removes every Food, Workout and Weight from this phone. You cannot undo it.', confirm: 'Delete everything')),

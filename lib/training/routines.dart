@@ -21,6 +21,37 @@ class RoutineExerciseItem {
   final List<RoutineSet> sets;
 }
 
+/// A target Set as the Routine editor holds it, before Save.
+class RoutineSetDraft {
+  RoutineSetDraft({this.type = SetType.normal, this.weightKg, this.reps, this.durationSeconds, this.distanceKm});
+  SetType type;
+  double? weightKg;
+  int? reps;
+  int? durationSeconds;
+  double? distanceKm;
+}
+
+/// An Exercise of a Routine as the editor holds it. [rest] is a newly picked rest time (zero is off);
+/// null keeps the one the Exercise has.
+class RoutineExerciseDraft {
+  RoutineExerciseDraft(this.exercise, [List<RoutineSetDraft>? sets]) : sets = sets ?? [];
+
+  RoutineExerciseDraft.of(RoutineExerciseItem item)
+      : this(item.exercise, [
+          for (final s in item.sets)
+            RoutineSetDraft(
+                type: s.type,
+                weightKg: s.weightKg,
+                reps: s.reps,
+                durationSeconds: s.durationSeconds,
+                distanceKm: s.distanceKm),
+        ]);
+
+  final Exercise exercise;
+  final List<RoutineSetDraft> sets;
+  Duration? rest;
+}
+
 /// Saved plans. A Workout started from a Routine is a copy: see `WorkoutLog.startWorkout`.
 class Routines {
   Routines(this._db, this._changed);
@@ -41,14 +72,62 @@ class Routines {
     _changed();
   }
 
+  /// Replaces the name, Exercises and target Sets of a Routine, and remembers the picked rest times.
+  Future<void> save(int id, {required String name, required List<RoutineExerciseDraft> exercises}) async {
+    await _db.transaction(() async {
+      await (_db.update(_db.routines)..where((r) => r.id.equals(id))).write(RoutinesCompanion(name: Value(name)));
+      await _deleteExercises(id);
+      await _insertExercises(id, exercises);
+    });
+    _changed();
+  }
+
+  /// Adds a copy of the Routine at the end of the list. Returns its id.
+  Future<int> duplicate(int id) async {
+    final copy = await _db.transaction(() async {
+      final from = await routine(id);
+      final count = (await _db.select(_db.routines).get()).length;
+      final copy = await _db
+          .into(_db.routines)
+          .insert(RoutinesCompanion.insert(name: '${from.name} copy', position: count));
+      await _insertExercises(copy, [for (final e in from.exercises) RoutineExerciseDraft.of(e)]);
+      return copy;
+    });
+    _changed();
+    return copy;
+  }
+
+  Future<void> _insertExercises(int routineId, List<RoutineExerciseDraft> exercises) async {
+    for (final (i, e) in exercises.indexed) {
+      final item = await _db.into(_db.routineExercises).insert(
+          RoutineExercisesCompanion.insert(routineId: routineId, exerciseId: e.exercise.id, position: i));
+      for (final s in e.sets) {
+        await _insertSet(item,
+            type: s.type,
+            weightKg: s.weightKg,
+            reps: s.reps,
+            durationSeconds: s.durationSeconds,
+            distanceKm: s.distanceKm);
+      }
+      if (e.rest case final rest?) {
+        await (_db.update(_db.exercises)..where((x) => x.id.equals(e.exercise.id)))
+            .write(ExercisesCompanion(restSeconds: Value(rest.inSeconds)));
+      }
+    }
+  }
+
+  Future<void> _deleteExercises(int routineId) async {
+    final items = _db.selectOnly(_db.routineExercises)
+      ..addColumns([_db.routineExercises.id])
+      ..where(_db.routineExercises.routineId.equals(routineId));
+    await (_db.delete(_db.routineSets)..where((s) => s.routineExerciseId.isInQuery(items))).go();
+    await (_db.delete(_db.routineExercises)..where((e) => e.routineId.equals(routineId))).go();
+  }
+
   /// Deletes the Routine with its Exercises and Sets. Past Workouts stay.
   Future<void> delete(int id) async {
     await _db.transaction(() async {
-      final items = _db.selectOnly(_db.routineExercises)
-        ..addColumns([_db.routineExercises.id])
-        ..where(_db.routineExercises.routineId.equals(id));
-      await (_db.delete(_db.routineSets)..where((s) => s.routineExerciseId.isInQuery(items))).go();
-      await (_db.delete(_db.routineExercises)..where((e) => e.routineId.equals(id))).go();
+      await _deleteExercises(id);
       await (_db.delete(_db.routines)..where((r) => r.id.equals(id))).go();
     });
     _changed();
@@ -134,33 +213,20 @@ class Routines {
   /// Adds a target Set at the end of the Exercise. Returns the Set id.
   Future<int> addSet(int itemId,
       {SetType type = SetType.normal, double? weightKg, int? reps, int? durationSeconds, double? distanceKm}) async {
-    final id = await _db.into(_db.routineSets).insert(RoutineSetsCompanion.insert(
-          routineExerciseId: itemId,
-          type: type,
-          weightKg: Value(weightKg),
-          reps: Value(reps),
-          durationSeconds: Value(durationSeconds),
-          distanceKm: Value(distanceKm),
-        ));
+    final id = await _insertSet(itemId,
+        type: type, weightKg: weightKg, reps: reps, durationSeconds: durationSeconds, distanceKm: distanceKm);
     _changed();
     return id;
   }
 
-  /// Replaces a target Set's type and fields (a null field is cleared).
-  Future<void> updateSet(int setId,
-      {required SetType type, double? weightKg, int? reps, int? durationSeconds, double? distanceKm}) async {
-    await (_db.update(_db.routineSets)..where((s) => s.id.equals(setId))).write(RoutineSetsCompanion(
-          type: Value(type),
-          weightKg: Value(weightKg),
-          reps: Value(reps),
-          durationSeconds: Value(durationSeconds),
-          distanceKm: Value(distanceKm),
-        ));
-    _changed();
-  }
-
-  Future<void> removeSet(int setId) async {
-    await (_db.delete(_db.routineSets)..where((s) => s.id.equals(setId))).go();
-    _changed();
-  }
+  Future<int> _insertSet(int itemId,
+          {required SetType type, double? weightKg, int? reps, int? durationSeconds, double? distanceKm}) =>
+      _db.into(_db.routineSets).insert(RoutineSetsCompanion.insert(
+            routineExerciseId: itemId,
+            type: type,
+            weightKg: Value(weightKg),
+            reps: Value(reps),
+            durationSeconds: Value(durationSeconds),
+            distanceKm: Value(distanceKm),
+          ));
 }
