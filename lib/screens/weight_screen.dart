@@ -2,11 +2,14 @@ import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
-import '../format.dart';
 import '../database.dart';
+import '../dates.dart';
 import '../design.dart';
 import 'format_home.dart';
 import 'ui.dart';
+
+/// "Mon 7", for the ends of the chart.
+String _shortDay(DateTime d) => dayLabel(d).split(' ').take(2).join(' ');
 
 /// Weight Entries with a chart of the 7-day average trend.
 class WeightScreen extends StatelessWidget {
@@ -14,37 +17,14 @@ class WeightScreen extends StatelessWidget {
 
   final AppLayer app;
 
+  /// The sheet to log a Weight Entry, or to change [entry].
   Future<void> _edit(BuildContext context, [WeightEntry? entry]) async {
-    final r = await showShadDialog<(String, DateTime)>(
-      context: context,
-      builder: (context) => _WeightDialog(entry: entry),
-    );
-    if (r == null) return;
-    final date = r.$2;
-    final value = double.tryParse(r.$1.trim().replaceAll(',', '.'));
-    // Same range as the profile form; the app layer does not re-check.
-    if (value == null || value < 30 || value > 300) return;
-    if (entry == null) {
-      await app.review.logWeight(value, date: date);
-    } else {
-      await app.review.editWeight(entry.id, kg: value, date: date);
-    }
+    final entries = await app.review.weightEntries();
+    final kg = entry?.kg ?? await app.currentWeightKg();
+    if (!context.mounted) return;
+    await showAppSheet<void>(
+        context, (_) => _WeightSheet(app: app, entry: entry, start: kg, last: entries.lastOrNull));
   }
-
-  Future<void> _options(BuildContext context, WeightEntry e) => showAppSheet<void>(
-        context,
-        (sheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          AppButton('Edit', kind: AppButtonKind.outline, onPressed: () {
-            Navigator.pop(sheet);
-            _edit(context, e);
-          }),
-          const SizedBox(height: 8),
-          AppButton('Delete Weight Entry', kind: AppButtonKind.destructive, onPressed: () {
-            Navigator.pop(sheet);
-            app.review.deleteWeight(e.id);
-          }),
-        ]),
-      );
 
   @override
   Widget build(BuildContext context) {
@@ -107,8 +87,8 @@ class WeightScreen extends StatelessWidget {
                       ),
                     ),
                     Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                      Text(dayLabel(trend.first.date), style: const TextStyle(fontSize: 11, color: AppColors.inkMuted)),
-                      Text(dayLabel(trend.last.date), style: const TextStyle(fontSize: 11, color: AppColors.inkMuted)),
+                      Text(_shortDay(trend.first.date), style: const TextStyle(fontSize: 11, color: AppColors.inkMuted)),
+                      Text(_shortDay(trend.last.date), style: const TextStyle(fontSize: 11, color: AppColors.inkMuted)),
                     ]),
                   ],
                 ]),
@@ -128,7 +108,7 @@ class WeightScreen extends StatelessWidget {
                         AppIconButton(
                           icon: LucideIcons.ellipsis,
                           tooltip: 'Options for ${dayLabel(e.date)}',
-                          onPressed: () => _options(context, e),
+                          onPressed: () => _edit(context, e),
                         ),
                       ]),
                     ),
@@ -182,19 +162,26 @@ class _TrendPainter extends CustomPainter {
   bool shouldRepaint(_TrendPainter old) => old.entries != entries || old.trend != trend;
 }
 
-/// Log or edit one Weight Entry. Owns its controller, so the exit animation stays safe.
-class _WeightDialog extends StatefulWidget {
-  const _WeightDialog({this.entry});
+/// Log or edit one Weight Entry: the weight with - and + buttons, and its date.
+class _WeightSheet extends StatefulWidget {
+  const _WeightSheet({required this.app, this.entry, this.start, this.last});
 
+  final AppLayer app;
   final WeightEntry? entry;
 
+  /// The weight the sheet opens with.
+  final double? start;
+
+  /// The newest Weight Entry, shown as a reference when you log one.
+  final WeightEntry? last;
+
   @override
-  State<_WeightDialog> createState() => _WeightDialogState();
+  State<_WeightSheet> createState() => _WeightSheetState();
 }
 
-class _WeightDialogState extends State<_WeightDialog> {
-  late final _kg = TextEditingController(text: widget.entry?.kg.toString());
-  late DateTime _date = widget.entry?.date ?? DateTime.now();
+class _WeightSheetState extends State<_WeightSheet> {
+  late final _kg = TextEditingController(text: widget.start?.toString() ?? '');
+  late DateTime _date = dateOnly(widget.entry?.date ?? DateTime.now());
 
   @override
   void dispose() {
@@ -202,30 +189,104 @@ class _WeightDialogState extends State<_WeightDialog> {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) => ShadDialog(
-        title: Text(widget.entry == null ? 'Log weight' : 'Edit Weight Entry'),
-        actions: [
-          ShadButton.outline(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          ShadButton(onPressed: () => Navigator.pop(context, (_kg.text, _date)), child: const Text('Save')),
-        ],
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ShadInput(
-            controller: _kg,
-            autofocus: true,
-            placeholder: const Text('Weight (kg)'),
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          ),
-          const SizedBox(height: 8),
-          ShadButton.ghost(
-            leading: const Icon(LucideIcons.calendar),
-            child: Text(isoDate(_date)),
-            onPressed: () async {
-              final picked = await pickDate(context,
-                  title: 'Date', initial: _date, first: DateTime(2000), last: DateTime.now());
-              if (picked != null) setState(() => _date = picked);
-            },
-          ),
-        ]),
+  double? get _value => double.tryParse(_kg.text.trim().replaceAll(',', '.'));
+
+  /// Adds [tenths] of a kg.
+  void _step(int tenths) {
+    final value = _value ?? widget.start;
+    if (value != null) _kg.text = (((value * 10).round() + tenths) / 10).toString();
+  }
+
+  /// "today", "yesterday" or "Thu 10 Dec".
+  String _when(DateTime d) {
+    final now = DateTime.now();
+    if (dateOnly(d) == dateOnly(now)) return 'today';
+    if (dateOnly(d) == DateTime(now.year, now.month, now.day - 1)) return 'yesterday';
+    return dayLabel(d);
+  }
+
+  Future<void> _save() async {
+    final value = _value;
+    // Same range as the profile form; the app layer does not re-check.
+    if (value == null || value < 30 || value > 300) return showToast(context, 'Type a weight from 30 to 300 kg');
+    final navigator = Navigator.of(context);
+    final entry = widget.entry;
+    if (entry == null) {
+      await widget.app.review.logWeight(value, date: _date);
+    } else {
+      await widget.app.review.editWeight(entry.id, kg: value, date: _date);
+    }
+    navigator.pop();
+  }
+
+  Future<void> _delete() async {
+    final navigator = Navigator.of(context);
+    await widget.app.review.deleteWeight(widget.entry!.id);
+    navigator.pop();
+  }
+
+  Widget _stepper(IconData icon, String label, int tenths) => Semantics(
+        label: label,
+        button: true,
+        child: ShadIconButton.secondary(
+          width: 56,
+          height: 56,
+          backgroundColor: AppColors.divider,
+          foregroundColor: AppColors.ink,
+          icon: Icon(icon, size: 24),
+          onPressed: () => _step(tenths),
+        ),
       );
+
+  @override
+  Widget build(BuildContext context) {
+    final last = widget.last;
+    final today = dateOnly(DateTime.now());
+    final day = _date == today ? 'Today' : dayLabel(_date);
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
+      Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
+        Text(widget.entry == null ? 'Log weight' : 'Edit Weight Entry',
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+        ShadButton.ghost(
+          leading: const Icon(LucideIcons.calendar, size: 18, color: AppColors.primary),
+          onPressed: () async {
+            final picked = await pickDate(context, title: 'Date', initial: _date, first: DateTime(2000), last: today);
+            if (picked != null && mounted) setState(() => _date = dateOnly(picked));
+          },
+          child: Text(day, style: const TextStyle(color: AppColors.primary, fontSize: 15)),
+        ),
+      ]),
+      Row(children: [
+        _stepper(LucideIcons.minus, '0.1 kg less', -1),
+        Expanded(
+          child: Semantics(
+            label: 'Weight in kg',
+            textField: true,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                IntrinsicWidth(
+                  child: ShadInput(
+                    controller: _kg,
+                    decoration: ShadDecoration.none,
+                    constraints: const BoxConstraints(minWidth: 80),
+                    style: AppText.stat.copyWith(fontSize: 56),
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  ),
+                ),
+                const Text('kg', style: TextStyle(fontSize: 18, color: AppColors.inkMuted)),
+              ]),
+            ),
+          ),
+        ),
+        _stepper(LucideIcons.plus, '0.1 kg more', 1),
+      ]),
+      if (widget.entry == null && last != null)
+        Text('Last entry: ${last.kg} kg ${_when(last.date)}',
+            textAlign: TextAlign.center, style: AppText.bodySmall.copyWith(fontSize: 14)),
+      AppButton('Save', onPressed: _save),
+      if (widget.entry != null)
+        AppButton('Delete entry', kind: AppButtonKind.text, icon: LucideIcons.trash2, onPressed: _delete),
+    ]);
+  }
 }
