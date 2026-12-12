@@ -133,9 +133,12 @@ class WorkoutDetailScreen extends StatelessWidget {
   }
 
   Future<void> _repeat(BuildContext context) async {
-    // Only one Workout runs: open it if there is one.
-    final id = (await app.workoutLog.activeWorkout())?.id ?? await app.workoutLog.repeatWorkout(workoutId);
-    if (context.mounted) pushScreen<void>(context, WorkoutScreen(app: app, workoutId: id));
+    // Only one Workout runs: open it and say why nothing was repeated.
+    final running = await app.workoutLog.activeWorkout();
+    final id = running?.id ?? await app.workoutLog.repeatWorkout(workoutId);
+    if (!context.mounted) return;
+    if (running != null) showToast(context, 'Finish or discard the running workout to repeat this one.');
+    pushScreen<void>(context, WorkoutScreen(app: app, workoutId: id));
   }
 
   /// "80×5", "12 reps", "1.5 min", "40 × 2 km".

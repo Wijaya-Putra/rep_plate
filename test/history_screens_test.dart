@@ -93,6 +93,16 @@ void main() {
     expect(active.exercises.single.sets.single.weightKg, 80);
   });
 
+  testWidgets('Repeat while a Workout runs opens the running one and says why', (t) async {
+    final w = await workout(t, 'Push day', DateTime(2026, 12, 2, 18), 80);
+    final running = await t.runAsync(app.workoutLog.startWorkout);
+    await show(t, WorkoutDetailScreen(app: app, workoutId: w));
+    await tap(t, find.text('Repeat this workout'));
+    expect(find.text('Finish or discard the running workout to repeat this one.'), findsOneWidget);
+    expect((await t.runAsync(app.workoutLog.activeWorkout))!.id, running);
+    await t.pump(const Duration(seconds: 6)); // the toast
+  });
+
   testWidgets('Edit changes name, duration and Sets on Save; Close keeps the old values', (t) async {
     final w = await workout(t, 'Push day', DateTime(2026, 12, 2, 18), 80);
     await show(t, WorkoutDetailScreen(app: app, workoutId: w));
