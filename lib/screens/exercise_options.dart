@@ -9,9 +9,15 @@ import 'format_home.dart' show capitalize;
 import 'ui.dart';
 
 /// The options of one Exercise of the Workout in progress.
-Future<void> showExerciseOptions(BuildContext context, AppLayer app, int workoutId, LoggedExercise e) async {
+Future<void> showExerciseOptions(BuildContext context, AppLayer app, Workout workout, LoggedExercise e) async {
   final defaultRest = (await app.settings.read()).defaultRest;
   if (!context.mounted) return;
+  final rested = workout.lastOfSuperset(e);
+  // The Exercises that are not yet in the Superset of this one.
+  final others = [
+    for (final o in workout.exercises)
+      if (o.id != e.id && (e.supersetGroup == null || o.supersetGroup != e.supersetGroup)) (o.id, o.exercise.name),
+  ];
   final choice = await showAppSheet<String>(context, (context) {
     Widget row(String value, IconData icon, String title, {String? subtitle}) => AppTile(
       icon: icon,
@@ -28,7 +34,9 @@ Future<void> showExerciseOptions(BuildContext context, AppLayer app, int workout
         const SizedBox(height: 8),
         row('replace', LucideIcons.arrowLeftRight, 'Replace exercise'),
         row('reorder', LucideIcons.arrowUpDown, 'Reorder exercises'),
-        row('rest', LucideIcons.timer, 'Rest Timer', subtitle: restLabel(e.rest ?? defaultRest)),
+        if (others.isNotEmpty) row('superset', LucideIcons.plus, 'Add to superset'),
+        if (e.supersetGroup != null) row('unlink', LucideIcons.minus, 'Remove from superset'),
+        row('rest', LucideIcons.timer, 'Rest Timer', subtitle: restLabel(rested.rest ?? defaultRest)),
         row('note', LucideIcons.stickyNote, e.note == null ? 'Add a note' : 'Edit note'),
         row('remove', LucideIcons.trash2, 'Remove exercise'),
       ],
@@ -39,9 +47,14 @@ Future<void> showExerciseOptions(BuildContext context, AppLayer app, int workout
     case 'replace':
       await pushScreen<void>(context, ReplaceExerciseScreen(app: app, logged: e));
     case 'reorder':
-      await pushScreen<void>(context, ReorderExercisesScreen(app: app, workoutId: workoutId));
+      await pushScreen<void>(context, ReorderExercisesScreen(app: app, workoutId: workout.id));
+    case 'superset':
+      final other = await pickOne<int>(context, 'Add to superset', others);
+      if (other != null) await app.workoutLog.linkSuperset(e.id, other);
+    case 'unlink':
+      await app.workoutLog.unlinkSuperset(e.id);
     case 'rest':
-      await showRestSheet(context, app, e);
+      await showRestSheet(context, app, rested);
     case 'note':
       await editNote(context, app, e);
     case 'remove':
