@@ -1,0 +1,157 @@
+import 'package:flutter/widgets.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+
+import '../app_layer.dart';
+import '../design.dart';
+import 'exercises_screen.dart' show pickLibraryValue;
+import 'format_home.dart' show capitalize;
+import 'ui.dart';
+
+/// Creates a custom Exercise.
+class CustomExerciseScreen extends StatefulWidget {
+  const CustomExerciseScreen({super.key, required this.app});
+
+  final AppLayer app;
+
+  @override
+  State<CustomExerciseScreen> createState() => _CustomExerciseScreenState();
+}
+
+class _CustomExerciseScreenState extends State<CustomExerciseScreen> {
+  final _name = TextEditingController();
+  String? _equipment;
+  String? _muscle;
+  final _others = <String>{};
+  ExerciseType _type = ExerciseType.weightReps;
+  late final _values = Future.wait([widget.app.training.equipment(), widget.app.training.muscles()]);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_name.text.trim().isEmpty) return showToast(context, 'Enter a name');
+    await widget.app.training.createExercise(
+      name: _name.text,
+      type: _type,
+      equipment: _equipment,
+      muscle: _muscle,
+      otherMuscles: _others.toList(),
+    );
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Widget _labelled(String label, Widget child) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 6,
+        children: [Text(label, style: AppText.label), child],
+      );
+
+  Widget _select(String label, List<String> values, String? value, ValueChanged<String?> set) {
+    final text = value == null ? 'Choose' : capitalize(value);
+    Future<void> choose() async {
+      final v = await pickLibraryValue(context, values, value, none: 'None');
+      if (v != null && mounted) setState(() => set(v.isEmpty ? null : v));
+    }
+
+    return _labelled(
+      label,
+      Semantics(
+        button: true,
+        label: '$label: $text',
+        excludeSemantics: true,
+        onTap: choose,
+        child: GestureDetector(
+          onTap: choose,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.only(left: 14, right: 12),
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(AppRadius.input),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Row(children: [
+              Expanded(
+                child: Text(text,
+                    style: value == null ? AppText.input.copyWith(color: AppColors.placeholder) : AppText.input,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
+              ),
+              const Icon(LucideIcons.chevronDown, size: 18, color: AppColors.inkMuted),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _chip(String label, bool on, VoidCallback onTap) => Semantics(
+        button: true,
+        selected: on,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 40),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            decoration: BoxDecoration(
+              color: on ? AppColors.primaryTint : AppColors.card,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: on ? AppColors.primary : AppColors.border),
+            ),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: Text(label,
+                  style: AppText.cardTitle.copyWith(fontSize: 14, color: on ? AppColors.primaryDark : AppColors.ink)),
+            ),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => AppPage(
+        title: 'New exercise',
+        close: true,
+        footer: AppButton('Save exercise', onPressed: _save),
+        body: FutureBuilder(
+          future: _values,
+          builder: (context, snapshot) {
+            if (!snapshot.hasData) return const AppLoading();
+            final [equipment, muscles] = snapshot.data!;
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
+                AppField(label: 'Name', controller: _name, placeholder: 'e.g. Hip Thrust (Machine)'),
+                Row(crossAxisAlignment: CrossAxisAlignment.end, spacing: 10, children: [
+                  Expanded(child: _select('Equipment', equipment, _equipment, (v) => _equipment = v)),
+                  Expanded(
+                    child: _select('Main muscle', muscles, _muscle, (v) {
+                      _muscle = v;
+                      _others.remove(v);
+                    }),
+                  ),
+                ]),
+                _labelled(
+                  'Other muscles',
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final m in muscles)
+                      if (m != _muscle)
+                        _chip(capitalize(m), _others.contains(m),
+                            () => setState(() => _others.contains(m) ? _others.remove(m) : _others.add(m))),
+                  ]),
+                ),
+                _labelled(
+                  'What you log',
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final t in ExerciseType.values) _chip(t.label, t == _type, () => setState(() => _type = t)),
+                  ]),
+                ),
+              ]),
+            );
+          },
+        ),
+      );
+}

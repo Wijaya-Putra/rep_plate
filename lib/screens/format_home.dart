@@ -13,6 +13,9 @@ String dayLabel(DateTime d) => '${_days[d.weekday - 1]} ${d.day} ${_months[d.mon
 
 String monthAbbr(DateTime d) => _months[d.month - 1];
 
+/// "body only" -> "Body only".
+String capitalize(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
 /// 6420 -> "6,420" (rounded).
 String thousands(num v) {
   final s = v.round().abs().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');

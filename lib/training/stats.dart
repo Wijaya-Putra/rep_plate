@@ -30,6 +30,7 @@ class PersonalRecords {
     this.bestOneRepMaxKg,
     this.mostRepsAtWeight,
     this.bestSetVolumeKg,
+    this.bestSet,
   );
 
   /// Heaviest weight, or the lowest assistance for Assisted Bodyweight.
@@ -39,14 +40,23 @@ class PersonalRecords {
   /// Most reps for each weight.
   final Map<double, int> mostRepsAtWeight;
   final double? bestSetVolumeKg;
+
+  /// The Set with the best weight, then the most reps. Without a weight: the most reps, distance or time.
+  final WorkoutSet? bestSet;
 }
 
 /// One Workout's Sets of an Exercise.
 class ExerciseSession {
-  const ExerciseSession(this.workoutId, this.startedAt, this.sets);
+  const ExerciseSession(this.workoutId, this.name, this.startedAt, this.sets, this.topWeightKg);
   final int workoutId;
+
+  /// The name of the Workout.
+  final String name;
   final DateTime startedAt;
   final List<WorkoutSet> sets;
+
+  /// Heaviest weight, or the lowest assistance for Assisted Bodyweight. Warm-up Sets are left out.
+  final double? topWeightKg;
 }
 
 enum WeekMeasure { duration, volume, reps }
@@ -170,45 +180,71 @@ class TrainingStats {
     return (set.weightKg ?? 0) > beat ? NewRecord(e.exercise, set, beat) : null;
   }
 
+  static double? _best(Iterable<double> xs, double Function(double, double) pick) =>
+      xs.isEmpty ? null : xs.reduce(pick);
+
+  static double? _topWeight(ExerciseType t, Iterable<WorkoutSet> sets) =>
+      _best(sets.map((s) => s.weightKg).nonNulls, t == ExerciseType.assistedBodyweight ? min : max);
+
+  /// Above 0 when [a] is a better Set than [b].
+  static int _compare(ExerciseType t, WorkoutSet a, WorkoutSet b) {
+    List<double> score(WorkoutSet s) => [
+      t == ExerciseType.assistedBodyweight ? -(s.weightKg ?? double.infinity) : s.weightKg ?? 0,
+      (s.reps ?? 0).toDouble(),
+      s.distanceKm ?? 0,
+      // Over the same distance, less time is better.
+      (s.durationSeconds ?? 0) * (t == ExerciseType.distanceDuration ? -1.0 : 1.0),
+    ];
+    final (x, y) = (score(a), score(b));
+    for (var i = 0; i < x.length; i++) {
+      if (x[i] != y[i]) return x[i].compareTo(y[i]);
+    }
+    return 0;
+  }
+
   /// Finished Workouts with Sets of the Exercise, newest first.
-  Future<List<ExerciseSession>> history(int exerciseId) async => [
-    for (final w in await _workoutLog.pastWorkouts())
-      if (w.exercises.any((e) => e.exercise.id == exerciseId && e.sets.isNotEmpty))
-        ExerciseSession(w.id, w.startedAt, [
-          for (final e in w.exercises.where((e) => e.exercise.id == exerciseId))
-            ...e.sets,
-        ]),
-  ];
+  Future<List<ExerciseSession>> history(int exerciseId) async {
+    final sessions = <ExerciseSession>[];
+    for (final w in await _workoutLog.pastWorkouts()) {
+      final logged = w.exercises.where((e) => e.exercise.id == exerciseId && e.sets.isNotEmpty).toList();
+      if (logged.isEmpty) continue;
+      sessions.add(ExerciseSession(w.id, w.name, w.startedAt, [for (final e in logged) ...e.sets],
+          _topWeight(logged.first.exercise.type, logged.expand(_working))));
+    }
+    return sessions;
+  }
 
   Future<PersonalRecords> records(int exerciseId) async {
-    final assisted = <bool>{};
+    ExerciseType? type;
     final sets = <WorkoutSet>[];
     for (final w in await _workoutLog.pastWorkouts()) {
       for (final e in w.exercises.where((e) => e.exercise.id == exerciseId)) {
-        assisted.add(e.exercise.type == ExerciseType.assistedBodyweight);
+        type = e.exercise.type;
         sets.addAll(_working(e));
       }
     }
     final weighted = sets.where((s) => s.weightKg != null).toList();
-    final isAssisted = assisted.contains(true);
-    double? best(Iterable<double> xs, double Function(double, double) pick) =>
-        xs.isEmpty ? null : xs.reduce(pick);
+    final isAssisted = type == ExerciseType.assistedBodyweight;
     final withReps = weighted.where((s) => (s.reps ?? 0) > 0);
     final repsAt = <double, int>{};
     for (final s in sets.where((s) => (s.reps ?? 0) > 0)) {
       repsAt[s.weightKg ?? 0] = max(repsAt[s.weightKg ?? 0] ?? 0, s.reps!);
     }
+    final filled = sets.where((s) => type!.hasReps
+        ? (s.reps ?? 0) > 0
+        : (s.durationSeconds ?? 0) > 0 || (s.distanceKm ?? 0) > 0);
     return PersonalRecords(
-      best([for (final s in weighted) s.weightKg!], isAssisted ? min : max),
+      type == null ? null : _topWeight(type, sets),
       isAssisted
           ? null
-          : best([
+          : _best([
               for (final s in withReps) s.weightKg! * (1 + s.reps! / 30),
             ], max),
       repsAt,
       isAssisted
           ? null
-          : best([for (final s in withReps) s.weightKg! * s.reps!], max),
+          : _best([for (final s in withReps) s.weightKg! * s.reps!], max),
+      filled.isEmpty ? null : filled.reduce((a, b) => _compare(type!, b, a) > 0 ? b : a),
     );
   }
 }

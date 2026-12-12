@@ -71,6 +71,7 @@ class Training {
     required ExerciseType type,
     String? equipment,
     String? muscle,
+    List<String> otherMuscles = const [],
   }) async {
     await _loaded;
     final e = await _db.into(_db.exercises).insertReturning(ExercisesCompanion.insert(
@@ -78,7 +79,7 @@ class Training {
           type: type,
           equipment: Value(equipment),
           primaryMuscles: [?muscle],
-          secondaryMuscles: const [],
+          secondaryMuscles: otherMuscles,
           instructions: const [],
           images: const [],
         ));
