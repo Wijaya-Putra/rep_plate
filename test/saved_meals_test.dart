@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
 import 'package:rep_plate/design.dart';
+import 'package:rep_plate/screens/food_form_screen.dart';
 import 'package:rep_plate/screens/saved_meals_screen.dart';
 import 'package:rep_plate/screens/ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -124,6 +125,31 @@ void main() {
       expect(find.text('255 kcal'), findsOneWidget);
       await tap(t, find.text('Log'));
       expect(await today(t), hasLength(2));
+    });
+
+    testWidgets('from Add food, a Saved Meal goes to its day and Meal Slot, is counted and can be undone', (t) async {
+      final noon = DateTime(2026, 12, 12, 12);
+      await open(t);
+      final dinner = (await t.runAsync(app.foodLog.mealSlots))![2];
+      await t.pumpWidget(ShadApp(
+          theme: appTheme(),
+          builder: appBuilder,
+          home: FoodPickerScreen(app: app, day: day, slot: dinner.id, now: noon)));
+      await settle(t);
+      Future<List<FoodLogEntry>> logged() async => (await t.runAsync(() => app.foodLog.entries(day)))!;
+
+      await tap(t, find.text('Saved Meals'));
+      await tap(t, find.text('Log'));
+      expect([for (final e in await logged()) e.slotId], [dinner.id, dinner.id]);
+      await tap(t, find.text('Undo'));
+      expect(await logged(), isEmpty);
+
+      await tap(t, find.text('Breakfast').last); // the card opens the popup
+      expect(find.text('Add to ${dinner.name}'), findsOneWidget);
+      await tap(t, find.text('Add to ${dinner.name}'));
+      expect(await logged(), hasLength(2));
+      await tap(t, button('Back'));
+      expect(find.text('Done · 2 added'), findsOneWidget);
     });
 
     testWidgets('options: log this meal without an unticked Food', (t) async {

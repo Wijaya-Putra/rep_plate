@@ -120,8 +120,12 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
     }
   }
 
-  void _wasAdded(String name, int? foodId, AddedEntry entry) {
-    setState(() => _added.add((id: entry.id, foodId: foodId, slot: entry.slot)));
+  void _wasAdded(String name, int? foodId, AddedEntry entry) => _wereAdded(name, entry.slot, [(entry.id, foodId)]);
+
+  /// One Undo takes back all of [entries]: (entry id, Food id) each.
+  void _wereAdded(String name, int slot, List<(int, int?)> entries) {
+    if (!mounted || entries.isEmpty) return;
+    setState(() => _added.addAll([for (final (id, foodId) in entries) (id: id, foodId: foodId, slot: slot)]));
     final toaster = ShadToaster.of(context);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     toaster.show(ShadToast(
@@ -138,7 +142,7 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
         const Icon(LucideIcons.check, size: 20, color: Color(0xFF4ADE80)),
         const SizedBox(width: 10),
         Expanded(
-          child: Text('$name added to ${_nameOf(entry.slot)}',
+          child: Text('$name added to ${_nameOf(slot)}',
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 15, color: Color(0xFFFFFFFF))),
@@ -149,17 +153,19 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
         foregroundColor: const Color(0xFF93C5FD),
         hoverForegroundColor: const Color(0xFF93C5FD),
         hoverBackgroundColor: const Color(0x00000000),
-        onPressed: () => _undo(entry.id, toaster),
+        onPressed: () => _undo([for (final (id, _) in entries) id], toaster),
         child: const Text('Undo'),
       ),
     ));
   }
 
   /// The message can outlive this screen, so this also works after Done.
-  Future<void> _undo(int id, ShadToasterState toaster) async {
+  Future<void> _undo(List<int> ids, ShadToasterState toaster) async {
     toaster.hide();
-    await app.foodLog.delete(id);
-    if (mounted) setState(() => _added.removeWhere((a) => a.id == id));
+    for (final id in ids) {
+      await app.foodLog.delete(id);
+    }
+    if (mounted) setState(() => _added.removeWhere((a) => ids.contains(a.id)));
   }
 
   Future<void> _newFood() async {
@@ -188,6 +194,15 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
         await pushScreen<bool>(context, MealPromptScreen(app: app, day: widget.day, slot: _slot, now: widget.now));
     if (saved == true && mounted) Navigator.of(context).pop(); // Back to the food diary.
   }
+
+  Future<void> _savedMeals() => pushScreen<void>(
+      context,
+      SavedMealsScreen(
+          app: app,
+          day: widget.day,
+          slot: _slot,
+          now: widget.now,
+          onLogged: (meal, slot, entries) => _wereAdded(meal.name, slot, entries)));
 
   Widget _shortcut(String label, IconData icon, VoidCallback onTap, {bool blue = false}) => GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -259,7 +274,7 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
           button: true,
           label: added == null ? 'Quick add ${f.name} to $_slotName' : '${f.name} added. Undo',
           child: GestureDetector(
-            onTap: () => added == null ? _quickAdd(p) : _undo(added.id, ShadToaster.of(context)),
+            onTap: () => added == null ? _quickAdd(p) : _undo([added.id], ShadToaster.of(context)),
             child: Container(
               width: 44,
               height: 44,
@@ -374,7 +389,7 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
         children: [
           _shortcut('Scan label', LucideIcons.scanText, _scanLabel, blue: true),
           _shortcut('Meal photo', LucideIcons.camera, _mealPhoto, blue: true),
-          _shortcut('Saved Meals', LucideIcons.bookmark, () => pushScreen<void>(context, SavedMealsScreen(app: app))),
+          _shortcut('Saved Meals', LucideIcons.bookmark, _savedMeals),
           _shortcut('New food', LucideIcons.filePlus, _newFood),
         ],
       ),

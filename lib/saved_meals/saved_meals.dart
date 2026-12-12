@@ -80,10 +80,10 @@ class SavedMeals {
   }
 
   /// Logs one Food Log Entry per item, each with the Food's current values and its own Accuracy Level.
-  /// [skip] holds the positions of the items that the user did not eat.
-  Future<void> log(int id, {required DateTime at, required int slot, Set<int> skip = const {}}) async {
+  /// [skip] holds the positions of the items that the user did not eat. Returns the entry ids.
+  Future<List<int>> log(int id, {required DateTime at, required int slot, Set<int> skip = const {}}) async {
     final meal = (await all()).firstWhere((m) => m.id == id);
-    await _foodLog.logAll([
+    return _foodLog.logAll([
       for (final (n, i) in meal.items.indexed)
         if (!skip.contains(n)) (i.food, i.grams),
     ], at: at, slot: slot);

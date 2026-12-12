@@ -20,19 +20,54 @@ String _line(SavedMealItem i) => '${formatAmount(i.grams)} g · ${_kcal([i])}';
 Future<void> _openForm(BuildContext context, AppLayer app, SavedMeal? meal) =>
     pushScreen<void>(context, SavedMealForm(app: app, meal: meal));
 
+/// The entries of one logged Saved Meal: (entry id, Food id) each.
+typedef MealLogged = void Function(SavedMeal meal, int slot, List<(int, int)> entries);
+
+/// Logs [meal] without the items at [skip], and reports the new entries to [onLogged].
+Future<void> _logMeal(AppLayer app, SavedMeal meal,
+    {required DateTime at, required int slot, Set<int> skip = const {}, MealLogged? onLogged}) async {
+  final ids = await app.savedMeals.log(meal.id, at: at, slot: slot, skip: skip);
+  if (onLogged == null) return;
+  final foods = [
+    for (final (n, i) in meal.items.indexed)
+      if (!skip.contains(n)) i.food.id,
+  ];
+  onLogged(meal, slot, [for (final (n, id) in ids.indexed) (id, foods[n])]);
+}
+
 /// List, create, edit, delete and log Saved Meals.
+/// Logs on [day] (default today) into the Meal Slot [slot] (default from the time of day).
+/// With [onLogged], the caller shows what was logged; else this screen does.
 class SavedMealsScreen extends StatelessWidget {
-  const SavedMealsScreen({super.key, required this.app});
+  const SavedMealsScreen({super.key, required this.app, this.day, this.slot, this.now, this.onLogged});
 
   final AppLayer app;
+  final DateTime? day;
+  final int? slot;
 
-  /// Logs the whole meal now, into the Meal Slot that fits the time of day.
+  /// Test hook for "now".
+  final DateTime? now;
+  final MealLogged? onLogged;
+
+  /// Logs the whole meal in one step.
   Future<void> _log(BuildContext context, SavedMeal meal) async {
     final slots = await app.foodLog.mealSlots();
-    final now = DateTime.now();
-    final slot = slots.firstWhere((s) => s.id == defaultSlotFor(now, slots));
-    await app.savedMeals.log(meal.id, at: now, slot: slot.id);
-    if (context.mounted) showToast(context, 'Logged ${meal.name} to ${slot.name}');
+    final time = now ?? DateTime.now();
+    final d = day ?? time;
+    final id = slot ?? defaultSlotFor(time, slots);
+    await _logMeal(app, meal,
+        at: DateTime(d.year, d.month, d.day, time.hour, time.minute), slot: id, onLogged: onLogged);
+    if (onLogged == null && context.mounted) {
+      showToast(context, 'Logged ${meal.name} to ${slots.firstWhere((s) => s.id == id).name}');
+    }
+  }
+
+  Future<void> _ask(BuildContext context, SavedMeal meal) =>
+      showLogSavedMeal(context, app, meal, day: day, slot: slot, now: now, onLogged: onLogged);
+
+  String get _dayName {
+    final word = dayWord(day ?? now ?? DateTime.now(), now ?? DateTime.now());
+    return word == 'Today' || word == 'Yesterday' ? word.toLowerCase() : word;
   }
 
   @override
@@ -55,7 +90,7 @@ class SavedMealsScreen extends StatelessWidget {
                     Expanded(
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
-                        onTap: () => showLogSavedMeal(context, app, m),
+                        onTap: () => _ask(context, m),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(m.name, style: AppText.cardTitle.copyWith(fontSize: 16)),
                           const SizedBox(height: 2),
@@ -74,12 +109,12 @@ class SavedMealsScreen extends StatelessWidget {
                     AppIconButton(
                         icon: LucideIcons.ellipsis,
                         tooltip: '${m.name} options',
-                        onPressed: () => showSavedMealOptions(context, app, m)),
+                        onPressed: () => showSavedMealOptions(context, app, m, log: () => _ask(context, m))),
                   ]),
                 ),
               ),
-            const Text('Tap Log to add a whole meal to today in one step.',
-                style: TextStyle(fontSize: 13, height: 18 / 13, color: AppColors.inkMuted)),
+            Text('Tap Log to add a whole meal to $_dayName in one step.',
+                style: const TextStyle(fontSize: 13, height: 18 / 13, color: AppColors.inkMuted)),
           ],
         ),
       ),
@@ -87,8 +122,9 @@ class SavedMealsScreen extends StatelessWidget {
   );
 }
 
-/// Log, edit Foods, rename or delete [meal].
-Future<void> showSavedMealOptions(BuildContext context, AppLayer app, SavedMeal meal) => showAppSheet<void>(
+/// Log, edit Foods, rename or delete [meal]. [log] replaces the plain "Log this meal".
+Future<void> showSavedMealOptions(BuildContext context, AppLayer app, SavedMeal meal, {VoidCallback? log}) =>
+    showAppSheet<void>(
       context,
       (sheet) {
         Widget option(String title, IconData icon, VoidCallback onTap, {bool destructive = false}) => AppTile(
@@ -107,7 +143,7 @@ Future<void> showSavedMealOptions(BuildContext context, AppLayer app, SavedMeal 
               style: AppText.bodySmall),
           const SizedBox(height: 8),
           AppGroup(children: [
-            option('Log this meal', LucideIcons.plus, () => showLogSavedMeal(context, app, meal)),
+            option('Log this meal', LucideIcons.plus, log ?? () => showLogSavedMeal(context, app, meal)),
             option('Edit foods', LucideIcons.pencil, () => _openForm(context, app, meal)),
             option('Rename', LucideIcons.textCursorInput, () async {
               final name = await showShadDialog<String>(
@@ -130,16 +166,24 @@ Future<void> showSavedMealOptions(BuildContext context, AppLayer app, SavedMeal 
     );
 
 /// Logs [meal] without the unticked Foods, into a chosen Meal Slot and day.
-Future<void> showLogSavedMeal(BuildContext context, AppLayer app, SavedMeal meal) async {
+Future<void> showLogSavedMeal(BuildContext context, AppLayer app, SavedMeal meal,
+    {DateTime? day, int? slot, DateTime? now, MealLogged? onLogged}) async {
   final slots = await app.foodLog.mealSlots();
   if (!context.mounted) return;
-  final added = await showAppSheet<String>(context, (_) => _LogSavedMeal(app: app, meal: meal, slots: slots));
-  if (added != null && context.mounted) showToast(context, 'Logged ${meal.name} to $added');
+  final added = await showAppSheet<String>(context,
+      (_) => _LogSavedMeal(app: app, meal: meal, slots: slots, day: day, slot: slot, now: now, onLogged: onLogged));
+  if (added != null && onLogged == null && context.mounted) showToast(context, 'Logged ${meal.name} to $added');
 }
 
 /// Pops with the name of the Meal Slot it logged into.
 class _LogSavedMeal extends StatefulWidget {
-  const _LogSavedMeal({required this.app, required this.meal, required this.slots});
+  const _LogSavedMeal(
+      {required this.app, required this.meal, required this.slots, this.day, this.slot, this.now, this.onLogged});
+
+  final DateTime? day;
+  final int? slot;
+  final DateTime? now;
+  final MealLogged? onLogged;
 
   final AppLayer app;
   final SavedMeal meal;
@@ -150,10 +194,10 @@ class _LogSavedMeal extends StatefulWidget {
 }
 
 class _LogSavedMealState extends State<_LogSavedMeal> {
-  final _now = DateTime.now();
+  late final _now = widget.now ?? DateTime.now();
   final _skip = <int>{};
-  late DateTime _day = _now;
-  late int _slot = defaultSlotFor(_now, widget.slots);
+  late DateTime _day = widget.day ?? _now;
+  late int _slot = widget.slot ?? defaultSlotFor(_now, widget.slots);
   bool _saving = false;
 
   late List<MealSlot> _slots = widget.slots;
@@ -189,7 +233,7 @@ class _LogSavedMealState extends State<_LogSavedMeal> {
   }
 
   Future<void> _pickDay() async {
-    final d = await pickDate(context, title: 'Day', initial: _day, first: DateTime(2020), last: _now);
+    final d = await pickDate(context, title: 'Day', initial: _day, first: DateTime(2020), last: _day.isAfter(_now) ? _day : _now);
     if (d != null && mounted) setState(() => _day = d);
   }
 
@@ -197,7 +241,7 @@ class _LogSavedMealState extends State<_LogSavedMeal> {
     if (_saving) return;
     _saving = true;
     final name = _slotName;
-    await widget.app.savedMeals.log(widget.meal.id, at: _at, slot: _slot, skip: _skip);
+    await _logMeal(widget.app, widget.meal, at: _at, slot: _slot, skip: _skip, onLogged: widget.onLogged);
     if (mounted) Navigator.pop(context, name);
   }
 
