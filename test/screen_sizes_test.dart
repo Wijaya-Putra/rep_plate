@@ -11,7 +11,9 @@ import 'package:rep_plate/main.dart';
 import 'package:rep_plate/screens/about_screen.dart';
 import 'package:rep_plate/screens/alert_popup.dart';
 import 'package:rep_plate/screens/backup_screen.dart';
+import 'package:rep_plate/screens/custom_exercise_screen.dart';
 import 'package:rep_plate/screens/delete_data_screen.dart';
+import 'package:rep_plate/screens/exercise_detail_screen.dart';
 import 'package:rep_plate/screens/exercises_screen.dart';
 import 'package:rep_plate/screens/food_form_screen.dart';
 import 'package:rep_plate/screens/food_log_screen.dart';
@@ -74,6 +76,7 @@ void main() {
     late Food food;
     late int routine, past, active;
     late Workout live;
+    late Exercise benchPress;
     await t.runAsync(() async {
       await app.saveProfile(const Profile(sex: Sex.male, ageYears: 30, heightCm: 175, weightKg: 88.5,
           activity: ActivityLevel.active, goal: Goal.lose, rateKgPerWeek: 0.5));
@@ -88,7 +91,8 @@ void main() {
       final ex = all.reduce((a, b) => a.name.length > b.name.length ? a : b);
       final item = await app.routines.addExercise(routine, ex.id);
       await app.routines.addSet(item, weightKg: 222.5, reps: 100, durationSeconds: 3600, distanceKm: 42.2);
-      final bench = await app.routines.addExercise(routine, all.firstWhere((e) => e.name == 'Barbell Bench Press - Medium Grip').id);
+      benchPress = all.firstWhere((e) => e.name == 'Barbell Bench Press - Medium Grip');
+      final bench = await app.routines.addExercise(routine, benchPress.id);
       await app.routines.addSet(bench, weightKg: 222.5, reps: 100);
       past = await app.workoutLog.startWorkout(routineId: routine);
       for (final e in (await app.workoutLog.workout(past)).exercises) {
@@ -139,6 +143,8 @@ void main() {
       'WorkoutLive': () => WorkoutScreen(app: app, workoutId: active),
       'WorkoutPast': () => WorkoutScreen(app: app, workoutId: past),
       'Exercises': () => ExercisesScreen(app: app),
+      'ExerciseDetail': () => ExerciseDetailScreen(app: app, exercise: benchPress),
+      'CustomExercise': () => CustomExerciseScreen(app: app),
       'ExercisePicker': () => ExercisePicker(app: app),
       'ProfileTab': () => ProfileTab(app: app),
       'ProfileForm': () => ProfileScreen(app: app),

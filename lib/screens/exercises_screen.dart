@@ -3,6 +3,9 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import 'custom_exercise_screen.dart';
+import 'exercise_detail_screen.dart';
+import 'format_home.dart' show capitalize;
 import 'ui.dart';
 
 /// Exercise library: search, filter by muscle and equipment, and add custom Exercises.
@@ -18,13 +21,14 @@ class ExercisesScreen extends StatelessWidget {
       AppIconButton(
         icon: LucideIcons.plus,
         tooltip: 'Create custom exercise',
-        onPressed: () => showCustomExerciseDialog(context, app),
+        onPressed: () => pushScreen<void>(context, CustomExerciseScreen(app: app)),
+        color: AppColors.primary,
       ),
     ],
     body: ExerciseBrowser(
       app: app,
       onTap: (e) =>
-          pushScreen<void>(context, _ExerciseDetailScreen(exercise: e)),
+          pushScreen<void>(context, ExerciseDetailScreen(app: app, exercise: e)),
     ),
   );
 }
@@ -49,7 +53,7 @@ class _ExercisePickerState extends State<ExercisePicker> {
       title: 'Add Exercise',
       actions: [
         ShadButton.ghost(
-          onPressed: () => showCustomExerciseDialog(context, widget.app),
+          onPressed: () => pushScreen<void>(context, CustomExerciseScreen(app: widget.app)),
           child: const Text(
             'Create',
             style: TextStyle(color: AppColors.primary, fontSize: 15),
@@ -77,13 +81,38 @@ class _ExercisePickerState extends State<ExercisePicker> {
   }
 }
 
-Future<void> showCustomExerciseDialog(BuildContext context, AppLayer app) =>
-    showShadDialog<void>(
-      context: context,
-      builder: (_) => _CustomExerciseDialog(app: app),
-    );
-
-String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+/// Picks one of [values] in a sheet. '' is the [none] option; null when dismissed.
+Future<String?> pickLibraryValue(
+  BuildContext context,
+  List<String> values,
+  String? current, {
+  required String none,
+}) => showAppSheet<String>(
+  context,
+  (context) => ConstrainedBox(
+    constraints: BoxConstraints(
+      maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+    ),
+    child: SingleChildScrollView(
+      child: Column(
+        children: [
+          for (final value in ['', ...values])
+            AppTile(
+              title: value.isEmpty ? none : capitalize(value),
+              trailing: (current ?? '') == value
+                  ? const Icon(
+                      LucideIcons.check,
+                      size: 18,
+                      color: AppColors.primary,
+                    )
+                  : const SizedBox.shrink(),
+              onTap: () => Navigator.pop(context, value),
+            ),
+        ],
+      ),
+    ),
+  ),
+);
 
 /// Search box, equipment and muscle filter pills, and the Exercise list. With [selected] set, rows
 /// show a checkbox (the picker); without it they show a chevron (the library).
@@ -120,32 +149,7 @@ class _ExerciseBrowserState extends State<ExerciseBrowser> {
   ) async {
     final values = (await _filters)[index];
     if (!mounted) return;
-    final v = await showAppSheet<String>(
-      context,
-      (context) => ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.6,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              for (final value in ['', ...values])
-                AppTile(
-                  title: value.isEmpty ? 'All $label' : _cap(value),
-                  trailing: (current ?? '') == value
-                      ? const Icon(
-                          LucideIcons.check,
-                          size: 18,
-                          color: AppColors.primary,
-                        )
-                      : const SizedBox.shrink(),
-                  onTap: () => Navigator.pop(context, value),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
+    final v = await pickLibraryValue(context, values, current, none: 'All $label');
     if (v != null) set(v.isEmpty ? null : v);
   }
 
@@ -173,7 +177,7 @@ class _ExerciseBrowserState extends State<ExerciseBrowser> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    on ? _cap(value) : all,
+                    on ? capitalize(value) : all,
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -200,7 +204,7 @@ class _ExerciseBrowserState extends State<ExerciseBrowser> {
     final sub = [
       ?e.primaryMuscles.firstOrNull,
       ?e.equipment,
-    ].map(_cap).join(' · ');
+    ].map(capitalize).join(' · ');
     return Semantics(
       button: true,
       child: GestureDetector(
@@ -387,121 +391,4 @@ class _ExerciseBrowserState extends State<ExerciseBrowser> {
       ],
     ),
   );
-}
-
-class _ExerciseDetailScreen extends StatelessWidget {
-  const _ExerciseDetailScreen({required this.exercise});
-
-  final Exercise exercise;
-
-  @override
-  Widget build(BuildContext context) {
-    final e = exercise;
-    return AppPage(
-      title: e.name,
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          for (final path in e.images)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: ClipRRect(borderRadius: BorderRadius.circular(AppRadius.card), child: Image.asset(path)),
-            ),
-          AppGroup(children: [
-            AppTile(title: 'Type', subtitle: e.type.label),
-            if (e.equipment != null) AppTile(title: 'Equipment', subtitle: e.equipment),
-            if (e.primaryMuscles.isNotEmpty) AppTile(title: 'Muscles', subtitle: e.primaryMuscles.join(', ')),
-            if (e.secondaryMuscles.isNotEmpty) AppTile(title: 'Also', subtitle: e.secondaryMuscles.join(', ')),
-          ]),
-          if (e.instructions.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            const AppSectionLabel('Instructions'),
-            const SizedBox(height: 8),
-            AppCard(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
-                for (final (i, step) in e.instructions.indexed) Text('${i + 1}. $step', style: AppText.body),
-              ]),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _CustomExerciseDialog extends StatefulWidget {
-  const _CustomExerciseDialog({required this.app});
-
-  final AppLayer app;
-
-  @override
-  State<_CustomExerciseDialog> createState() => _CustomExerciseDialogState();
-}
-
-class _CustomExerciseDialogState extends State<_CustomExerciseDialog> {
-  final _name = TextEditingController();
-  final _equipment = TextEditingController();
-  final _muscle = TextEditingController();
-  ExerciseType _type = ExerciseType.weightReps;
-
-  @override
-  void dispose() {
-    for (final c in [_name, _equipment, _muscle]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  String? _optional(TextEditingController c) =>
-      c.text.trim().isEmpty ? null : c.text.trim().toLowerCase();
-
-  Future<void> _save() async {
-    if (_name.text.trim().isEmpty) return;
-    await widget.app.training.createExercise(
-      name: _name.text,
-      type: _type,
-      equipment: _optional(_equipment),
-      muscle: _optional(_muscle),
-    );
-    if (mounted) Navigator.of(context).pop();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ShadDialog(
-      title: const Text('Custom Exercise'),
-      actions: [
-        ShadButton.outline(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        ShadButton(onPressed: _save, child: const Text('Save')),
-      ],
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 8,
-        children: [
-          ShadInput(controller: _name, placeholder: const Text('Name')),
-          ShadSelect<ExerciseType>(
-            initialValue: _type,
-            placeholder: const Text('Exercise Type'),
-            selectedOptionBuilder: (context, t) => Text(t.label),
-            options: [
-              for (final t in ExerciseType.values)
-                ShadOption(value: t, child: Text(t.label)),
-            ],
-            onChanged: (t) => setState(() => _type = t!),
-          ),
-          ShadInput(
-            controller: _equipment,
-            placeholder: const Text('Equipment (optional)'),
-          ),
-          ShadInput(
-            controller: _muscle,
-            placeholder: const Text('Muscle (optional)'),
-          ),
-        ],
-      ),
-    );
-  }
 }
