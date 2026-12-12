@@ -40,11 +40,18 @@ class Nutrition {
 
   /// Creates a Food. A nutrient absent from [per100g] is stored as N/A.
   Future<Food> addFood(String name, FoodSource source, Nutrients per100g) async {
+    final food = await insertFood(name, source, per100g);
+    _changed();
+    return food;
+  }
+
+  /// [addFood] without the change notice, for use inside a transaction: a listener's query would
+  /// run on the closed transaction.
+  Future<Food> insertFood(String name, FoodSource source, Nutrients per100g) async {
     final id = await _db.into(_db.foods).insert(RawValuesInsertable({
       ...FoodsCompanion.insert(name: name, source: source).toColumns(true),
       ...nutrientColumns(per100g),
     }));
-    _changed();
     return Food(id, name, source, Map.of(per100g));
   }
 

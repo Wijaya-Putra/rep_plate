@@ -103,9 +103,14 @@ class FoodLog {
   }
 
   /// Logs every (Food, grams) of [items] at once and returns the entry ids.
-  Future<List<int>> logAll(List<(Food, double)> items, {required DateTime at, required int slot}) async {
+  Future<List<int>> logAll(List<(Food, double)> items, {required DateTime at, required int slot}) =>
+      logMade(() async => items, at: at, slot: slot);
+
+  /// [logAll] for items that [make] creates in the same transaction. [make] must not notify.
+  Future<List<int>> logMade(Future<List<(Food, double)>> Function() make,
+      {required DateTime at, required int slot}) async {
     final ids = await _db.transaction(() async => [
-          for (final (food, grams) in items) await _insert(food, grams, at, slot),
+          for (final (food, grams) in await make()) await _insert(food, grams, at, slot),
         ]);
     _changed();
     return ids;

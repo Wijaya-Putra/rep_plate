@@ -109,16 +109,16 @@ Do not add any other keys.''';
   }
 
   /// Saves each item as a Low-accuracy Food Log Entry, with a new Food unless it has one.
-  Future<void> save(List<MealItem> items, {required DateTime at, required int slot}) async {
-    // No outer transaction: the listeners of addFood would query inside it after it closes.
-    final rows = <(Food, double)>[];
-    for (final i in items) {
-      // The mealPhoto source on the entry makes it Low accuracy, also for a Food that the user has.
-      final food = i.foodId == null
-          ? await _nutrition.addFood(i.name, FoodSource.mealPhoto, i.per100g)
-          : Food(i.foodId!, i.name, FoodSource.mealPhoto, i.per100g);
-      rows.add((food, i.grams));
-    }
-    await _foodLog.logAll(rows, at: at, slot: slot);
-  }
+  /// All or nothing: a failure leaves no new Food behind.
+  Future<void> save(List<MealItem> items, {required DateTime at, required int slot}) =>
+      _foodLog.logMade(() async => [
+            for (final i in items)
+              (
+                // The mealPhoto source on the entry makes it Low accuracy, also for a Food that the user has.
+                i.foodId == null
+                    ? await _nutrition.insertFood(i.name, FoodSource.mealPhoto, i.per100g)
+                    : Food(i.foodId!, i.name, FoodSource.mealPhoto, i.per100g),
+                i.grams,
+              ),
+          ], at: at, slot: slot);
 }

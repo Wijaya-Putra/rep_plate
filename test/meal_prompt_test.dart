@@ -70,6 +70,20 @@ void main() {
     expect(entries.first.amount(Nutrient.energyKcal), 420);
   });
 
+  test('a save that fails leaves no new Food behind', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final broken = AppLayer(db);
+    addTearDown(broken.close);
+    await db.customStatement("CREATE TRIGGER fail BEFORE INSERT ON food_log_entries "
+        "WHEN new.food_name = 'Es teh' BEGIN SELECT RAISE(ABORT, 'x'); END");
+    final r = broken.mealPrompt.parse(reply([item(), item(name: 'Es teh')]));
+
+    await expectLater(broken.mealPrompt.save(r.items, at: DateTime(2026, 12, 10), slot: 0), throwsA(anything));
+
+    expect(await broken.nutrition.foods(), isEmpty);
+    expect(await broken.foodLog.entries(DateTime(2026, 12, 10)), isEmpty);
+  });
+
   Future<void> open(WidgetTester t, Widget home) async {
     t.view.physicalSize = const Size(800, 4000);
     t.view.devicePixelRatio = 1;
@@ -137,6 +151,23 @@ void main() {
     expect(entries.map((e) => (e.foodName, e.grams)), [('Nasi goreng', 100.0), ('Kerupuk', 20.0)]);
     expect(entries.every((e) => e.accuracy.level == AccuracyLevel.low), isTrue);
     expect((await app.nutrition.foods()).where((f) => f.name == 'Kerupuk'), hasLength(1));
+  });
+
+  testWidgets('a missed Food that does not exist yet is typed in the manual Food form', (t) async {
+    final now = DateTime(2026, 12, 10, 12);
+    await open(t, MealPromptScreen(app: app, now: now));
+    await check(t, reply([item()]));
+
+    await tap(t, find.text('+ Add a food it missed'));
+    await t.enterText(find.byType(EditableText).at(0), 'Sambal');
+    await t.enterText(find.byType(EditableText).at(1), '80');
+    await tap(t, find.text('Save food'));
+    expect(find.text('Found 2 foods'), findsOneWidget);
+    await tap(t, find.text('Save 2 entries to Lunch'));
+
+    final entries = await app.foodLog.entries(now);
+    expect(entries.map((e) => (e.foodName, e.grams)), [('Nasi goreng', 250.0), ('Sambal', 100.0)]);
+    expect((await app.nutrition.foods()).where((f) => f.name == 'Sambal'), hasLength(1));
   });
 
   testWidgets('an unreadable reply shows a message and Copy prompt again; nothing is saved', (t) async {

@@ -451,7 +451,10 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
 
 /// Creates a Food by hand, or edits [food]. An empty nutrient field is N/A. Pops with the new Food.
 class FoodFormScreen extends StatefulWidget {
-  const FoodFormScreen({super.key, required this.app, this.food, this.draft});
+  const FoodFormScreen({super.key, required this.app, this.food, this.draft, this.save = 'Save and log it'});
+
+  /// The label of the button that makes a new Food.
+  final String save;
 
   final AppLayer app;
   final Food? food;
@@ -564,7 +567,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
     return AppPage(
       title: editing ? 'Edit food' : 'New Food',
       close: true,
-      footer: AppButton(editing ? 'Save changes' : 'Save and log it', onPressed: _save),
+      footer: AppButton(editing ? 'Save changes' : widget.save, onPressed: _save),
       body: ShadForm(
         key: _form,
         child: ListView(
