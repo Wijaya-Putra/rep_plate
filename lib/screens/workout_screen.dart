@@ -6,7 +6,10 @@ import '../app_layer.dart';
 import '../design.dart';
 import '../format.dart';
 import 'exercises_screen.dart';
+import 'format_home.dart' show thousands;
+import 'routines_screen.dart' show askRoutineName;
 import 'ui.dart';
+import 'workout_popups.dart';
 
 /// "12min 41s", or "1h 5min" from one hour.
 String _duration(Duration d) => d.inHours > 0
@@ -92,6 +95,50 @@ class WorkoutScreen extends StatelessWidget {
     await app.workoutLog.deleteWorkout(workoutId);
   }
 
+  Future<void> _options(BuildContext context, Workout w) async {
+    final choice = await pickOne<String>(context, w.name, [
+      ('rename', 'Rename workout'),
+      ('discard', 'Discard workout'),
+    ]);
+    if (!context.mounted) return;
+    if (choice == 'rename') {
+      final name = await askRoutineName(context, 'Rename workout', w.name);
+      if (name != null) await app.workoutLog.renameWorkout(workoutId, name);
+      return;
+    }
+    if (choice == 'discard') {
+      final ok = await confirmDiscard(context, w);
+      if (!ok || !context.mounted) return;
+      Navigator.of(context).pop();
+      await app.workoutLog.deleteWorkout(workoutId);
+    }
+  }
+
+  Future<void> _finish(BuildContext context) async {
+    final w = await app.workoutLog.workout(workoutId);
+    if (!context.mounted) return;
+    final unticked = [
+      for (final e in w.exercises) ...e.sets.where((s) => !s.done),
+    ].length;
+    final tickAll = unticked == 0 ? false : await askUnticked(context, unticked);
+    if (tickAll == null) return;
+    await app.workoutLog.finishWorkout(workoutId, tickAll: tickAll);
+    if (!context.mounted) return;
+    await showAppSheet<void>(
+      context,
+      (_) => WorkoutCompleteSheet(app: app, workoutId: workoutId),
+    );
+    if (context.mounted) Navigator.of(context).pop();
+  }
+
+  /// Ticks a Set of the live Workout. A new Personal Record shows a message.
+  Future<void> _tick(BuildContext context, int setId, bool done) async {
+    await app.workoutLog.tickSet(setId, done: done);
+    if (!done) return;
+    final record = await app.trainingStats.newRecord(workoutId, setId);
+    if (record != null && context.mounted) showNewRecord(context, record);
+  }
+
   Future<void> _editTimes(BuildContext context, Workout w) async {
     final date = await pickDate(
       context,
@@ -150,7 +197,9 @@ class WorkoutScreen extends StatelessWidget {
                   onAddSet: app.workoutLog.addSet,
                   onSaveSet: app.workoutLog.updateSet,
                   onRemoveSet: app.workoutLog.removeSet,
-                  onTick: app.workoutLog.tickSet,
+                  onTick: live
+                      ? (id, {done = true}) => _tick(context, id, done)
+                      : app.workoutLog.tickSet,
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -162,14 +211,6 @@ class WorkoutScreen extends StatelessWidget {
                   onTap: () => _addExercise(context),
                 ),
               ),
-              if (live)
-                ShadButton.ghost(
-                  onPressed: () => _delete(context),
-                  child: const Text(
-                    'Delete Workout',
-                    style: TextStyle(color: AppColors.destructive),
-                  ),
-                ),
             ],
           ),
         );
@@ -216,19 +257,16 @@ class WorkoutScreen extends StatelessWidget {
                           ),
                         ),
                       ),
+                      AppIconButton(
+                        icon: LucideIcons.ellipsis,
+                        tooltip: 'Workout options',
+                        onPressed: () => _options(context, w),
+                      ),
+                      const SizedBox(width: 4),
                       ShadButton(
                         height: 44,
                         padding: const EdgeInsets.symmetric(horizontal: 20),
-                        onPressed: () async {
-                          await app.workoutLog.finishWorkout(workoutId);
-                          if (!context.mounted) return;
-                          await showAppSheet<void>(
-                            context,
-                            (sheet) =>
-                                _CompleteSheet(app: app, workoutId: workoutId),
-                          );
-                          if (context.mounted) Navigator.of(context).pop();
-                        },
+                        onPressed: () => _finish(context),
                         child: const Text('Finish'),
                       ),
                     ],
@@ -905,17 +943,17 @@ class _NumInputState extends State<_NumInput> {
 }
 
 /// "Workout complete" sheet: totals and a Calories Burnt field filled with the estimate.
-class _CompleteSheet extends StatefulWidget {
-  const _CompleteSheet({required this.app, required this.workoutId});
+class WorkoutCompleteSheet extends StatefulWidget {
+  const WorkoutCompleteSheet({super.key, required this.app, required this.workoutId});
 
   final AppLayer app;
   final int workoutId;
 
   @override
-  State<_CompleteSheet> createState() => _CompleteSheetState();
+  State<WorkoutCompleteSheet> createState() => _CompleteSheetState();
 }
 
-class _CompleteSheetState extends State<_CompleteSheet> {
+class _CompleteSheetState extends State<WorkoutCompleteSheet> {
   final _kcal = TextEditingController();
   late final Future<(WorkoutSummary, Workout, int)> _data = () async {
     final app = widget.app;
@@ -977,19 +1015,24 @@ class _CompleteSheetState extends State<_CompleteSheet> {
                 ),
               ),
               const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Workout complete',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Workout',
-                    style: AppText.bodySmall.copyWith(fontSize: 14),
-                  ),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Workout complete',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      w.name,
+                      style: AppText.bodySmall.copyWith(fontSize: 14),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -997,7 +1040,7 @@ class _CompleteSheetState extends State<_CompleteSheet> {
           Row(
             children: [
               _stat('Duration', '${w.duration!.inMinutes} min'),
-              _stat('Volume', '${s.volumeKg.round()} kg'),
+              _stat('Volume', '${thousands(s.volumeKg)} kg'),
               _stat('Personal Records', '$prs'),
             ],
           ),
@@ -1281,46 +1324,97 @@ class ActiveWorkoutBar extends StatelessWidget {
     builder: (context, snapshot) {
       final w = snapshot.data;
       if (w == null) return const SizedBox.shrink();
-      final theme = ShadTheme.of(context);
-      return GestureDetector(
-        key: const Key('active-workout-bar'),
-        behavior: HitTestBehavior.opaque,
-        onTap: () =>
-            pushScreen<void>(context, WorkoutScreen(app: app, workoutId: w.id)),
-        child: Container(
-          color: theme.colorScheme.primary,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: StreamBuilder(
-            stream: Stream<void>.periodic(const Duration(seconds: 1)),
-            builder: (context, _) {
-              final rest = app.restTimer.remaining;
-              return DefaultTextStyle(
-                style: TextStyle(color: theme.colorScheme.primaryForeground),
-                child: Row(
-                  children: [
-                    Icon(
-                      LucideIcons.dumbbell,
-                      size: 16,
-                      color: theme.colorScheme.primaryForeground,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Workout ${_mmss(DateTime.now().difference(w.startedAt))}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (rest != null)
-                      Text(
-                        rest == Duration.zero
-                            ? 'Rest over'
-                            : 'Rest ${_mmss(rest)}',
-                      ),
-                  ],
+      // The next Set to do: the first one without a tick.
+      final next = w.exercises
+          .where((e) => e.sets.any((s) => !s.done))
+          .firstOrNull;
+      final set = next == null ? 0 : next.sets.indexWhere((s) => !s.done) + 1;
+      return Semantics(
+        button: true,
+        child: GestureDetector(
+          key: const Key('active-workout-bar'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => pushScreen<void>(
+            context,
+            WorkoutScreen(app: app, workoutId: w.id),
+          ),
+          child: Container(
+            color: AppColors.ink,
+            constraints: const BoxConstraints(minHeight: 60),
+            padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+            child: Row(
+              children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF4ADE80),
+                    shape: BoxShape.circle,
+                  ),
                 ),
-              );
-            },
+                const SizedBox(width: 12),
+                Expanded(
+                  child: StreamBuilder(
+                    stream: Stream<void>.periodic(const Duration(seconds: 1)),
+                    builder: (context, _) {
+                      final rest = app.restTimer.remaining;
+                      final detail = [
+                        if (next != null) ...[
+                          next.exercise.name,
+                          'Set $set of ${next.sets.length}',
+                        ],
+                        if (rest != null)
+                          rest == Duration.zero
+                              ? 'rest over'
+                              : 'rest ${_mmss(rest)}',
+                      ].join(' · ');
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${w.name} · ${_mmss(DateTime.now().difference(w.startedAt))}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.cardTitle.copyWith(
+                              color: AppColors.card,
+                            ),
+                          ),
+                          if (detail.isNotEmpty)
+                            Text(
+                              detail,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.bodySmall.copyWith(
+                                color: const Color(0xFFCBD5E1),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(AppRadius.buttonSmall),
+                  ),
+                  child: const Text(
+                    'Resume',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.card,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );

@@ -54,6 +54,7 @@ class _HomeBodyState extends State<HomeBody> {
       app.trainingStats.recent(),
       app.trainingStats.weeklySeries(WeekMeasure.volume, now: _now),
       app.foodLog.entries(_now),
+      app.workoutLog.activeWorkout(),
     ]);
     if (mounted) setState(() {});
   }
@@ -188,7 +189,7 @@ class _HomeBodyState extends State<HomeBody> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: AppButton('Start workout',
+                child: AppButton(d[6] == null ? 'Start workout' : 'Resume workout',
                     kind: AppButtonKind.dark, icon: LucideIcons.dumbbell, onPressed: _startWorkout),
               ),
             ]),
@@ -271,7 +272,7 @@ class _LastWorkout extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Workout', style: AppText.cardTitle),
+                Text(w.name, style: AppText.cardTitle),
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(

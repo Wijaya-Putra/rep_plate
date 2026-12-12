@@ -47,7 +47,7 @@ void main() {
       await app.workoutLog.addSet(e, type: t, weightKg: kg, reps: reps);
     }
     clock.time = clock.time.add(Duration(minutes: (hours * 60).round()));
-    await app.workoutLog.finishWorkout(w);
+    await app.workoutLog.finishWorkout(w, tickAll: true);
     return w;
   }
 

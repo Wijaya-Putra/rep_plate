@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../database.dart';
 import '../dates.dart';
 import '../settings.dart';
 import 'tables.dart';
@@ -58,6 +59,14 @@ class RecentWorkout {
   final Workout workout;
   final WorkoutSummary summary;
   final int personalRecords;
+}
+
+/// A ticked Set that beat [beatKg], the heaviest weight of its Exercise until then.
+class NewRecord {
+  const NewRecord(this.exercise, this.set, this.beatKg);
+  final Exercise exercise;
+  final WorkoutSet set;
+  final double beatKg;
 }
 
 /// Volume, calories burned, Personal Records and Exercise history.
@@ -138,17 +147,35 @@ class TrainingStats {
         RecentWorkout(w, await summary(w.id), [
           for (final e in w.exercises.where((e) => _external(e.exercise.type)))
             if (top(e) > 0 &&
-                all.skip(i + 1).any((o) => o.exercises.any((x) => x.exercise.id == e.exercise.id)) &&
+                all.skip(i + 1).any((o) => o.exercises.any((x) => x.exercise.id == e.exercise.id && top(x) > 0)) &&
                 all.skip(i + 1).every((o) => o.exercises.where((x) => x.exercise.id == e.exercise.id).every((x) => top(x) < top(e))))
               e,
         ].length),
     ];
   }
 
+  /// The Personal Record that the ticked Set [setId] of a Workout in progress made, or null.
+  /// Same rule as [RecentWorkout.personalRecords]: the first result of an Exercise beats nothing.
+  Future<NewRecord?> newRecord(int workoutId, int setId) async {
+    final w = await _workoutLog.workout(workoutId);
+    final e = w.exercises.where((e) => e.sets.any((s) => s.id == setId)).firstOrNull;
+    if (e == null || !_external(e.exercise.type)) return null;
+    final set = _working(e).where((s) => s.id == setId && s.done).firstOrNull;
+    if (set == null) return null;
+    final earlier = (await records(e.exercise.id)).bestWeightKg ?? 0;
+    if (earlier == 0) return null;
+    final beat = [
+      for (final x in w.exercises.where((x) => x.exercise.id == e.exercise.id))
+        for (final s in _working(x))
+          if (s.done && s.id != setId) s.weightKg ?? 0.0,
+    ].fold(earlier, max);
+    return (set.weightKg ?? 0) > beat ? NewRecord(e.exercise, set, beat) : null;
+  }
+
   /// Finished Workouts with Sets of the Exercise, newest first.
   Future<List<ExerciseSession>> history(int exerciseId) async => [
     for (final w in await _workoutLog.pastWorkouts())
-      if (w.exercises.any((e) => e.exercise.id == exerciseId))
+      if (w.exercises.any((e) => e.exercise.id == exerciseId && e.sets.isNotEmpty))
         ExerciseSession(w.id, w.startedAt, [
           for (final e in w.exercises.where((e) => e.exercise.id == exerciseId))
             ...e.sets,

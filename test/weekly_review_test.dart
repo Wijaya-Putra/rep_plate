@@ -43,7 +43,7 @@ void main() {
     final ex = await app.training.createExercise(name: 'Bench $at', type: ExerciseType.weightReps);
     await app.workoutLog.addSet(await app.workoutLog.addExercise(w, ex.id), weightKg: kg, reps: reps);
     clock.time = at.add(const Duration(hours: 1));
-    await app.workoutLog.finishWorkout(w);
+    await app.workoutLog.finishWorkout(w, tickAll: true);
   }
 
   test('defaults are review Sunday 19:00; the next review is scheduled', () async {

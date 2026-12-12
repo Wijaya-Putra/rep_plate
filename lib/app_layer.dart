@@ -70,7 +70,7 @@ class AppLayer extends ChangeNotifier {
 
   late final training = Training(_db, notifyListeners);
   late final targets = Targets(_db, notifyListeners, profile);
-  late final backup = Backup(_db, _restored);
+  late final backup = Backup(_db, _restored, _clock);
   late final dataDeletion = DataDeletion(_db, notifyListeners, restTimer);
   late final routines = Routines(_db, notifyListeners);
   late final restTimer = RestTimer(_restNotifier, notifyListeners, _clock, settings);

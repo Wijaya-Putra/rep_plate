@@ -9,6 +9,7 @@ import 'package:rep_plate/database.dart';
 import 'package:rep_plate/design.dart';
 import 'package:rep_plate/main.dart';
 import 'package:rep_plate/screens/about_screen.dart';
+import 'package:rep_plate/screens/alert_popup.dart';
 import 'package:rep_plate/screens/backup_screen.dart';
 import 'package:rep_plate/screens/delete_data_screen.dart';
 import 'package:rep_plate/screens/exercises_screen.dart';
@@ -28,6 +29,7 @@ import 'package:rep_plate/screens/targets_screen.dart';
 import 'package:rep_plate/screens/ui.dart';
 import 'package:rep_plate/screens/weekly_review_screen.dart';
 import 'package:rep_plate/screens/weight_screen.dart';
+import 'package:rep_plate/screens/workout_popups.dart';
 import 'package:rep_plate/screens/workout_screen.dart';
 import 'package:rep_plate/screens/workout_tab.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -70,6 +72,7 @@ void main() {
     final app = AppLayer(AppDatabase(NativeDatabase.memory()));
     late Food food;
     late int routine, past, active;
+    late Workout live;
     await t.runAsync(() async {
       await app.saveProfile(const Profile(sex: Sex.male, ageYears: 30, heightCm: 175, weightKg: 88.5,
           activity: ActivityLevel.active, goal: Goal.lose, rateKgPerWeek: 0.5));
@@ -94,6 +97,7 @@ void main() {
       }
       await app.workoutLog.finishWorkout(past);
       active = await app.workoutLog.startWorkout(routineId: routine);
+      live = await app.workoutLog.workout(active);
       await app.restTimer.skip();
     });
 
@@ -104,6 +108,15 @@ void main() {
       'Popup date': () => _Open((c) => pickDate(c, title: 'Start date', initial: DateTime(2026, 12, 12), first: DateTime(2000), last: DateTime(2100))),
       'Popup time': () => _Open((c) => pickTime(c, DateTime(2026, 12, 12, 9, 30))),
       'Popup delete data': () => _Open((c) => showDeleteConfirm(c, title: 'Delete all data?', body: 'This removes every Food, Workout and Weight from this phone. You cannot undo it.', confirm: 'Delete everything')),
+      'Popup delete selected': () => _Open((c) => showDeleteSelected(c, {DeleteCategory.foodEntries: 12345, DeleteCategory.workouts: 678, DeleteCategory.routines: 12}, (from: DateTime(2025, 11, 1), to: DateTime(2026, 11, 30)))),
+      'Popup import confirm': () => _Open((c) => showAlertPopup(c, icon: popupWarning, title: 'Replace all data?', bold: 'rep_plate_backup_2026-12-01.json', body: " (saved 1 Dec 2026) will replace everything on this phone. Export a backup first if you want to keep today's data.", confirm: 'Replace with backup')),
+      'Popup export done': () => _Open((c) => showExportDone(c, 'rep-plate-2026-12-11 (1).json', Uint8List(1200000), inDownloads: true)),
+      'Popup remove slot': () => _Open((c) => confirmRemoveSlot(c, const MealSlot(id: 9, name: 'Afternoon snack', position: 9), 12, others: [for (var i = 0; i < 6; i++) MealSlot(id: i, name: 'Second breakfast $i', position: i)], initial: 2)),
+      'Popup slot name': () => _Open((c) => showShadDialog<String>(context: c, builder: (_) => const MealSlotNameDialog(title: 'Rename Meal Slot', initial: 'Afternoon snack'))),
+      'Popup unticked Sets': () => _Open((c) => askUnticked(c, 12)),
+      'Popup discard Workout': () => _Open((c) => confirmDiscard(c, live)),
+      'Popup new record': () => _Open((c) async => showNewRecord(c, NewRecord(live.exercises.first.exercise, live.exercises.first.sets.first, 77.5))),
+      'Popup Workout complete': () => _Open((c) => showAppSheet<void>(c, (_) => WorkoutCompleteSheet(app: app, workoutId: past))),
       'Shell/Home': () => AppShell(app: app),
       'FoodTab': () => FoodTab(app: app),
       'FoodStats': () => FoodStats(app: app),
@@ -135,6 +148,7 @@ void main() {
       'WeeklyReview': () => WeeklyReviewScreen(app: app),
       'Settings': () => SettingsScreen(app: app),
       'About': () => const AboutScreen(),
+      'Licenses': () => const LicensesScreen(),
     };
 
     final found = <String, Set<String>>{};

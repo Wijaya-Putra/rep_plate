@@ -97,24 +97,21 @@ void main() {
     expect((await tester.runAsync(app.profile))!.goal, Goal.lose);
   });
 
-  testWidgets('Delete data deletes the chosen category after typing DELETE', (tester) async {
+  testWidgets('Delete all data works after typing DELETE', (tester) async {
     await openProfile(tester);
     await tester.runAsync(() => app.review.logWeight(70, date: DateTime(2026, 12, 10)));
     // The tabs reload after the change; let their queries finish before the test clock goes on.
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.tap(find.text('Delete data'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Weight Entries'));
-    await tester.pump();
-    await tester.tap(find.text('Delete selected'));
+    await tester.tap(find.text('Delete all data…'));
     await tester.pumpAndSettle();
-    expect(find.text('Type DELETE to confirm'), findsOneWidget);
-    await tester.tap(find.text('Delete selected').last);
+    await tester.tap(find.text('Delete everything'));
     await tester.pumpAndSettle();
     expect(find.text('Type DELETE to confirm'), findsOneWidget, reason: 'disabled until DELETE is typed');
     await tester.enterText(find.byType(EditableText), 'DELETE');
     await tester.pump();
-    await tester.tap(find.text('Delete selected').last);
+    await tester.tap(find.text('Delete everything'));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.pumpAndSettle();
     expect(await tester.runAsync(app.review.weightEntries), isEmpty);

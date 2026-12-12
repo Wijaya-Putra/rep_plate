@@ -22,7 +22,7 @@ Future<void> fill(AppLayer app) async {
   final workout = await app.workoutLog.startWorkout();
   final squat = await app.workoutLog.addExercise(workout, (await app.training.exercises()).first.id);
   await app.workoutLog.addSet(squat, weightKg: 60, reps: 5);
-  await app.workoutLog.finishWorkout(workout);
+  await app.workoutLog.finishWorkout(workout, tickAll: true);
 }
 
 void main() {
@@ -88,4 +88,31 @@ void main() {
     await expectLater(target.backup.import('hello'), throwsA(isA<BackupException>()));
     expect(await target.backup.export(), before);
   });
+
+  test('reading a backup shows its date and record counts and changes nothing', () async {
+    final dated = AppLayer(AppDatabase(NativeDatabase.memory()), clock: _Clock());
+    addTearDown(dated.close);
+    await fill(dated);
+
+    final info = target.backup.read(await dated.backup.export());
+
+    expect(info, (savedOn: DateTime(2026, 12, 1), foodEntries: 1, workouts: 1, weightEntries: 2));
+    expect(await target.review.weightEntries(), isEmpty);
+  });
+
+  test('a backup from before the date was stored reads without a date', () async {
+    final old = jsonDecode(await source.backup.export()) as Map<String, dynamic>..remove('savedOn');
+    expect(target.backup.read(jsonEncode(old)).savedOn, isNull);
+  });
+
+  test('reading a file that is not a backup is refused', () {
+    for (final bad in ['hello', '[]', '{"app":"rep_plate","schemaVersion":1}']) {
+      expect(() => target.backup.read(bad), throwsA(isA<BackupException>()));
+    }
+  });
+}
+
+class _Clock implements Clock {
+  @override
+  DateTime now() => DateTime(2026, 12, 1, 9);
 }

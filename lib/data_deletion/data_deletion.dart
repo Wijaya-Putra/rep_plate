@@ -28,17 +28,47 @@ class DataDeletion {
 
   Future<void> deleteAll() => delete(DeleteCategory.values.toSet());
 
-  /// Deletes in one transaction, children before parents. Listeners are told once.
-  Future<void> delete(Set<DeleteCategory> categories, {DeleteRange? range}) async {
-    if (categories.isEmpty) return;
+  /// Tests a date column against [range]; true for every date without a range.
+  Expression<bool> Function(Expression<DateTime>) _within(DeleteRange? range) {
     if (range != null && dateOnly(range.from).isAfter(dateOnly(range.to))) {
       throw ArgumentError.value(range, 'range', 'from must not be after to');
     }
     final start = range == null ? null : dateOnly(range.from);
     // Next midnight, built from the calendar day so a daylight-saving day is not 23 or 25 hours.
     final end = range == null ? null : DateTime(range.to.year, range.to.month, range.to.day + 1);
-    Expression<bool> within(Expression<DateTime> column) =>
+    return (column) =>
         start == null ? const Constant(true) : column.isBiggerOrEqualValue(start) & column.isSmallerThanValue(end!);
+  }
+
+  Expression<bool> get _mine => _db.foods.source.equalsValue(FoodSource.tkpi).not();
+
+  /// How many records [delete] removes for each category.
+  Future<Map<DeleteCategory, int>> count(Set<DeleteCategory> categories, {DeleteRange? range}) async {
+    final within = _within(range);
+    Future<int> rows(TableInfo t, [Expression<bool> where = const Constant(true)]) async {
+      final n = countAll();
+      final q = _db.selectOnly(t)
+        ..addColumns([n])
+        ..where(where);
+      return (await q.getSingle()).read(n)!;
+    }
+
+    return {
+      for (final c in categories)
+        c: switch (c) {
+          DeleteCategory.foodEntries => await rows(_db.foodLogEntries, within(_db.foodLogEntries.eatenAt)),
+          DeleteCategory.workouts => await rows(_db.workouts, within(_db.workouts.startedAt)),
+          DeleteCategory.weightEntries => await rows(_db.weightEntries, within(_db.weightEntries.date)),
+          DeleteCategory.routines => await rows(_db.routines),
+          DeleteCategory.foodsAndMeals => await rows(_db.foods, _mine) + await rows(_db.savedMeals),
+        },
+    };
+  }
+
+  /// Deletes in one transaction, children before parents. Listeners are told once.
+  Future<void> delete(Set<DeleteCategory> categories, {DeleteRange? range}) async {
+    if (categories.isEmpty) return;
+    final within = _within(range);
 
     Future<int> activeCount() async =>
         categories.contains(DeleteCategory.workouts)
@@ -78,7 +108,7 @@ class DataDeletion {
         await _db.delete(_db.savedMeals).go();
         final mine = _db.selectOnly(_db.foods)
           ..addColumns([_db.foods.id])
-          ..where(_db.foods.source.equalsValue(FoodSource.tkpi).not());
+          ..where(_mine);
         // Entries keep their name and nutrient copy; only the link goes.
         await (_db.update(_db.foodLogEntries)..where((e) => e.foodId.isInQuery(mine)))
             .write(const FoodLogEntriesCompanion(foodId: Value(null)));
@@ -87,7 +117,7 @@ class DataDeletion {
               ..where((r) => r.recipeId.isInQuery(mine) | r.ingredientId.isInQuery(mine)))
             .go();
         await (_db.delete(_db.recipes)..where((r) => r.foodId.isInQuery(mine))).go();
-        await (_db.delete(_db.foods)..where((f) => f.source.equalsValue(FoodSource.tkpi).not())).go();
+        await (_db.delete(_db.foods)..where((_) => _mine)).go();
       }
     });
     // A deleted Workout in progress must not leave its rest timer running.

@@ -71,7 +71,8 @@ void main() {
     final bench = await app.training.createExercise(name: 'Bench', type: ExerciseType.weightReps);
     clock.time = DateTime(2026, 12, 6, 9); // Sunday
     final w = await app.workoutLog.startWorkout();
-    await app.workoutLog.addSet(await app.workoutLog.addExercise(w, bench.id), weightKg: 80, reps: 5);
+    await app.workoutLog.tickSet(
+        await app.workoutLog.addSet(await app.workoutLog.addExercise(w, bench.id), weightKg: 80, reps: 5));
     await app.workoutLog.finishWorkout(w);
     Future<List<double>> volume() =>
         app.trainingStats.weeklySeries(WeekMeasure.volume, now: DateTime(2026, 12, 9), weeks: 2);

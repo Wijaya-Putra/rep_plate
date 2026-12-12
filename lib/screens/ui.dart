@@ -587,7 +587,7 @@ Future<T?> showAppSheet<T>(BuildContext context, Widget Function(BuildContext) b
                         height: 5,
                         margin: const EdgeInsets.only(bottom: 14),
                         decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(3)))),
-                builder(context),
+                Flexible(child: SingleChildScrollView(child: builder(context))),
               ]),
             ),
           ),
@@ -605,6 +605,15 @@ String formatTime(DateTime t) {
 String formatDate(DateTime d) {
   const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   return '${m[d.month - 1]} ${d.day}, ${d.year}';
+}
+
+/// Date such as "1 Dec 2026".
+String formatDay(DateTime d) => '${formatDayMonth(d)} ${d.year}';
+
+/// Date such as "1 Dec".
+String formatDayMonth(DateTime d) {
+  const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return '${d.day} ${m[d.month - 1]}';
 }
 
 /// The user's first day of the week (DateTime.monday..sunday). It comes with the theme, so it is there on the first frame.
@@ -663,7 +672,7 @@ Future<T?> pickOne<T>(BuildContext context, String title, List<(T, String)> opti
                 height: 48,
                 mainAxisAlignment: MainAxisAlignment.start,
                 foregroundColor:
-                    label.startsWith('Remove') || label.startsWith('Delete') ? AppColors.destructive : AppColors.ink,
+                    const ['Remove', 'Delete', 'Discard'].any(label.startsWith) ? AppColors.destructive : AppColors.ink,
                 onPressed: () => Navigator.pop(context, value),
                 child: fitLabel(Text(label)),
               ),
