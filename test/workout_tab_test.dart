@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
 import 'package:rep_plate/screens/routines_screen.dart';
+import 'package:rep_plate/screens/ui.dart';
 import 'package:rep_plate/screens/workout_screen.dart';
 import 'package:rep_plate/screens/workout_tab.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -243,5 +244,18 @@ void main() {
     await settle(t);
     expect(find.byType(RoutineScreen), findsOneWidget);
     expect((await t.runAsync(() => app.routines.all()))!.single.name, 'Pull Day');
+  });
+
+  testWidgets('New Routine closed without Save leaves no Routine', (t) async {
+    final app = await open(t, (a) => WorkoutTab(app: a));
+    await t.tap(find.text('Create your first Routine'));
+    await settle(t);
+    await t.enterText(find.byType(EditableText).last, 'Pull Day');
+    await t.tap(find.text('Save'));
+    await settle(t);
+    await t.tap(find.byWidgetPredicate((w) => w is AppIconButton && w.tooltip == 'Close'));
+    await settle(t);
+    expect(find.byType(RoutineScreen), findsNothing);
+    expect(await t.runAsync(() => app.routines.all()), isEmpty);
   });
 }

@@ -105,7 +105,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
     final navigator = Navigator.of(context);
     final name = _name.text.trim();
     await widget.app.routines.save(widget.routineId, name: name.isEmpty ? _storedName : name, exercises: _exercises!);
-    navigator.pop();
+    navigator.pop(true);
   }
 
   /// [to] is the index after removal.
@@ -428,12 +428,14 @@ class _TargetSetRowState extends State<_TargetSetRow> {
   }
 }
 
-/// Asks for a name, creates the Routine and opens its editor.
+/// Asks for a name, creates the Routine and opens its editor. Leaving without Save deletes it.
 Future<void> createRoutine(BuildContext context, AppLayer app) async {
   final name = await askRoutineName(context, 'New Routine', '');
   if (name == null) return;
   final id = await app.routines.create(name);
-  if (context.mounted) pushScreen<void>(context, RoutineScreen(app: app, routineId: id));
+  if (!context.mounted) return;
+  final saved = await pushScreen<bool>(context, RoutineScreen(app: app, routineId: id));
+  if (saved != true) await app.routines.delete(id);
 }
 
 /// Asks for a Routine name in a dialog. Returns null if cancelled or empty.

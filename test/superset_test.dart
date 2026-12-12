@@ -69,6 +69,21 @@ void main() {
       expect(await groups(), [(a, null), (b, null)]);
     });
 
+    test('a move never splits a Superset', () async {
+      final d = await app.workoutLog.addExercise(w, bench);
+      await app.workoutLog.linkSuperset(b, c); // a [b c] d
+      Future<List<int>> after(int id, int index) async {
+        await app.workoutLog.moveExercise(id, index);
+        return [for (final e in await logged(w)) e.id];
+      }
+
+      expect(await after(a, 1), [b, c, a, d]); // down into it: past it
+      expect(await after(a, 1), [a, b, c, d]); // up into it: past it
+      expect(await after(c, 1), [a, c, b, d]); // inside it: new order
+      expect(await after(c, 3), [a, d, c, b]); // out of it: all of it moves
+      expect(await after(b, 0), [c, b, a, d]);
+    });
+
     test('a backup keeps the Superset', () async {
       await app.workoutLog.linkSuperset(a, b);
       final json = await app.backup.export();

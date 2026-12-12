@@ -356,12 +356,32 @@ class WorkoutLog {
     _changed();
   }
 
-  /// Moves the logged Exercise to [index] (0 first) in its Workout.
+  /// Moves the logged Exercise to [index] (0 first) in its Workout. A Superset stays in one piece:
+  /// a move out of it takes the whole Superset, and a move into one goes past it.
   Future<void> moveExercise(int loggedExerciseId, int index) async {
     await _db.transaction(() async {
-      final row = await (_db.select(_db.workoutExercises)..where((e) => e.id.equals(loggedExerciseId))).getSingle();
-      await _renumber(row.workoutId,
-          (ids) => ids..remove(loggedExerciseId)..insert(index.clamp(0, ids.length), loggedExerciseId));
+      final rows = await _rows(await _workoutId(loggedExerciseId));
+      final from = rows.indexWhere((r) => r.id == loggedExerciseId);
+      final group = {for (final r in rows) r.id: r.supersetGroup};
+      await _renumber(rows.first.workoutId, (ids) {
+        final moved = [...ids]..removeAt(from);
+        final to = index.clamp(0, moved.length);
+        moved.insert(to, loggedExerciseId);
+        final own = group[loggedExerciseId];
+        final block = [
+          for (final id in ids)
+            if (id == loggedExerciseId || (own != null && group[id] == own)) id,
+        ];
+        final first = moved.indexWhere(block.contains);
+        // Still in one piece: a new order inside the Superset.
+        if (block.length > 1 && moved.skip(first).take(block.length).every(block.contains)) return moved;
+        final rest = [...ids]..removeWhere(block.contains);
+        var at = moved.take(to).where((id) => !block.contains(id)).length;
+        while (at > 0 && at < rest.length && group[rest[at]] != null && group[rest[at]] == group[rest[at - 1]]) {
+          at += to > from ? 1 : -1;
+        }
+        return rest..insertAll(at, block);
+      });
     });
     _changed();
   }
