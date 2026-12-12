@@ -83,7 +83,6 @@ class _FoodTabState extends State<FoodTab> {
       );
 }
 
-
 DateTime _addDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
 
 /// One day of food: week strip, kcal left, and a card for each Meal Slot.
