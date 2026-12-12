@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'app_layer.dart';
 import 'database.dart';
 import 'design.dart';
+import 'reminders/android_reminder_notifier.dart';
 import 'screens/backup_screen.dart';
 import 'screens/delete_data_screen.dart';
 import 'screens/food_screen.dart';
@@ -35,8 +36,12 @@ void main() {
 
   final reviewNotifier = AndroidReviewNotifier(openReview);
   app = AppLayer(AppDatabase(),
-      off: HttpOffClient(), restNotifier: AndroidRestNotifier(), reviewNotifier: reviewNotifier);
-  app.weeklyReview.scheduleNext();
+      off: HttpOffClient(),
+      restNotifier: AndroidRestNotifier(),
+      reviewNotifier: reviewNotifier,
+      reminderNotifier: AndroidReminderNotifier());
+  // One after the other: Android refuses two permission requests at the same time.
+  app.weeklyReview.scheduleNext().then((_) => app.reminders.schedule());
   runApp(RepPlateApp(app: app));
   // The warning needs the first frame: the toaster lives inside the app.
   WidgetsBinding.instance.endOfFrame.then((_) async {

@@ -13,6 +13,7 @@ import 'food_log/food_log.dart';
 import 'food_log/month_stats.dart';
 import 'nutrition/nutrition.dart';
 import 'nutrition/recipe.dart';
+import 'reminders/reminders.dart';
 import 'review/adaptive_target.dart';
 import 'review/review.dart';
 import 'review/weekly_review.dart';
@@ -38,6 +39,7 @@ export 'food_log/month_stats.dart' show FoodMonth;
 export 'nutrition/label_scan.dart';
 export 'nutrition/nutrition.dart';
 export 'nutrition/recipe.dart';
+export 'reminders/reminders.dart';
 export 'review/adaptive_target.dart';
 export 'review/review.dart';
 export 'review/weekly_review.dart';
@@ -54,15 +56,17 @@ export 'training/workout_log.dart';
 /// The only thing screens talk to. Owns the database.
 class AppLayer extends ChangeNotifier {
   AppLayer(this._db, {this._clock = const SystemClock(), this._off = const NoOffClient(), this._restNotifier = const NoRestNotifier(),
-      this._reviewNotifier = const NoReviewNotifier()});
+      this._reviewNotifier = const NoReviewNotifier(), this._reminderNotifier = const NoReminderNotifier()});
 
   final AppDatabase _db;
   final Clock _clock;
   final OffClient _off;
   final RestNotifier _restNotifier;
   final ReviewNotifier _reviewNotifier;
+  final ReminderNotifier _reminderNotifier;
 
   late final settings = Settings(_db, _settingsChanged);
+  late final reminders = Reminders(_reminderNotifier, _clock, settings);
   late final review = Review(_db, notifyListeners, _clock);
   late final nutrition = Nutrition(_db, notifyListeners);
   late final barcodes = Barcodes(_db, nutrition, _off);
@@ -93,14 +97,16 @@ class AppLayer extends ChangeNotifier {
   /// Fires only when the settings change (save or backup restore).
   final settingsChanges = ValueNotifier<int>(0);
 
-  void _settingsChanged() {
+  Future<void> _settingsChanged() {
     settingsChanges.value++;
     notifyListeners();
+    return reminders.schedule();
   }
 
-  void _restored() {
+  Future<void> _restored() {
     settingsChanges.value++;
     _profileChanged();
+    return reminders.schedule();
   }
 
   void _profileChanged() {

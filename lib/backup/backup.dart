@@ -25,7 +25,7 @@ class Backup {
   Backup(this._db, this._changed, this._clock);
 
   final AppDatabase _db;
-  final void Function() _changed;
+  final Future<void> Function() _changed;
   final Clock _clock;
 
   /// Raw SQL values per row. shortcut: blob columns are not supported (jsonEncode throws), add base64 when a table gets one.
@@ -100,6 +100,6 @@ class Backup {
         }
       }
     });
-    _changed();
+    await _changed();
   }
 }

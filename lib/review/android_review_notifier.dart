@@ -20,7 +20,10 @@ class AndroidReviewNotifier implements ReviewNotifier {
         tz.setLocalLocation(tz.getLocation((await FlutterTimezone.getLocalTimezone()).identifier));
         await _plugin.initialize(
             settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
-            onDidReceiveNotificationResponse: (_) => onOpen());
+            // The handler gets the taps of all notifications of the app.
+            onDidReceiveNotificationResponse: (r) {
+              if (r.id == _id) onOpen();
+            });
         final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
         await android?.requestNotificationsPermission();
         await android?.requestExactAlarmsPermission();
@@ -29,7 +32,8 @@ class AndroidReviewNotifier implements ReviewNotifier {
   /// True when a tap on the notification started the app.
   Future<bool> launchedByNotification() async {
     await _init();
-    return (await _plugin.getNotificationAppLaunchDetails())?.didNotificationLaunchApp ?? false;
+    final details = await _plugin.getNotificationAppLaunchDetails();
+    return (details?.didNotificationLaunchApp ?? false) && details?.notificationResponse?.id == _id;
   }
 
   @override
