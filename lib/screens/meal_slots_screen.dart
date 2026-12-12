@@ -144,12 +144,14 @@ Future<({int? moveTo})?> confirmRemoveSlot(BuildContext context, MealSlot slot, 
   return ok ? (moveTo: moveTo) : null;
 }
 
-/// Owns its controller, so the dialog exit animation never uses a disposed one.
+/// Asks for one line of text. Owns its controller, so the dialog exit animation never uses a disposed one.
 class MealSlotNameDialog extends StatefulWidget {
-  const MealSlotNameDialog({super.key, required this.title, this.initial});
+  const MealSlotNameDialog({super.key, required this.title, this.initial, this.label = 'Name', this.keyboardType});
 
   final String title;
   final String? initial;
+  final String label;
+  final TextInputType? keyboardType;
 
   @override
   State<MealSlotNameDialog> createState() => _NameDialogState();
@@ -174,9 +176,9 @@ class _NameDialogState extends State<MealSlotNameDialog> {
     title: Text(widget.title),
     closeIcon: const SizedBox.shrink(),
     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('Name', style: AppText.label),
+      Text(widget.label, style: AppText.label),
       const SizedBox(height: 6),
-      ShadInput(controller: _name, autofocus: true, onSubmitted: (_) => _done()),
+      ShadInput(controller: _name, keyboardType: widget.keyboardType, autofocus: true, onSubmitted: (_) => _done()),
       const SizedBox(height: 14),
       Row(spacing: 10, children: [
         Expanded(

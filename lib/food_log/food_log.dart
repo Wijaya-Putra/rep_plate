@@ -97,6 +97,16 @@ class FoodLog {
     return id;
   }
 
+  /// Logs every (Food, grams) of [items] at once.
+  Future<void> logAll(List<(Food, double)> items, {required DateTime at, required int slot}) async {
+    await _db.transaction(() async {
+      for (final (food, grams) in items) {
+        await _insert(food, grams, at, slot);
+      }
+    });
+    _changed();
+  }
+
   /// No [_changed]: inside a transaction, a listener's query would run on the closed transaction.
   Future<int> _insert(Food food, double grams, DateTime at, int slot) =>
       _db.into(_db.foodLogEntries).insert(RawValuesInsertable({

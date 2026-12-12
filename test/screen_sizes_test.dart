@@ -86,6 +86,7 @@ void main() {
     late Serving serving;
     late FoodLogEntry entry;
     late int routine, past, active;
+    late SavedMeal savedMeal;
     late Workout live;
     late Exercise benchPress;
     await t.runAsync(() async {
@@ -97,6 +98,8 @@ void main() {
       food = await app.nutrition.addFood('Nasi goreng spesial ayam kampung dengan telur mata sapi', FoodSource.label,
           {Nutrient.energyKcal: 1234, Nutrient.proteinG: 99, Nutrient.carbohydrateG: 250, Nutrient.fatG: 88});
       await app.foodLog.log(food, grams: 1250, at: DateTime.now(), slot: slot);
+      await app.savedMeals.create('Sarapan standar hari latihan dengan tambahan protein', [(food.id, 1250), (food.id, 85)]);
+      savedMeal = (await app.savedMeals.all()).single;
       serving = await app.nutrition.addServing(food, '1 piring besar penuh sekali', 1250, weighed: false);
       await app.foodLog.logServing(food, serving, count: 2, at: DateTime.now(), slot: slot);
       entry = (await app.foodLog.entries(DateTime.now())).last;
@@ -176,6 +179,9 @@ void main() {
       'ScanFailed': () => ScanLabelScreen(app: app),
       'ScanReview': () => ScanReviewScreen(app: app, scan: parseLabelText('Energi total 250 kkal\nProtein 5 g')),
       'SavedMeals': () => SavedMealsScreen(app: app),
+      'SavedMealForm': () => SavedMealForm(app: app, meal: savedMeal),
+      'Popup SavedMealOptions': () => _Open((c) => showSavedMealOptions(c, app, savedMeal)),
+      'Popup LogSavedMeal': () => _Open((c) => showLogSavedMeal(c, app, savedMeal)),
       'MealSlots': () => MealSlotsScreen(app: app),
       'WorkoutTab': () => WorkoutTab(app: app),
       'RoutineDetail': () => RoutineDetailScreen(app: app, routineId: routine),
