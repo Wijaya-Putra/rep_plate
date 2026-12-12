@@ -103,6 +103,7 @@ class WorkoutScreen extends StatelessWidget {
     if (choice == 'rename') {
       final name = await askRoutineName(context, 'Rename workout', w.name);
       if (name != null) await app.workoutLog.renameWorkout(workoutId, name);
+      return;
     }
     if (choice == 'discard') {
       final ok = await confirmDiscard(context, w);
