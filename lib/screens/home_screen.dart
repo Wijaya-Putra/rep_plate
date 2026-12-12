@@ -4,9 +4,11 @@ import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
+import '../dates.dart';
 import '../design.dart';
 import 'food_form_screen.dart';
 import 'format_home.dart';
+import 'history_screens.dart';
 import 'profile_shortcuts.dart';
 import 'routines_screen.dart';
 import 'ui.dart';
@@ -52,7 +54,9 @@ class _HomeBodyState extends State<HomeBody> {
       app.trainingStats.caloriesBurntOn(_now),
       app.trainingStats.recent(),
       app.trainingStats.weeklySeries(WeekMeasure.volume, now: _now),
-      app.foodLog.entries(_now),
+      app.workoutLog.activeWorkout(),
+      app.foodLog.hasEntries(),
+      app.profile(),
     ]);
     if (mounted) setState(() {});
   }
@@ -82,7 +86,8 @@ class _HomeBodyState extends State<HomeBody> {
         final burnt = d[2] as double;
         final recent = d[3] as List<RecentWorkout>;
         final series = d[4] as List<double>;
-        final firstDay = (d[5] as List).isEmpty && recent.isEmpty;
+        final firstDay = !(d[6] as bool) && recent.isEmpty;
+        final name = (d[7] as Profile?)?.name;
         final eaten = totals[Nutrient.energyKcal]!.sum;
         final target = t?.kcal ?? 0;
         final left = target - eaten + burnt;
@@ -112,13 +117,13 @@ class _HomeBodyState extends State<HomeBody> {
             ])),
             const SizedBox(height: 2),
             bigNumber(thousands(firstDay ? target : left), ' kcal',
-                size: 64, unitSize: 22, color: const Color(0xFFFFFFFF)),
+                size: 64, unitSize: 22, color: AppColors.white),
             const SizedBox(height: 12),
             AppProgressBar(firstDay ? 0 : used,
-                color: const Color(0xFFFFFFFF), track: AppColors.primaryBarTrack, height: 8),
+                color: AppColors.white, track: AppColors.primaryBarTrack, height: 8),
             const SizedBox(height: 12),
             if (firstDay)
-              const Text('Your Calorie Target for today. Log a food to start counting down.',
+              const Text('Your Calorie Target for today. Log a meal to start counting down.',
                   style: TextStyle(fontSize: 14))
             else
               Row(children: [
@@ -130,7 +135,7 @@ class _HomeBodyState extends State<HomeBody> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
-                      bigNumber(value, '', size: 24, unitSize: 24, color: const Color(0xFFFFFFFF)),
+                      bigNumber(value, '', size: 24, unitSize: 24, color: AppColors.white),
                     ]),
                   ),
               ]),
@@ -144,7 +149,7 @@ class _HomeBodyState extends State<HomeBody> {
             AppGroup(children: [
               AppTile(
                 icon: LucideIcons.utensils,
-                title: 'Log your first food',
+                title: 'Log your first meal',
                 subtitle: 'Search, scan a label or snap a photo',
                 onTap: () => pushScreen<void>(context, FoodPickerScreen(app: app)),
               ),
@@ -187,7 +192,7 @@ class _HomeBodyState extends State<HomeBody> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: AppButton('Start workout',
+                child: AppButton(d[5] == null ? 'Start workout' : 'Resume workout',
                     kind: AppButtonKind.dark, icon: LucideIcons.dumbbell, onPressed: _startWorkout),
               ),
             ]),
@@ -215,7 +220,7 @@ class _HomeBodyState extends State<HomeBody> {
                     const Expanded(child: Text('Last workout', style: AppText.cardTitle)),
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: () => pushScreen<void>(context, StatisticsPage(app: app)),
+                      onTap: () => pushScreen<void>(context, WorkoutHistoryScreen(app: app)),
                       child: const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                         child: Text('See all',
@@ -227,68 +232,25 @@ class _HomeBodyState extends State<HomeBody> {
                 if (recent.isEmpty)
                   const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 14), child: Text('No workouts yet'))
                 else
-                  _LastWorkout(app: app, r: recent.first),
+                  DecoratedBox(
+                    decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.page))),
+                    child: WorkoutRow(app: app, r: recent.first),
+                  ),
               ]),
             ),
           ],
         ];
         return AppPage(
           subtitle: dayLabel(_now),
-          titleWidget: Text(firstDay ? 'Welcome' : 'Today', style: AppText.homeTitle),
-          actions: [calendar],
+          titleWidget: Text(!firstDay ? 'Today' : name == null ? 'Welcome' : 'Welcome, $name',
+              style: AppText.homeTitle, maxLines: 2, overflow: TextOverflow.ellipsis),
+          actions: [if (!firstDay) calendar],
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
             children: [for (final (i, c) in children.indexed) Padding(padding: EdgeInsets.only(top: i == 0 ? 0 : 10), child: c)],
           ),
         );
       },
-    );
-  }
-}
-
-class _LastWorkout extends StatelessWidget {
-  const _LastWorkout({required this.app, required this.r});
-
-  final AppLayer app;
-  final RecentWorkout r;
-
-  @override
-  Widget build(BuildContext context) {
-    final w = r.workout;
-    final minutes = w.duration?.inMinutes;
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => pushScreen<void>(context, WorkoutScreen(app: app, workoutId: w.id)),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.fromLTRB(14, 8, 12, 8),
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.page))),
-          child: Row(children: [
-            const AppIconChip(LucideIcons.dumbbell, dark: true, size: 36),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Workout', style: AppText.cardTitle),
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(
-                    [
-                      dayLabel(w.startedAt),
-                      if (minutes != null) '$minutes min',
-                      '${thousands(r.summary.volumeKg)} kg',
-                      if (r.personalRecords > 0) '${r.personalRecords} PR${r.personalRecords > 1 ? 's' : ''}',
-                    ].join(' · '),
-                    style: AppText.bodySmall,
-                  ),
-                ),
-              ]),
-            ),
-            const Icon(LucideIcons.chevronRight, size: 18, color: AppColors.inkFaint),
-          ]),
-        ),
-      ),
     );
   }
 }
@@ -327,8 +289,8 @@ class _WeekBars extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Builder(builder: (_) {
-                // Week i starts on the Monday (series.length - 1 - i) weeks before this week's Monday.
-                final s = DateTime(now.year, now.month, now.day - (now.weekday - 1) - 7 * (series.length - 1 - i));
+                // Week i is (series.length - 1 - i) weeks before this week.
+                final s = startOfWeek(DateTime(now.year, now.month, now.day - 7 * (series.length - 1 - i)), weekStartDay(context));
                 final last = i == series.length - 1;
                 return Text('${s.day}/${s.month}',
                     style: TextStyle(

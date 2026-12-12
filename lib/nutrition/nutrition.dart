@@ -40,11 +40,18 @@ class Nutrition {
 
   /// Creates a Food. A nutrient absent from [per100g] is stored as N/A.
   Future<Food> addFood(String name, FoodSource source, Nutrients per100g) async {
+    final food = await insertFood(name, source, per100g);
+    _changed();
+    return food;
+  }
+
+  /// [addFood] without the change notice, for use inside a transaction: a listener's query would
+  /// run on the closed transaction.
+  Future<Food> insertFood(String name, FoodSource source, Nutrients per100g) async {
     final id = await _db.into(_db.foods).insert(RawValuesInsertable({
       ...FoodsCompanion.insert(name: name, source: source).toColumns(true),
       ...nutrientColumns(per100g),
     }));
-    _changed();
     return Food(id, name, source, Map.of(per100g));
   }
 
@@ -59,6 +66,19 @@ class Nutrition {
         ServingsCompanion.insert(foodId: food.id, name: name, grams: grams, weighed: weighed));
     _changed();
     return Serving(id, name, grams, weighed);
+  }
+
+  /// Past entries keep their copy of the old Serving.
+  Future<void> updateServing(int id, String name, double grams, {required bool weighed}) async {
+    await (_db.update(_db.servings)..where((s) => s.id.equals(id)))
+        .write(ServingsCompanion(name: Value(name), grams: Value(grams), weighed: Value(weighed)));
+    _changed();
+  }
+
+  /// Past entries keep their copy of the Serving.
+  Future<void> deleteServing(int id) async {
+    await (_db.delete(_db.servings)..where((s) => s.id.equals(id))).go();
+    _changed();
   }
 
   Future<List<Serving>> servings(Food food) async {

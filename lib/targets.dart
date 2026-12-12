@@ -1,11 +1,11 @@
 enum Sex { male, female }
 
 enum ActivityLevel {
-  sedentary(1.2, 'Sedentary (little or no exercise)'),
-  light(1.375, 'Light (1–3 days a week)'),
-  moderate(1.55, 'Moderate (3–5 days a week)'),
-  active(1.725, 'Active (6–7 days a week)'),
-  veryActive(1.9, 'Very active (hard daily training or physical job)');
+  sedentary(1.2, 'Sedentary · little or no exercise'),
+  light(1.375, 'Light · exercise 1–3 days'),
+  moderate(1.55, 'Moderate · exercise 3–5 days'),
+  active(1.725, 'Active · exercise 6–7 days'),
+  veryActive(1.9, 'Very active · hard daily training or physical job');
 
   const ActivityLevel(this.factor, this.label);
   final double factor;
@@ -25,6 +25,8 @@ class Profile {
     required this.activity,
     required this.goal,
     required this.rateKgPerWeek,
+    this.name,
+    this.photoBase64,
   });
 
   final Sex sex;
@@ -36,6 +38,9 @@ class Profile {
 
   /// Always positive; [goal] gives the direction.
   final double rateKgPerWeek;
+
+  final String? name;
+  final String? photoBase64;
 
   /// One line for the Profile tab, such as "Lose 0.5 kg per week · 2209 kcal per day".
   String get goalSummary => '${goal.name[0].toUpperCase()}${goal.name.substring(1)}'
@@ -59,8 +64,8 @@ class Profile {
     }.round();
   }
 
-  List<Object> get _fields =>
-      [sex, ageYears, heightCm, weightKg, activity, goal, rateKgPerWeek];
+  List<Object?> get _fields =>
+      [sex, ageYears, heightCm, weightKg, activity, goal, rateKgPerWeek, name, photoBase64];
 
   @override
   bool operator ==(Object other) =>

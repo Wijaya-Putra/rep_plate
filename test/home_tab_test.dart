@@ -32,7 +32,7 @@ void main() {
     expect(find.text('Welcome'), findsOneWidget);
     expect(find.text('Nothing logged yet'), findsOneWidget);
     expect(find.text('Get started'), findsOneWidget);
-    expect(find.text('Log your first food'), findsOneWidget);
+    expect(find.text('Log your first meal'), findsOneWidget);
   });
 
   testWidgets('shows today, recent Workouts and the chart toggle', (tester) async {
@@ -50,7 +50,7 @@ void main() {
       final e = await app.workoutLog.addExercise(w, bench);
       await app.workoutLog.addSet(e, type: SetType.normal, weightKg: 80, reps: 5);
       clock.time = clock.time.add(const Duration(hours: 1));
-      await app.workoutLog.finishWorkout(w);
+      await app.workoutLog.finishWorkout(w, tickAll: true);
     });
     await tester.pumpWidget(ShadApp(home: HomeBody(app: app, now: DateTime(2026, 12, 10))));
     await settle(tester);

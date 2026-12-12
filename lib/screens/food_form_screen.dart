@@ -3,14 +3,19 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'barcode_screen.dart';
 import 'food_log_screen.dart';
 import 'scan_label_screen.dart';
+import 'serving_form_screen.dart';
 import 'meal_prompt_screen.dart';
+import 'meal_slot_sheet.dart';
+import 'quick_add_screen.dart';
 import 'saved_meals_screen.dart';
 import 'ui.dart';
 
-/// Add food: search the user's Foods, shortcuts, and the recent ones with a quick add.
+/// Add food: search the user's Foods, shortcuts, the recent ones, then the other saved ones. Each Food has a
+/// one-tap add with Undo.
 /// Logs on [day] (default today) into the Meal Slot [slot] (default from the time of day).
 class FoodPickerScreen extends StatefulWidget {
   const FoodPickerScreen({super.key, required this.app, this.day, this.slot, this.now});
@@ -29,9 +34,20 @@ class FoodPickerScreen extends StatefulWidget {
 class _FoodPickerScreenState extends State<FoodPickerScreen> {
   final _search = TextEditingController();
   late final DateTime _now = widget.now ?? DateTime.now();
-  late Future<(List<(Food, FoodLogEntry?)>, List<Food>)> _data = _load();
+  late Future<List<FoodPick>> _data = _load();
   List<MealSlot> _slots = [];
   late int? _slot = widget.slot;
+
+  /// True while [_slot] comes from the time of day.
+  late bool _slotFromTime = widget.slot == null;
+
+  /// Food ids under "Recent". The order stays after an add, so no row moves under the finger.
+  List<int> _recent = [];
+
+  /// Entries added from this screen and not undone.
+  /// [foodId] is null for a Quick Add.
+  final _added = <({int id, int? foodId, int slot})>[];
+  bool _adding = false;
 
   AppLayer get app => widget.app;
 
@@ -40,9 +56,6 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
     super.initState();
     _search.addListener(() => setState(() {}));
     app.addListener(_reload);
-    app.foodLog.mealSlots().then((s) {
-      if (mounted) setState(() => (_slots = s, _slot ??= defaultSlotFor(_now, s)));
-    });
   }
 
   @override
@@ -56,9 +69,25 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
         _data = _load();
       });
 
-  Future<(List<(Food, FoodLogEntry?)>, List<Food>)> _load() async {
-    final recent = await app.foodLog.recentFoods(limit: 6);
-    return ([for (final f in recent) (f, await app.foodLog.lastEntryOf(f.id))], await app.nutrition.foods());
+  Future<List<FoodPick>> _load() async {
+    final slots = await app.foodLog.mealSlots();
+    final picks = await app.foodLog.foodPicks();
+    final newest = picks.where((p) => p.lastUsed != null).toList()..sort((a, b) => b.lastUsed!.compareTo(a.lastUsed!));
+    if (mounted) {
+      setState(() {
+        _slots = slots;
+        if (!slots.any((s) => s.id == _slot)) {
+          _slot = defaultSlotFor(_now, slots);
+          _slotFromTime = true;
+        }
+        _recent = [
+          for (final p in newest.take(6))
+            if (!_recent.contains(p.food.id)) p.food.id,
+          ..._recent,
+        ];
+      });
+    }
+    return picks;
   }
 
   DateTime get _at {
@@ -66,42 +95,116 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
     return DateTime(d.year, d.month, d.day, _now.hour, _now.minute);
   }
 
-  String get _slotName => _slots.where((s) => s.id == _slot).firstOrNull?.name ?? '';
+  String _nameOf(int? slot) => _slots.where((s) => s.id == slot).firstOrNull?.name ?? '';
+  String get _slotName => _nameOf(_slot);
 
-  void _log(Food food) => pushScreen<void>(
-      context, EntryScreen(app: app, foodName: food.name, food: food, day: widget.day, slot: _slot, now: widget.now));
-
-  Future<void> _pickSlot() async {
-    final id = await pickOne<int>(context, 'Meal Slot', [for (final s in _slots) (s.id, s.name)]);
-    if (id != null) setState(() => _slot = id);
+  Future<void> _log(Food food) async {
+    final added = await pushScreen<AddedEntry>(
+        context, EntryScreen(app: app, foodName: food.name, food: food, day: widget.day, slot: _slot, now: widget.now));
+    if (added != null && mounted) _wasAdded(food.name, food.id, added);
   }
 
-  /// Logs the amount of the last entry of [food] into the chosen Meal Slot.
-  Future<void> _quickAdd(Food food, FoodLogEntry last) async {
-    final serving = last.serving;
-    final match = serving == null ? null : (await app.nutrition.servings(food)).where((s) => s.name == serving.name).firstOrNull;
-    if (match != null) {
-      await app.foodLog.logServing(food, match, count: serving!.count, at: _at, slot: _slot!);
-    } else {
-      await app.foodLog.log(food, grams: last.grams, at: _at, slot: _slot!);
+  Future<void> _pickSlot() async {
+    ShadToaster.of(context).hide(); // It would cover the popup. The green check still undoes an add.
+    final id = await pickMealSlot(context, app, day: _at, selected: _slot!, pickedAt: _slotFromTime ? _now : null);
+    if (id != null && mounted) setState(() => (_slot = id, _slotFromTime = false));
+  }
+
+  Future<void> _quickAdd(FoodPick pick) async {
+    if (_adding || _slot == null) return;
+    _adding = true;
+    final slot = _slot!;
+    try {
+      final id = await app.foodLog.logPick(pick, at: _at, slot: slot);
+      if (mounted) _wasAdded(pick.food.name, pick.food.id, (id: id, slot: slot));
+    } finally {
+      _adding = false;
     }
-    if (mounted) showToast(context, 'Added ${food.name} to $_slotName');
+  }
+
+  void _wasAdded(String name, int? foodId, AddedEntry entry) => _wereAdded(name, entry.slot, [(entry.id, foodId)]);
+
+  /// One Undo takes back all of [entries]: (entry id, Food id) each.
+  void _wereAdded(String name, int slot, List<(int, int?)> entries) {
+    if (!mounted || entries.isEmpty) return;
+    setState(() => _added.addAll([for (final (id, foodId) in entries) (id: id, foodId: foodId, slot: slot)]));
+    final toaster = ShadToaster.of(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    toaster.show(ShadToast(
+      alignment: Alignment.bottomCenter,
+      // Above the Done bar, or above the keyboard that covers it.
+      offset: Offset(16, keyboard > 0 ? keyboard + 12 : MediaQuery.viewPaddingOf(context).bottom + 92),
+      backgroundColor: AppColors.ink,
+      border: ShadBorder.none,
+      radius: BorderRadius.circular(14),
+      padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
+      actionPadding: EdgeInsets.zero,
+      closeIcon: const SizedBox.shrink(), // The default one is invisible and covers Undo.
+      description: Row(children: [
+        const Icon(LucideIcons.check, size: 20, color: AppColors.successBright),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text('$name added to ${_nameOf(slot)}',
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 15, color: AppColors.white)),
+        ),
+      ]),
+      action: ShadButton.ghost(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        foregroundColor: AppColors.primarySoft,
+        hoverForegroundColor: AppColors.primarySoft,
+        hoverBackgroundColor: AppColors.transparent,
+        onPressed: () => _undo([for (final (id, _) in entries) id], toaster),
+        child: const Text('Undo'),
+      ),
+    ));
+  }
+
+  /// The message can outlive this screen, so this also works after Done.
+  Future<void> _undo(List<int> ids, ShadToasterState toaster) async {
+    toaster.hide();
+    for (final id in ids) {
+      await app.foodLog.delete(id);
+    }
+    if (mounted) setState(() => _added.removeWhere((a) => ids.contains(a.id)));
   }
 
   Future<void> _newFood() async {
     final food = await pushScreen<Food>(context, FoodFormScreen(app: app));
-    if (food != null && mounted) _log(food);
+    if (food != null && mounted) await _log(food);
   }
 
   Future<void> _scanLabel() async {
     final food = await pushScreen<Food>(context, ScanLabelScreen(app: app));
-    if (food != null && mounted) _log(food);
+    if (food != null && mounted) await _log(food);
   }
 
   Future<void> _scanBarcode() async {
     final food = await pushScreen<Food>(context, BarcodeScreen(app: app));
-    if (food != null && mounted) _log(food);
+    if (food != null && mounted) await _log(food);
   }
+
+  Future<void> _justCalories() async {
+    final added = await pushScreen<(String, AddedEntry)>(
+        context, QuickAddScreen(app: app, day: widget.day, slot: _slot, now: widget.now));
+    if (added != null && mounted) _wasAdded(added.$1, null, added.$2);
+  }
+
+  Future<void> _mealPhoto() async {
+    final saved =
+        await pushScreen<bool>(context, MealPromptScreen(app: app, day: widget.day, slot: _slot, now: widget.now));
+    if (saved == true && mounted) Navigator.of(context).pop(); // Back to the food diary.
+  }
+
+  Future<void> _savedMeals() => pushScreen<void>(
+      context,
+      SavedMealsScreen(
+          app: app,
+          day: widget.day,
+          slot: _slot,
+          now: widget.now,
+          onLogged: (meal, slot, entries) => _wereAdded(meal.name, slot, entries)));
 
   Widget _shortcut(String label, IconData icon, VoidCallback onTap, {bool blue = false}) => GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -124,47 +227,194 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
         ),
       );
 
-  Widget _row(Food f, String subtitle, VoidCallback onAdd, {required bool last}) => Container(
-        constraints: const BoxConstraints(minHeight: 60),
-        decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: AppColors.segmentTrack))),
-        child: Row(children: [
-          Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _log(f),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  String _lastUsed(DateTime d) {
+    final word = dayWord(d, _now);
+    return ' · last used ${word == 'Today' || word == 'Yesterday' ? word.toLowerCase() : word}';
+  }
+
+  /// [result]: a search result, which also shows the source and the last use.
+  Widget _row(FoodPick p, {bool result = false}) {
+    final f = p.food;
+    final added = _added.where((a) => a.foodId == f.id && a.slot == _slot).lastOrNull;
+    return Container(
+      constraints: const BoxConstraints(minHeight: 60),
+      padding: result ? const EdgeInsets.fromLTRB(16, 6, 8, 6) : const EdgeInsets.symmetric(vertical: 6),
+      child: Row(children: [
+        Expanded(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _log(f),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Wrap(spacing: 6, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 Text(f.name, style: AppText.body),
-                const SizedBox(height: 2),
-                Text(subtitle, style: AppText.bodySmall),
+                if (result)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(color: AppColors.divider, borderRadius: BorderRadius.circular(999)),
+                    child: Text(
+                        switch (f.source) {
+                          FoodSource.label => 'Label',
+                          FoodSource.estimate => 'Estimate',
+                          FoodSource.mealPhoto => 'Meal photo',
+                          FoodSource.tkpi => 'TKPI',
+                          FoodSource.barcode => 'Barcode',
+                          FoodSource.quickAdd => 'Quick add', // No Food has this source.
+                        },
+                        style: AppText.caption.copyWith(fontWeight: FontWeight.w600)),
+                  ),
               ]),
+              const SizedBox(height: 2),
+              Text(
+                  '${p.amountText} · ${p.kcal == null ? 'N/A' : '${formatAmount(p.kcal!)} kcal'}'
+                  '${result && p.lastUsed != null ? _lastUsed(p.lastUsed!) : ''}',
+                  style: AppText.bodySmall),
+            ]),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Semantics(
+          button: true,
+          label: added == null ? 'Quick add ${f.name} to $_slotName' : '${f.name} added. Undo',
+          child: GestureDetector(
+            onTap: () => added == null ? _quickAdd(p) : _undo([added.id], ShadToaster.of(context)),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration:
+                  BoxDecoration(color: added == null ? AppColors.primaryTint : AppColors.success, shape: BoxShape.circle),
+              child: added == null
+                  ? const Icon(LucideIcons.plus, size: 20, color: AppColors.primary)
+                  : const Icon(LucideIcons.check, size: 20, color: AppColors.white),
             ),
           ),
-          Semantics(
-            button: true,
-            label: 'Quick add ${f.name} to $_slotName',
-            child: GestureDetector(
-              onTap: onAdd,
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: const BoxDecoration(color: AppColors.primaryTint, shape: BoxShape.circle),
-                child: const Icon(LucideIcons.plus, size: 20, color: AppColors.primary),
-              ),
-            ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _searchField() {
+    ShadBorder border(Color color) =>
+        ShadBorder.all(width: 2, color: color, radius: BorderRadius.circular(AppRadius.input));
+    return Stack(children: [
+      ShadInput(
+        controller: _search,
+        placeholder: const Text('Search foods'),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        leading: const Icon(LucideIcons.search, size: 20, color: AppColors.inkFaint),
+        trailing: _search.text.isEmpty ? null : const SizedBox(width: 28),
+        decoration: ShadDecoration(
+          color: AppColors.card,
+          border: border(AppColors.card),
+          focusedBorder: border(AppColors.primary),
+          secondaryFocusedBorder: ShadBorder.none,
+        ),
+      ),
+      if (_search.text.isNotEmpty)
+        Positioned(
+          right: 2,
+          top: 0,
+          bottom: 0,
+          child: Center(
+            child: AppIconButton(
+                icon: LucideIcons.x, tooltip: 'Clear search', color: AppColors.inkMuted, onPressed: _search.clear),
           ),
+        ),
+    ]);
+  }
+
+  List<Widget> _results(List<FoodPick> found) {
+    Widget button(String label, IconData icon, VoidCallback onTap) => Expanded(
+          child: ShadButton(
+              height: 48,
+              backgroundColor: AppColors.card,
+              hoverBackgroundColor: AppColors.divider,
+              foregroundColor: AppColors.ink,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              leading: Icon(icon, size: 18, color: AppColors.primaryDark),
+              onPressed: onTap,
+              child: fitLabel(Text(label))),
+        );
+    return [
+      Text('${found.length} food${found.length == 1 ? '' : 's'}', style: AppText.label),
+      const SizedBox(height: 10),
+      AppGroup(children: [for (final p in found) _row(p, result: true)]),
+      const SizedBox(height: 16),
+      const Text("Can't find it?", style: AppText.label),
+      const SizedBox(height: 10),
+      Row(children: [
+        button('Scan label', LucideIcons.scanText, _scanLabel),
+        const SizedBox(width: 10),
+        button('New food', LucideIcons.plus, _newFood),
+      ]),
+    ];
+  }
+
+  Widget _noResults(String query) => AppCard(
+        padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+        child: Column(children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(color: AppColors.divider, borderRadius: BorderRadius.circular(16)),
+            child: const Icon(LucideIcons.search, size: 28, color: AppColors.inkMuted),
+          ),
+          const SizedBox(height: 12),
+          Text('No food called “$query”',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          const Text('Add it once and it shows up in search from then on.',
+              style: TextStyle(fontSize: 14, height: 20 / 14, color: AppColors.inkMuted), textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          AppButton('Scan the label', icon: LucideIcons.scanText, onPressed: _scanLabel),
+          const SizedBox(height: 8),
+          AppButton('Type it in', kind: AppButtonKind.tint, icon: LucideIcons.pencil, onPressed: _newFood),
+          const SizedBox(height: 8),
+          AppButton('Estimate from a meal photo', kind: AppButtonKind.outline, onPressed: _mealPhoto),
+          ShadButton.link(
+              height: 44,
+              foregroundColor: AppColors.primaryDark,
+              onPressed: _justCalories,
+              child: fitLabel(const Text('Just add calories'))),
         ]),
       );
 
-  String _per100(Food f) {
-    final k = f.per100g[Nutrient.energyKcal];
-    return k == null ? 'N/A per 100 g' : '${formatAmount(k)} kcal per 100 g';
+  List<Widget> _start(List<FoodPick> picks) {
+    final recent = [for (final id in _recent) ...picks.where((p) => p.food.id == id && p.lastUsed != null)];
+    final saved = picks.where((p) => !_recent.contains(p.food.id) || p.lastUsed == null).toList();
+    List<Widget> section(String title, List<FoodPick> foods) => [
+          if (foods.isNotEmpty) ...[
+            Padding(padding: const EdgeInsets.only(top: 20, bottom: 4), child: Text(title, style: AppText.cardTitle)),
+            for (final (i, p) in foods.indexed) ...[
+              if (i > 0) const ColoredBox(color: AppColors.segmentTrack, child: SizedBox(height: 1)),
+              _row(p),
+            ],
+          ],
+        ];
+    return [
+      GridView.count(
+        crossAxisCount: 2,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        mainAxisExtent: 64,
+        children: [
+          _shortcut('Scan label', LucideIcons.scanText, _scanLabel, blue: true),
+          _shortcut('Meal photo', LucideIcons.camera, _mealPhoto, blue: true),
+          _shortcut('Saved Meals', LucideIcons.bookmark, _savedMeals),
+          _shortcut('New food', LucideIcons.filePlus, _newFood),
+        ],
+      ),
+      ...section('Recent', recent),
+      ...section('Saved Foods', saved),
+    ];
   }
 
   @override
   Widget build(BuildContext context) => AppPage(
         title: 'Add food',
         actions: [
-          AppIconButton(icon: LucideIcons.scanText, tooltip: 'Add from label photo', onPressed: _scanLabel),
+          AppIconButton(icon: LucideIcons.scanBarcode, tooltip: 'Scan barcode', onPressed: _scanBarcode),
           Semantics(
             button: true,
             label: 'Meal Slot: $_slotName. Change',
@@ -186,76 +436,32 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
             ),
           ),
         ],
-        body: ListenableBuilder(
-          listenable: _search,
-          builder: (context, _) => FutureBuilder(
-            future: _data,
-            builder: (context, snapshot) {
-              if (!snapshot.hasData) return const AppLoading();
-              final (recent, foods) = snapshot.data!;
-              final q = _search.text.trim().toLowerCase();
-              final lastOf = {for (final (f, e) in recent) f.id: e};
-              final shown = q.isEmpty
-                  ? [for (final (f, _) in recent) f]
-                  : [for (final f in foods) if (f.name.toLowerCase().contains(q)) f];
-              final others = q.isEmpty ? [for (final f in foods) if (!lastOf.containsKey(f.id)) f] : <Food>[];
-              Widget heading(String t) => Padding(
-                  padding: const EdgeInsets.only(top: 8, bottom: 4), child: Text(t, style: AppText.cardTitle));
-              Widget rows(List<Food> list) => Column(children: [
-                    for (final (i, f) in list.indexed)
-                      if (lastOf[f.id] case final last?)
-                        _row(
-                            f,
-                            '${last.serving == null ? '${formatAmount(last.grams)} g' : '${formatAmount(last.serving!.count)} serving${last.serving!.count == 1 ? '' : 's'}'}'
-                            '${f.per100g[Nutrient.energyKcal] == null ? '' : ' · ${formatAmount(f.per100g[Nutrient.energyKcal]! * last.grams / 100)} kcal'}',
-                            () => _quickAdd(f, last),
-                            last: i == list.length - 1)
-                      else
-                        _row(f, _per100(f), () => _log(f), last: i == list.length - 1),
-                  ]);
-              return ListView(padding: const EdgeInsets.all(16), children: [
-                ShadInput(
-                  controller: _search,
-                  placeholder: const Text('Search foods'),
-                  leading: const Icon(LucideIcons.search, size: 20, color: AppColors.inkFaint),
-                  decoration: ShadDecoration(color: AppColors.card, border: ShadBorder.none),
-                ),
-                const SizedBox(height: 12),
-                GridView.count(
-                  crossAxisCount: 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  mainAxisExtent: 64,
-                  children: [
-                    _shortcut('Scan label', LucideIcons.scanText, _scanLabel, blue: true),
-                    _shortcut('Food photo', LucideIcons.camera,
-                        () => pushScreen<void>(context, MealPromptScreen(app: app, day: widget.day, slot: _slot, now: widget.now)),
-                        blue: true),
-                    _shortcut('Saved Meals', LucideIcons.bookmark, () => pushScreen<void>(context, SavedMealsScreen(app: app))),
-                    _shortcut('New food', LucideIcons.filePlus, _newFood),
-                    _shortcut('Scan barcode', LucideIcons.scanBarcode, _scanBarcode),
-                  ],
-                ),
-                if (foods.isEmpty)
-                  const Padding(padding: EdgeInsets.only(top: 24), child: Center(child: Text('No Foods yet. Create one.')))
-                else if (q.isNotEmpty && shown.isEmpty)
-                  const Padding(padding: EdgeInsets.only(top: 24), child: Center(child: Text('No Food matches.')))
-                else ...[
-                  if (shown.isNotEmpty) ...[heading(q.isEmpty ? 'Recent' : 'Results'), rows(shown)],
-                  if (others.isNotEmpty) ...[heading('All Foods'), rows(others)],
-                ],
-              ]);
-            },
-          ),
+        footer: _added.isEmpty
+            ? null
+            : AppButton('Done · ${_added.length} added', onPressed: () => Navigator.of(context).maybePop()),
+        body: FutureBuilder(
+          future: _data,
+          builder: (context, snapshot) {
+            final picks = snapshot.data;
+            if (picks == null) return const AppLoading();
+            final query = _search.text.trim();
+            final found = picks.where((p) => p.food.name.toLowerCase().contains(query.toLowerCase())).toList();
+            return ListView(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12), children: [
+              _searchField(),
+              const SizedBox(height: 12),
+              if (query.isEmpty) ..._start(picks) else if (found.isEmpty) _noResults(query) else ..._results(found),
+            ]);
+          },
         ),
       );
 }
 
 /// Creates a Food by hand, or edits [food]. An empty nutrient field is N/A. Pops with the new Food.
 class FoodFormScreen extends StatefulWidget {
-  const FoodFormScreen({super.key, required this.app, this.food, this.draft});
+  const FoodFormScreen({super.key, required this.app, this.food, this.draft, this.save = 'Save and log it'});
+
+  /// The label of the button that makes a new Food.
+  final String save;
 
   final AppLayer app;
   final Food? food;
@@ -272,13 +478,42 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
   late final _name = TextEditingController(text: (widget.food ?? widget.draft)?.name);
   late final _values = {
     for (final n in Nutrient.values)
-      n: TextEditingController(text: switch ((widget.food ?? widget.draft)?.per100g[n]) {
-        null => '',
-        final v => v.toString().replaceAll(RegExp(r'\.0$'), ''),
-      }),
+      n: TextEditingController(text: plainNumber((widget.food ?? widget.draft)?.per100g[n])),
   };
   late FoodSource _source = (widget.food ?? widget.draft)?.source ?? FoodSource.label;
   bool _applyToPastEntries = false;
+  List<Serving> _servings = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadServings();
+  }
+
+  Future<void> _loadServings() async {
+    final food = widget.food;
+    if (food == null) return;
+    final s = await widget.app.nutrition.servings(food);
+    if (mounted) setState(() => _servings = s);
+  }
+
+  /// Adds a Serving when [s] is null.
+  Future<void> _editServing(Serving? s) async {
+    await pushScreen<Serving>(context, ServingFormScreen(app: widget.app, food: widget.food!, serving: s));
+    await _loadServings();
+  }
+
+  Future<void> _delete() async {
+    final food = widget.food!;
+    final ok = await confirmDialog(context,
+        title: 'Delete ${food.name}?',
+        body: 'Entries already logged stay. Saved Meals lose this food.',
+        confirm: 'Delete',
+        destructive: true);
+    if (!ok) return;
+    await widget.app.foodLog.deleteFood(food.id);
+    if (mounted) Navigator.of(context).pop();
+  }
 
   @override
   void dispose() {
@@ -335,9 +570,9 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
   Widget build(BuildContext context) {
     final editing = widget.food != null;
     return AppPage(
-      title: editing ? 'Edit Food' : 'New Food',
+      title: editing ? 'Edit food' : 'New Food',
       close: true,
-      footer: AppButton('Save food', onPressed: _save),
+      footer: AppButton(editing ? 'Save changes' : widget.save, onPressed: _save),
       body: ShadForm(
         key: _form,
         child: ListView(
@@ -352,12 +587,12 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(AppRadius.input)),
                   child: const Row(children: [
-                    Icon(LucideIcons.scanText, size: 22, color: Color(0xFF1E3A8A)),
+                    Icon(LucideIcons.scanText, size: 22, color: AppColors.primaryInk),
                     SizedBox(width: 12),
                     Expanded(
                         child: Text('Fill in from a label photo',
-                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF1E3A8A)))),
-                    Icon(LucideIcons.chevronRight, size: 18, color: Color(0xFF1E3A8A)),
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.primaryInk))),
+                    Icon(LucideIcons.chevronRight, size: 18, color: AppColors.primaryInk),
                   ]),
                 ),
               ),
@@ -382,6 +617,17 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
               onChanged: (s) => setState(() => _source = s),
             ),
             const SizedBox(height: 12),
+            if (editing) ...[
+              const Text('Serving sizes', style: AppText.cardTitle),
+              const SizedBox(height: 8),
+              AppGroup(children: [
+                for (final s in _servings)
+                  AppTile(
+                      title: s.name, subtitle: servingLine(s, widget.food!.per100g), onTap: () => _editServing(s)),
+                AppTile(title: '+ Add serving', trailing: const SizedBox.shrink(), onTap: () => _editServing(null)),
+              ]),
+              const SizedBox(height: 12),
+            ],
             AppGroup(children: [
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -424,6 +670,11 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
                   ]),
                 ),
             ]),
+            // TKPI Foods come with the app; the user did not make them.
+            if (editing && widget.food!.source != FoodSource.tkpi) ...[
+              const SizedBox(height: 14),
+              DeleteRow('Delete food', onTap: _delete),
+            ],
           ],
         ),
       ),

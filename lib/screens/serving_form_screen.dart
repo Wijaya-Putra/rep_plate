@@ -3,18 +3,20 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'food_log_screen.dart';
 import 'ui.dart';
 
-/// Adds a Serving to [food], such as "1 potong = 25 g". Pops with the new Serving.
+/// Adds a Serving to [food], such as "1 potong = 25 g", or edits [serving]. Pops with the saved Serving.
 class ServingFormScreen extends StatefulWidget {
-  const ServingFormScreen({super.key, required this.app, required this.food, this.grams});
+  const ServingFormScreen({super.key, required this.app, required this.food, this.grams, this.serving});
 
   final AppLayer app;
   final Food food;
 
   /// Weight to start with, such as the amount typed on the Log food screen.
   final double? grams;
+  final Serving? serving;
 
   @override
   State<ServingFormScreen> createState() => _ServingFormScreenState();
@@ -22,9 +24,10 @@ class ServingFormScreen extends StatefulWidget {
 
 class _ServingFormScreenState extends State<ServingFormScreen> {
   final _form = GlobalKey<ShadFormState>();
-  final _name = TextEditingController();
-  late final _grams = TextEditingController(text: widget.grams?.toString().replaceAll(RegExp(r'\.0$'), ''));
-  bool _weighed = true;
+  late final _name = TextEditingController(text: widget.serving?.name);
+  late final _grams = TextEditingController(
+      text: plainNumber(widget.serving?.grams ?? widget.grams));
+  late bool _weighed = widget.serving?.weighed ?? true;
 
   @override
   void dispose() {
@@ -35,9 +38,27 @@ class _ServingFormScreenState extends State<ServingFormScreen> {
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
-    final s = await widget.app.nutrition
-        .addServing(widget.food, _name.text.trim(), parseNumber(_grams.text)!, weighed: _weighed);
+    final nutrition = widget.app.nutrition;
+    final name = _name.text.trim();
+    final grams = parseNumber(_grams.text)!;
+    final old = widget.serving;
+    final Serving s;
+    if (old == null) {
+      s = await nutrition.addServing(widget.food, name, grams, weighed: _weighed);
+    } else {
+      await nutrition.updateServing(old.id, name, grams, weighed: _weighed);
+      s = Serving(old.id, name, grams, _weighed);
+    }
     if (mounted) Navigator.of(context).pop(s);
+  }
+
+  Future<void> _delete() async {
+    final old = widget.serving!;
+    final ok = await confirmDialog(context,
+        title: 'Delete ${old.name}?', body: 'Entries already logged stay.', confirm: 'Delete', destructive: true);
+    if (!ok) return;
+    await widget.app.nutrition.deleteServing(old.id);
+    if (mounted) Navigator.of(context).pop();
   }
 
   @override
@@ -54,7 +75,7 @@ class _ServingFormScreenState extends State<ServingFormScreen> {
     final g = parseNumber(_grams.text);
     final name = _name.text.trim();
     return AppPage(
-      title: 'New serving',
+      title: widget.serving == null ? 'New serving' : 'Edit serving',
       close: true,
       footer: AppButton('Save serving', onPressed: _save),
       body: ShadForm(
@@ -99,6 +120,7 @@ class _ServingFormScreenState extends State<ServingFormScreen> {
                     style: AppText.cardTitle.copyWith(fontSize: 14)),
               ]),
             ),
+            if (widget.serving != null) ...[gap, DeleteRow('Delete serving', onTap: _delete)],
           ],
         ),
       ),

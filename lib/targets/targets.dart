@@ -18,8 +18,21 @@ class DailyTargets {
   final Set<Target> overridden;
 }
 
+/// The targets for [p]: the values set by hand in [o], else protein 2.0 g per kg, fat 25 % of kcal, carbohydrates the rest.
+DailyTargets targetsFor(Profile p, [TargetOverrideRow? o]) {
+  final kcal = o?.kcal ?? p.calorieTarget;
+  final protein = o?.proteinG ?? 2.0 * p.weightKg;
+  final fat = o?.fatG ?? kcal * 0.25 / 9;
+  final carbs = o?.carbsG ?? (kcal - protein * 4 - fat * 9).clamp(0, double.infinity) / 4;
+  return DailyTargets(kcal, protein.round(), fat.round(), carbs.round(), {
+    if (o?.kcal != null) Target.kcal,
+    if (o?.proteinG != null) Target.proteinG,
+    if (o?.fatG != null) Target.fatG,
+    if (o?.carbsG != null) Target.carbsG,
+  });
+}
+
 /// Calorie Target and macro targets: defaults from the profile, or the user's overrides.
-/// Defaults: protein 2.0 g per kg, fat 25 % of kcal, carbohydrates the rest.
 class Targets {
   Targets(this._db, this._changed, this._profile);
 
@@ -34,17 +47,7 @@ class Targets {
 
   Future<DailyTargets?> _compute(TargetOverrideRow? o) async {
     final p = await _profile();
-    if (p == null) return null;
-    final kcal = o?.kcal ?? p.calorieTarget;
-    final protein = o?.proteinG ?? 2.0 * p.weightKg;
-    final fat = o?.fatG ?? kcal * 0.25 / 9;
-    final carbs = o?.carbsG ?? (kcal - protein * 4 - fat * 9).clamp(0, double.infinity) / 4;
-    return DailyTargets(kcal, protein.round(), fat.round(), carbs.round(), {
-      if (o?.kcal != null) Target.kcal,
-      if (o?.proteinG != null) Target.proteinG,
-      if (o?.fatG != null) Target.fatG,
-      if (o?.carbsG != null) Target.carbsG,
-    });
+    return p == null ? null : targetsFor(p, o);
   }
 
   /// Sets [target] by hand. A null [value] resets it to the default.

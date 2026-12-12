@@ -4,34 +4,33 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
+import 'exercise_options.dart';
 import 'exercises_screen.dart';
+import 'format_home.dart' show thousands;
+import 'routines_screen.dart' show askRoutineName;
 import 'ui.dart';
+import 'workout_popups.dart';
 
 /// "12min 41s", or "1h 5min" from one hour.
 String _duration(Duration d) => d.inHours > 0
     ? '${d.inHours}h ${d.inMinutes % 60}min'
     : '${d.inMinutes}min ${(d.inSeconds % 60).toString().padLeft(2, '0')}s';
 
-String _date(DateTime t) =>
-    '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')} '
-    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-
-String _num(num? v) =>
-    v == null ? '' : v.toString().replaceAll(RegExp(r'\.0$'), '');
-
 /// The same Set in the last Workout, e.g. "80 kg × 5".
 String _previous(WorkoutSet s) => [
-  if (s.weightKg != null) '${_num(s.weightKg)} kg',
+  if (s.weightKg != null) '${plainNumber(s.weightKg)} kg',
   if (s.reps != null) '${s.reps}',
   if (s.durationSeconds != null) '${s.durationSeconds! ~/ 60} min',
-  if (s.distanceKm != null) '${_num(s.distanceKm)} km',
+  if (s.distanceKm != null) '${plainNumber(s.distanceKm)} km',
 ].join(' × ');
 
-/// One input column of a Set row: header label, flex share, and how it reads and writes a Set.
-typedef _Column = ({String label, int flex, double width});
+/// One input column of a Set row: header label, flex share and input width.
+typedef SetColumn = ({String label, int flex, double width});
 
-List<_Column> _columns(ExerciseType t) {
-  final cols = <_Column>[
+/// The input columns of a Set row. The Routine editor uses the labels too.
+List<SetColumn> setColumns(ExerciseType t) {
+  final cols = <SetColumn>[
     if (t.hasWeight)
       (
         label: t == ExerciseType.weightedBodyweight
@@ -52,7 +51,7 @@ List<_Column> _columns(ExerciseType t) {
       : cols;
 }
 
-/// A live Workout (with Finish) or a past Workout (with start time and duration edits).
+/// The Workout in progress, with Finish.
 class WorkoutScreen extends StatelessWidget {
   const WorkoutScreen({super.key, required this.app, required this.workoutId});
 
@@ -69,54 +68,60 @@ class WorkoutScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _delete(BuildContext context) async {
-    final ok = await showShadDialog<bool>(
-      context: context,
-      builder: (context) => ShadDialog.alert(
-        title: const Text('Delete this Workout?'),
-        actions: [
-          ShadButton.outline(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          ShadButton.destructive(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !context.mounted) return;
-    Navigator.of(context).pop();
-    await app.workoutLog.deleteWorkout(workoutId);
+  Future<void> _options(BuildContext context, Workout w) async {
+    final choice = await pickOne<String>(context, w.name, [
+      ('rename', 'Rename workout'),
+      ('discard', 'Discard workout'),
+    ]);
+    if (!context.mounted) return;
+    if (choice == 'rename') {
+      final name = await askRoutineName(context, 'Rename workout', w.name);
+      if (name != null) await app.workoutLog.renameWorkout(workoutId, name);
+      return;
+    }
+    if (choice == 'discard') {
+      final ok = await confirmDiscard(context, w);
+      if (!ok || !context.mounted) return;
+      Navigator.of(context).pop();
+      await app.workoutLog.deleteWorkout(workoutId);
+    }
   }
 
-  Future<void> _editTimes(BuildContext context, Workout w) async {
-    final date = await pickDate(
+  Future<void> _finish(BuildContext context) async {
+    final w = await app.workoutLog.workout(workoutId);
+    if (!context.mounted) return;
+    final unticked = [
+      for (final e in w.exercises) ...e.sets.where((s) => !s.done),
+    ].length;
+    final tickAll = unticked == 0 ? false : await askUnticked(context, unticked);
+    if (tickAll == null) return;
+    await app.workoutLog.finishWorkout(workoutId, tickAll: tickAll);
+    if (!context.mounted) return;
+    await showAppSheet<void>(
       context,
-      title: 'Start date',
-      initial: w.startedAt,
-      first: DateTime(2000),
-      last: DateTime(2100),
+      (_) => WorkoutCompleteSheet(app: app, workoutId: workoutId),
     );
-    if (date == null || !context.mounted) return;
-    final time = await pickTime(context, w.startedAt);
-    if (time == null || !context.mounted) return;
-    final minutes = await showShadDialog<int>(
-      context: context,
-      builder: (_) => _MinutesDialog(initial: w.duration!.inMinutes),
-    );
-    if (minutes == null) return;
-    await app.workoutLog.editWorkout(
-      workoutId,
-      startedAt: DateTime(
-        date.year,
-        date.month,
-        date.day,
-        time.hour,
-        time.minute,
-      ),
-      duration: Duration(minutes: minutes),
+    if (context.mounted) Navigator.of(context).pop();
+  }
+
+  /// Ticks a Set of the live Workout. A new Personal Record shows a message.
+  Future<void> _tick(BuildContext context, int setId, bool done) async {
+    await app.workoutLog.tickSet(setId, done: done);
+    if (!done) return;
+    final record = await app.trainingStats.newRecord(workoutId, setId);
+    if (record != null && context.mounted) showNewRecord(context, record);
+  }
+
+  /// The Superset place of [e]. Supersets are lettered A, B... from the top.
+  SupersetPlace? _superset(Workout w, LoggedExercise e) {
+    final group = e.supersetGroup;
+    if (group == null) return null;
+    final i = w.exercises.indexOf(e);
+    return (
+      letter: w.supersetLetter(group),
+      first: w.exercises.indexWhere((o) => o.supersetGroup == group) == i,
+      joined: i > 0 && w.exercises[i - 1].supersetGroup == group,
+      rest: w.lastOfSuperset(e),
     );
   }
 
@@ -130,14 +135,12 @@ class WorkoutScreen extends StatelessWidget {
         if (w == null || identical(w, _deleted)) {
           return const AppLoading();
         }
-        final live = w.duration == null;
         final list = ColoredBox(
           color: AppColors.card,
           child: ListView(
             padding: const EdgeInsets.only(bottom: 16),
             children: [
               _Stats(workout: w),
-              if (!live) _CaloriesBurnt(app: app, workoutId: workoutId),
               for (final (i, e) in w.exercises.indexed)
                 ExerciseSection(
                   app: app,
@@ -146,10 +149,14 @@ class WorkoutScreen extends StatelessWidget {
                   count: w.exercises.length,
                   onMove: app.workoutLog.moveExercise,
                   onRemove: app.workoutLog.removeExercise,
+                  onOptions: () => showExerciseOptions(context, app, w, e),
+                  superset: _superset(w, e),
+                  onRest: () => showRestSheet(context, app, w.lastOfSuperset(e), forWorkout: true),
+                  onNote: () => editNote(context, app, e),
                   onAddSet: app.workoutLog.addSet,
                   onSaveSet: app.workoutLog.updateSet,
                   onRemoveSet: app.workoutLog.removeSet,
-                  onTick: app.workoutLog.tickSet,
+                  onTick: (id, {done = true}) => _tick(context, id, done),
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -161,35 +168,9 @@ class WorkoutScreen extends StatelessWidget {
                   onTap: () => _addExercise(context),
                 ),
               ),
-              if (live)
-                ShadButton.ghost(
-                  onPressed: () => _delete(context),
-                  child: const Text(
-                    'Delete Workout',
-                    style: TextStyle(color: AppColors.destructive),
-                  ),
-                ),
             ],
           ),
         );
-        if (!live) {
-          return AppPage(
-            title: _date(w.startedAt),
-            actions: [
-              AppIconButton(
-                icon: LucideIcons.clock,
-                tooltip: 'Edit start time and duration',
-                onPressed: () => _editTimes(context, w),
-              ),
-              AppIconButton(
-                icon: LucideIcons.trash2,
-                tooltip: 'Delete Workout',
-                onPressed: () => _delete(context),
-              ),
-            ],
-            body: list,
-          );
-        }
         return ColoredBox(
           color: AppColors.card,
           child: SafeArea(
@@ -215,19 +196,16 @@ class WorkoutScreen extends StatelessWidget {
                           ),
                         ),
                       ),
+                      AppIconButton(
+                        icon: LucideIcons.ellipsis,
+                        tooltip: 'Workout options',
+                        onPressed: () => _options(context, w),
+                      ),
+                      const SizedBox(width: 4),
                       ShadButton(
                         height: 44,
                         padding: const EdgeInsets.symmetric(horizontal: 20),
-                        onPressed: () async {
-                          await app.workoutLog.finishWorkout(workoutId);
-                          if (!context.mounted) return;
-                          await showAppSheet<void>(
-                            context,
-                            (sheet) =>
-                                _CompleteSheet(app: app, workoutId: workoutId),
-                          );
-                          if (context.mounted) Navigator.of(context).pop();
-                        },
+                        onPressed: () => _finish(context),
                         child: const Text('Finish'),
                       ),
                     ],
@@ -319,7 +297,7 @@ class _Stats extends StatelessWidget {
                     ),
                   ),
                 ),
-          _cell('Volume', '${_num(volume.round())} kg'),
+          _cell('Volume', '${plainNumber(volume.round())} kg'),
           _cell('Sets', '${done.length}'),
         ],
       ),
@@ -369,21 +347,19 @@ class BlockButton extends StatelessWidget {
   );
 }
 
-String _rest(Duration d) {
-  final m = d.inMinutes, s = d.inSeconds % 60;
-  return [if (m > 0) '${m}min', if (s > 0 || m == 0) '${s}s'].join(' ');
-}
-
 /// Saves a Set's type and fields (a null field is cleared).
 typedef SaveSet = void Function(int setId,
     {required SetType type, double? weightKg, int? reps, int? durationSeconds, double? distanceKm});
 
-/// Adds a Set to one Exercise of a Workout or Routine.
+/// Adds a Set to one Exercise of a Workout.
 typedef AddSet = Future<int> Function(int itemId,
     {SetType type, double? weightKg, int? reps, int? durationSeconds, double? distanceKm});
 
-/// One Exercise with its Set table. The Workout and the Routine editor both use it.
-/// The Routine editor passes no [onTick], so the tick column stays empty.
+/// Where an Exercise is in its Superset. [first] is its top Exercise, [joined] follows one of the same
+/// Superset, [rest] is the Exercise whose rest time runs for the whole Superset.
+typedef SupersetPlace = ({String letter, bool first, bool joined, LoggedExercise rest});
+
+/// One Exercise of a Workout with its Set table.
 class ExerciseSection extends StatelessWidget {
   const ExerciseSection({
     super.key,
@@ -396,7 +372,11 @@ class ExerciseSection extends StatelessWidget {
     required this.onAddSet,
     required this.onSaveSet,
     required this.onRemoveSet,
-    this.onTick,
+    required this.onRest,
+    this.onOptions,
+    required this.onNote,
+    required this.onTick,
+    this.superset,
   });
 
   final AppLayer app;
@@ -405,10 +385,19 @@ class ExerciseSection extends StatelessWidget {
   final AddSet onAddSet;
   final SaveSet onSaveSet;
   final Future<void> Function(int setId) onRemoveSet;
-  final void Function(int setId, {bool done})? onTick;
+  final void Function(int setId, {bool done}) onTick;
+  final VoidCallback onRest;
+
+  /// Opens the options of a live Workout; null shows the short move and remove menu.
+  final VoidCallback? onOptions;
+
+  final VoidCallback onNote;
   final LoggedExercise logged;
   final int index;
   final int count;
+
+  /// Null when not in a Superset.
+  final SupersetPlace? superset;
 
   Future<void> _options(BuildContext context) async {
     final choice = await pickOne<String>(context, logged.exercise.name, [
@@ -426,18 +415,10 @@ class ExerciseSection extends StatelessWidget {
     }
   }
 
-  Future<void> _pickRest(BuildContext context) async {
-    final d = await pickOne<Duration>(context, 'Rest Timer', [
-      for (final s in [30, 45, 60, 90, 120, 150, 180, 300])
-        (Duration(seconds: s), _rest(Duration(seconds: s))),
-    ]);
-    if (d != null) await app.restTimer.setDuration(d);
-  }
-
   @override
   Widget build(BuildContext context) {
     final type = logged.exercise.type;
-    final cols = _columns(type);
+    final cols = setColumns(type);
     Widget head(String text, int flex) => Expanded(
       flex: flex,
       child: Center(
@@ -461,8 +442,18 @@ class ExerciseSection extends StatelessWidget {
       decoration: BoxDecoration(
         border: index == 0
             ? null
-            : const Border(top: BorderSide(color: AppColors.divider, width: 8)),
+            : Border(
+                top: superset?.joined ?? false
+                    ? const BorderSide(color: AppColors.supersetTint, width: 2)
+                    : const BorderSide(color: AppColors.divider, width: 8),
+              ),
       ),
+      // Painted over the edge, so the content does not move.
+      foregroundDecoration: superset == null
+          ? null
+          : const BoxDecoration(
+              border: Border(left: BorderSide(color: AppColors.superset, width: 4)),
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -472,58 +463,87 @@ class ExerciseSection extends StatelessWidget {
               children: [
                 const SizedBox(width: 16),
                 Expanded(
-                  child: Text(
-                    logged.exercise.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primaryDark,
-                    ),
+                  child: Row(
+                    spacing: 6,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          logged.exercise.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primaryDark,
+                          ),
+                        ),
+                      ),
+                      if (superset != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppColors.supersetTint,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            'Superset ${superset!.letter}',
+                            maxLines: 1,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.supersetInk,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
                 AppIconButton(
                   icon: LucideIcons.ellipsis,
                   tooltip: '${logged.exercise.name} options',
-                  onPressed: () => _options(context),
+                  onPressed: onOptions ?? () => _options(context),
                 ),
                 const SizedBox(width: 6),
               ],
             ),
           ),
-          StreamBuilder(
-            stream: Stream<void>.periodic(const Duration(seconds: 1)),
-            builder: (context, _) => Semantics(
-              button: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _pickRest(context),
-                child: Container(
-                  height: 22,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    spacing: 6,
-                    children: [
-                      const Icon(
-                        LucideIcons.timer,
-                        size: 14,
-                        color: AppColors.primaryDark,
-                      ),
-                      Text(
-                        'Rest Timer: ${_rest(app.restTimer.duration)}',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
+          // A Superset has one rest, shown at its top.
+          if (superset?.first ?? true)
+            LiveQuery<AppSettings>(
+              listenable: app,
+              load: app.settings.read,
+              builder: (context, snapshot) => Semantics(
+                button: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onRest,
+                  child: Container(
+                    height: 22,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      spacing: 6,
+                      children: [
+                        const Icon(
+                          LucideIcons.timer,
+                          size: 14,
                           color: AppColors.primaryDark,
                         ),
-                      ),
-                    ],
+                        Text(
+                          'Rest Timer: ${snapshot.hasData ? restLabel((superset?.rest ?? logged).rest ?? snapshot.data!.defaultRest) : ''}',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.primaryDark,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
+          if ((logged.note ?? logged.noteHint) != null)
+            NoteLine(logged: logged, onTap: onNote),
           const SizedBox(height: 4),
           SizedBox(
             height: 30,
@@ -532,17 +552,9 @@ class ExerciseSection extends StatelessWidget {
                 head('SET', 14),
                 head('PREVIOUS', 30),
                 for (final c in cols) head(c.label, c.flex),
-                Expanded(
+                const Expanded(
                   flex: 14,
-                  child: onTick == null
-                      ? const SizedBox.shrink()
-                      : const Center(
-                          child: Icon(
-                            LucideIcons.check,
-                            size: 16,
-                            color: AppColors.inkMuted,
-                          ),
-                        ),
+                  child: Center(child: Icon(LucideIcons.check, size: 16, color: AppColors.inkMuted)),
                 ),
               ],
             ),
@@ -612,10 +624,10 @@ class _SetRow extends StatefulWidget {
 
   final SaveSet onSave;
   final Future<void> Function(int setId) onRemove;
-  final void Function(int setId, {bool done})? onTick;
+  final void Function(int setId, {bool done}) onTick;
   final WorkoutSet set;
   final ExerciseType type;
-  final List<_Column> columns;
+  final List<SetColumn> columns;
 
   /// 1, 2, 3... for normal Sets; null for warm-up, drop and failure Sets.
   final int? number;
@@ -631,17 +643,17 @@ class _SetRowState extends State<_SetRow> {
   static double? _parse(String s) =>
       double.tryParse(s.trim().replaceAll(',', '.'));
 
-  late final _weight = TextEditingController(text: _num(widget.set.weightKg));
-  late final _reps = TextEditingController(text: _num(widget.set.reps));
+  late final _weight = TextEditingController(text: plainNumber(widget.set.weightKg));
+  late final _reps = TextEditingController(text: plainNumber(widget.set.reps));
   late final _minutes = TextEditingController(
-    text: _num(
+    text: plainNumber(
       widget.set.durationSeconds == null
           ? null
           : widget.set.durationSeconds! / 60,
     ),
   );
   late final _distance = TextEditingController(
-    text: _num(widget.set.distanceKm),
+    text: plainNumber(widget.set.distanceKm),
   );
 
   @override
@@ -678,12 +690,7 @@ class _SetRowState extends State<_SetRow> {
     }
   }
 
-  String get _mark => switch (widget.set.type) {
-    SetType.warmUp => 'W',
-    SetType.dropSet => 'D',
-    SetType.failure => 'F',
-    SetType.normal => '${widget.number}',
-  };
+  String get _mark => widget.set.type.mark ?? '${widget.number}';
 
   @override
   Widget build(BuildContext context) {
@@ -727,7 +734,7 @@ class _SetRowState extends State<_SetRow> {
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: s.type == SetType.warmUp
-                          ? const Color(0xFFC2410C)
+                          ? AppColors.warmUp
                           : AppColors.ink,
                     ),
                   ),
@@ -759,10 +766,10 @@ class _SetRowState extends State<_SetRow> {
             Expanded(
               flex: widget.columns[i].flex,
               child: Center(
-                child: _NumInput(
+                child: NumInput(
                   controller: f.$1,
                   label: '${f.$3}, set $_mark',
-                  placeholder: _num(f.$2),
+                  placeholder: plainNumber(f.$2),
                   width: widget.columns[i].width,
                   decimal: f.$4,
                   filled: !s.done,
@@ -772,14 +779,14 @@ class _SetRowState extends State<_SetRow> {
             ),
           Expanded(
             flex: 14,
-            child: widget.onTick == null ? const SizedBox.shrink() : Semantics(
+            child: Semantics(
               button: true,
               toggled: s.done,
               label: s.done ? 'Set done' : 'Mark set $_mark done',
               excludeSemantics: true,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => widget.onTick!(s.id, done: !s.done),
+                onTap: () => widget.onTick(s.id, done: !s.done),
                 child: Center(
                   child: Container(
                     width: 30,
@@ -804,14 +811,16 @@ class _SetRowState extends State<_SetRow> {
   }
 }
 
-/// A number field of a Set row. Tap focuses it and shows a number keyboard.
+/// A number field of a Set row, also used by the Routine editor. Tap focuses it and shows a number keyboard.
 /// The placeholder is the value of the same Set in the last Workout.
-class _NumInput extends StatefulWidget {
-  const _NumInput({
+class NumInput extends StatefulWidget {
+  const NumInput({
+    super.key,
     required this.controller,
     required this.label,
     required this.placeholder,
-    required this.width,
+    this.width,
+    this.height = 36,
     required this.decimal,
     required this.filled,
     required this.onChanged,
@@ -820,16 +829,17 @@ class _NumInput extends StatefulWidget {
   final TextEditingController controller;
   final String label;
   final String placeholder;
-  final double width;
+  final double? width;
+  final double height;
   final bool decimal;
   final bool filled;
   final VoidCallback onChanged;
 
   @override
-  State<_NumInput> createState() => _NumInputState();
+  State<NumInput> createState() => _NumInputState();
 }
 
-class _NumInputState extends State<_NumInput> {
+class _NumInputState extends State<NumInput> {
   final _focus = FocusNode();
 
   @override
@@ -862,7 +872,7 @@ class _NumInputState extends State<_NumInput> {
         onTap: _tap,
         child: Container(
           width: widget.width,
-          height: 36,
+          height: widget.height,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: widget.filled ? AppColors.divider : null,
@@ -909,17 +919,17 @@ class _NumInputState extends State<_NumInput> {
 }
 
 /// "Workout complete" sheet: totals and a Calories Burnt field filled with the estimate.
-class _CompleteSheet extends StatefulWidget {
-  const _CompleteSheet({required this.app, required this.workoutId});
+class WorkoutCompleteSheet extends StatefulWidget {
+  const WorkoutCompleteSheet({super.key, required this.app, required this.workoutId});
 
   final AppLayer app;
   final int workoutId;
 
   @override
-  State<_CompleteSheet> createState() => _CompleteSheetState();
+  State<WorkoutCompleteSheet> createState() => _CompleteSheetState();
 }
 
-class _CompleteSheetState extends State<_CompleteSheet> {
+class _CompleteSheetState extends State<WorkoutCompleteSheet> {
   final _kcal = TextEditingController();
   late final Future<(WorkoutSummary, Workout, int)> _data = () async {
     final app = widget.app;
@@ -977,23 +987,28 @@ class _CompleteSheetState extends State<_CompleteSheet> {
                 child: const Icon(
                   LucideIcons.check,
                   size: 24,
-                  color: Color(0xFF15803D),
+                  color: AppColors.successDeep,
                 ),
               ),
               const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Workout complete',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Workout',
-                    style: AppText.bodySmall.copyWith(fontSize: 14),
-                  ),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Workout complete',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      w.name,
+                      style: AppText.bodySmall.copyWith(fontSize: 14),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -1001,7 +1016,7 @@ class _CompleteSheetState extends State<_CompleteSheet> {
           Row(
             children: [
               _stat('Duration', '${w.duration!.inMinutes} min'),
-              _stat('Volume', '${s.volumeKg.round()} kg'),
+              _stat('Volume', '${thousands(s.volumeKg)} kg'),
               _stat('Personal Records', '$prs'),
             ],
           ),
@@ -1021,7 +1036,7 @@ class _CompleteSheetState extends State<_CompleteSheet> {
                 const Icon(
                   LucideIcons.flame,
                   size: 16,
-                  color: Color(0xFFB45309),
+                  color: AppColors.warningDeep,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -1066,83 +1081,6 @@ class _CompleteSheetState extends State<_CompleteSheet> {
         ],
       );
     },
-  );
-}
-
-/// Shows Calories Burnt of a finished Workout, marks an estimate, and edits or clears the typed value.
-class _CaloriesBurnt extends StatelessWidget {
-  const _CaloriesBurnt({required this.app, required this.workoutId});
-
-  final AppLayer app;
-  final int workoutId;
-
-  Future<void> _edit(BuildContext context, WorkoutSummary s) async {
-    final result = await showAppSheet<({double? kcal})>(context, (_) => _KcalSheet(summary: s));
-    if (result != null) {
-      await app.workoutLog.setCaloriesBurnt(workoutId, result.kcal);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => LiveQuery<WorkoutSummary>(
-    listenable: app,
-    load: () => app.trainingStats.summary(workoutId),
-    builder: (context, snapshot) {
-      final s = snapshot.data;
-      if (s == null) return const SizedBox.shrink();
-      final kcal = s.caloriesBurnt;
-      return ShadButton.ghost(
-        onPressed: () => _edit(context, s),
-        child: fitLabel(Text(
-          kcal == null
-              ? 'Calories Burnt: add'
-              : 'Calories Burnt: ${s.caloriesBurntIsEstimate ? '~' : ''}${kcal.round()} kcal'
-                    '${s.caloriesBurntIsEstimate ? ' (estimate)' : ''}',
-        )),
-      );
-    },
-  );
-}
-
-class _MinutesDialog extends StatefulWidget {
-  const _MinutesDialog({required this.initial});
-
-  final int initial;
-
-  @override
-  State<_MinutesDialog> createState() => _MinutesDialogState();
-}
-
-class _MinutesDialogState extends State<_MinutesDialog> {
-  late final _minutes = TextEditingController(text: '${widget.initial}');
-
-  @override
-  void dispose() {
-    _minutes.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => ShadDialog(
-    title: const Text('Duration (minutes)'),
-    actions: [
-      ShadButton.outline(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      ShadButton(
-        onPressed: () {
-          final m = int.tryParse(_minutes.text.trim());
-          if (m != null && m >= 0) Navigator.pop(context, m);
-        },
-        child: const Text('Save'),
-      ),
-    ],
-    child: ShadInput(
-      controller: _minutes,
-      keyboardType: TextInputType.number,
-      autofocus: true,
-    ),
   );
 }
 
@@ -1196,12 +1134,12 @@ class _RestBar extends StatelessWidget {
               Container(
                 height: 4,
                 alignment: Alignment.centerLeft,
-                color: const Color(0xFF1E40AF),
+                color: AppColors.primaryDeep,
                 child: FractionallySizedBox(
                   widthFactor: fraction,
                   child: const SizedBox(
                     height: 4,
-                    child: ColoredBox(color: Color(0xFF93C5FD)),
+                    child: ColoredBox(color: AppColors.primarySoft),
                   ),
                 ),
               ),
@@ -1261,6 +1199,9 @@ class _RestBar extends StatelessWidget {
 String _mmss(Duration d) =>
     '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
+/// Android window flag "keep screen on". Optional: tests have no Android side.
+const _screen = OptionalMethodChannel('rep_plate/screen');
+
 /// Shown above the tab bar while a Workout runs. Elapsed time and rest come from timestamps,
 /// so they stay right while the Workout screen is closed. Tap reopens the Workout.
 class ActiveWorkoutBar extends StatelessWidget {
@@ -1268,53 +1209,111 @@ class ActiveWorkoutBar extends StatelessWidget {
 
   final AppLayer app;
 
+  /// The bar lives as long as the app and sees each change, so it also sets "keep screen on".
+  Future<Workout?> _load() async {
+    final w = await app.workoutLog.activeWorkout();
+    _screen.invokeMethod<void>('keepOn', w != null && (await app.settings.read()).keepScreenOn);
+    return w;
+  }
+
   @override
   Widget build(BuildContext context) => LiveQuery<Workout?>(
     listenable: app,
-    load: app.workoutLog.activeWorkout,
+    load: _load,
     builder: (context, snapshot) {
       final w = snapshot.data;
       if (w == null) return const SizedBox.shrink();
-      final theme = ShadTheme.of(context);
-      return GestureDetector(
-        key: const Key('active-workout-bar'),
-        behavior: HitTestBehavior.opaque,
-        onTap: () =>
-            pushScreen<void>(context, WorkoutScreen(app: app, workoutId: w.id)),
-        child: Container(
-          color: theme.colorScheme.primary,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: StreamBuilder(
-            stream: Stream<void>.periodic(const Duration(seconds: 1)),
-            builder: (context, _) {
-              final rest = app.restTimer.remaining;
-              return DefaultTextStyle(
-                style: TextStyle(color: theme.colorScheme.primaryForeground),
-                child: Row(
-                  children: [
-                    Icon(
-                      LucideIcons.dumbbell,
-                      size: 16,
-                      color: theme.colorScheme.primaryForeground,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Workout ${_mmss(DateTime.now().difference(w.startedAt))}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (rest != null)
-                      Text(
-                        rest == Duration.zero
-                            ? 'Rest over'
-                            : 'Rest ${_mmss(rest)}',
-                      ),
-                  ],
+      // The next Set to do: the first one without a tick.
+      final next = w.exercises
+          .where((e) => e.sets.any((s) => !s.done))
+          .firstOrNull;
+      final set = next == null ? 0 : next.sets.indexWhere((s) => !s.done) + 1;
+      return Semantics(
+        button: true,
+        child: GestureDetector(
+          key: const Key('active-workout-bar'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => pushScreen<void>(
+            context,
+            WorkoutScreen(app: app, workoutId: w.id),
+          ),
+          child: Container(
+            color: AppColors.ink,
+            constraints: const BoxConstraints(minHeight: 60),
+            padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+            child: Row(
+              children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: const BoxDecoration(
+                    color: AppColors.successBright,
+                    shape: BoxShape.circle,
+                  ),
                 ),
-              );
-            },
+                const SizedBox(width: 12),
+                Expanded(
+                  child: StreamBuilder(
+                    stream: Stream<void>.periodic(const Duration(seconds: 1)),
+                    builder: (context, _) {
+                      final rest = app.restTimer.remaining;
+                      final detail = [
+                        if (next != null) ...[
+                          next.exercise.name,
+                          'Set $set of ${next.sets.length}',
+                        ],
+                        if (rest != null)
+                          rest == Duration.zero
+                              ? 'rest over'
+                              : 'rest ${_mmss(rest)}',
+                      ].join(' · ');
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${w.name} · ${_mmss(DateTime.now().difference(w.startedAt))}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.cardTitle.copyWith(
+                              color: AppColors.card,
+                            ),
+                          ),
+                          if (detail.isNotEmpty)
+                            Text(
+                              detail,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.bodySmall.copyWith(
+                                color: AppColors.handle,
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(AppRadius.buttonSmall),
+                  ),
+                  child: const Text(
+                    'Resume',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.card,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -1324,48 +1323,3 @@ class ActiveWorkoutBar extends StatelessWidget {
 
 /// Edit Calories Burnt of a finished Workout, laid out like the Workout complete sheet.
 /// Pops with the typed kcal, or null kcal for "Use estimate".
-class _KcalSheet extends StatefulWidget {
-  const _KcalSheet({required this.summary});
-
-  final WorkoutSummary summary;
-
-  @override
-  State<_KcalSheet> createState() => _KcalSheetState();
-}
-
-class _KcalSheetState extends State<_KcalSheet> {
-  late final _kcal = TextEditingController(
-    text: widget.summary.caloriesBurntIsEstimate ? '' : '${widget.summary.caloriesBurnt?.round()}',
-  );
-
-  @override
-  void dispose() {
-    _kcal.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final estimate = widget.summary.caloriesBurntIsEstimate ? widget.summary.caloriesBurnt?.round() : null;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-      const Text('Calories Burnt', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-      const SizedBox(height: 14),
-      AppField(label: 'Calories Burnt', controller: _kcal, unit: 'kcal', keyboardType: TextInputType.number),
-      if (estimate != null) ...[
-        const SizedBox(height: 14),
-        Row(children: [
-          const Icon(LucideIcons.flame, size: 16, color: Color(0xFFB45309)),
-          const SizedBox(width: 8),
-          Expanded(child: Text('Estimate from duration and your weight: ~$estimate kcal', style: AppText.bodySmall)),
-        ]),
-      ],
-      const SizedBox(height: 14),
-      AppButton('Save', onPressed: () {
-        final k = double.tryParse(_kcal.text.trim());
-        if (k != null && k >= 0) Navigator.pop(context, (kcal: k));
-      }),
-      const SizedBox(height: 8),
-      AppButton('Use estimate', kind: AppButtonKind.text, onPressed: () => Navigator.pop(context, (kcal: null))),
-    ]);
-  }
-}

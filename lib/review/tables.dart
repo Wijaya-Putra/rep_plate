@@ -8,7 +8,7 @@ class WeightEntries extends Table {
   RealColumn get kg => real()();
 }
 
-/// One row only (id 1): Weekly Review settings. Days are DateTime.monday..sunday (1..7).
+/// One row only (id 1): Weekly Review settings. [weekStartDay] is the first day of the week of the whole app. Days are DateTime.monday..sunday (1..7).
 @DataClassName('ReviewSettingsRow')
 class ReviewSettingsRows extends Table {
   IntColumn get id => integer().withDefault(const Constant(1))();

@@ -16,6 +16,25 @@ export 'review/tables.dart';
 
 part 'database.g.dart';
 
+/// One row only (id 1): app options. No row means all defaults. Times are minutes after midnight.
+/// The first day of the week is `ReviewSettingsRows.weekStartDay`, so old data and old backups keep it.
+@DataClassName('AppSettingsRow')
+class AppSettingsRows extends Table {
+  IntColumn get id => integer().withDefault(const Constant(1))();
+  IntColumn get defaultRestSeconds => integer().withDefault(const Constant(90))();
+  BoolColumn get keepScreenOn => boolean().withDefault(const Constant(true))();
+  BoolColumn get vibrateOnRestEnd => boolean().withDefault(const Constant(true))();
+  BoolColumn get foodReminderOn => boolean().withDefault(const Constant(false))();
+  IntColumn get foodReminderMinute1 => integer().withDefault(const Constant(12 * 60 + 30))();
+  IntColumn get foodReminderMinute2 => integer().withDefault(const Constant(19 * 60 + 30))();
+  BoolColumn get weightReminderOn => boolean().withDefault(const Constant(false))();
+  IntColumn get weightReminderDay => integer().withDefault(const Constant(DateTime.monday))();
+  IntColumn get weightReminderMinute => integer().withDefault(const Constant(7 * 60))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// One row only (id 1): the user's profile and Goal.
 /// Enum columns store the index: append new enum values, never reorder.
 @DataClassName('ProfileRow')
@@ -28,6 +47,10 @@ class Profiles extends Table {
   IntColumn get activity => intEnum<ActivityLevel>()();
   IntColumn get goal => intEnum<Goal>()();
   RealColumn get rateKgPerWeek => real()();
+  TextColumn get name => text().nullable()();
+
+  /// Small JPEG as base64 text, so that the JSON backup includes it.
+  TextColumn get photoBase64 => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -35,30 +58,29 @@ class Profiles extends Table {
 
 @DriftDatabase(tables: [Profiles, WeightEntries, Foods, MealSlots, FoodLogEntries, Exercises, Servings, EntryServings,
     TargetOverrides, Workouts, WorkoutExercises, WorkoutSets, SavedMeals, SavedMealItems, Recipes, RecipeIngredients,
-    Routines, RoutineExercises, RoutineSets, ReviewSettingsRows, AutoBackupRows])
+    Routines, RoutineExercises, RoutineSets, ReviewSettingsRows, AutoBackupRows, AppSettingsRows])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'rep_plate'));
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onUpgrade: (m, from, to) async {
-          // An old Foods table can lack the barcode column.
-          final foodColumns = await customSelect("PRAGMA table_info('foods')").get();
-          final needsBarcode =
-              foodColumns.isNotEmpty && !foodColumns.any((c) => c.read<String>('name') == 'barcode');
-          // Workouts exists from version 2; older databases get it below with the column.
-          // Skip when present: test fixtures build old versions from the current schema.
-          final columns = await customSelect('PRAGMA table_info(workouts)').get();
-          if (columns.isNotEmpty && !columns.any((c) => c.read<String>('name') == 'calories_burnt_override')) {
-            await m.addColumn(workouts, workouts.caloriesBurntOverride);
-          }
+          // Add what is absent instead of going version by version: two release lines both had a v8,
+          // and test fixtures build old versions from the current schema.
           for (final t in allTables) {
-            await m.createTable(t);
+            final columns = await customSelect("PRAGMA table_info('${t.actualTableName}')").get();
+            if (columns.isEmpty) {
+              await m.createTable(t);
+              continue;
+            }
+            final existing = {for (final c in columns) c.read<String>('name')};
+            for (final c in t.$columns) {
+              if (!existing.contains(c.name)) await m.addColumn(t, c);
+            }
           }
-          if (needsBarcode) await m.addColumn(foods, foods.barcode);
         },
         beforeOpen: (_) => seedMealSlots(this),
       );

@@ -6,7 +6,8 @@ import 'package:timezone/timezone.dart' as tz;
 import 'rest_timer.dart';
 
 /// Schedules the notification with an exact Android alarm, so it fires with the screen off.
-/// Not unit tested: it needs a phone.
+/// It does not call `initialize`: the plugin is one object, and that would remove the tap handler of the
+/// Weekly Review. The alarm itself needs a phone to test.
 class AndroidRestNotifier implements RestNotifier {
   static const _id = 38;
   final _plugin = FlutterLocalNotificationsPlugin();
@@ -15,24 +16,25 @@ class AndroidRestNotifier implements RestNotifier {
   Future<void> _init() => _ready ??= () async {
         tz.initializeTimeZones();
         tz.setLocalLocation(tz.getLocation((await FlutterTimezone.getLocalTimezone()).identifier));
-        await _plugin.initialize(
-            settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
         final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
         await android?.requestNotificationsPermission();
         await android?.requestExactAlarmsPermission();
       }();
 
   @override
-  Future<void> schedule(DateTime at) async {
+  Future<void> schedule(DateTime at, {required bool vibrate}) async {
     await _init();
     await _plugin.zonedSchedule(
       id: _id,
       title: 'Rest is over',
       body: 'Start your next Set.',
       scheduledDate: tz.TZDateTime.from(at, tz.local),
-      notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails('rest_timer', 'Rest timer',
-              importance: Importance.high, priority: Priority.high)),
+      // Android fixes the vibration of a channel when it is created, so each choice has its own channel.
+      notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+              vibrate ? 'rest_timer' : 'rest_timer_still', vibrate ? 'Rest timer' : 'Rest timer (no vibration)',
+              icon: '@mipmap/ic_launcher',
+              enableVibration: vibrate, importance: Importance.high, priority: Priority.high)),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
     );
   }

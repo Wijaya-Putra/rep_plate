@@ -5,6 +5,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../app_layer.dart';
 import '../design.dart';
 import '../format.dart';
+import 'format_home.dart';
 import 'ui.dart';
 
 class WeeklyReviewScreen extends StatefulWidget {
@@ -17,8 +18,6 @@ class WeeklyReviewScreen extends StatefulWidget {
 }
 
 class _WeeklyReviewScreenState extends State<WeeklyReviewScreen> {
-  static const _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-
   late Future<(ReviewSettings, WeeklyReviewResult, TargetSuggestion?, String?)> _data = _load();
 
   // The backup retry runs here too, so its warning stays visible until the write works.
@@ -41,7 +40,7 @@ class _WeeklyReviewScreenState extends State<WeeklyReviewScreen> {
   Future<void> _save(ReviewSettings s) => _run(() => widget.app.weeklyReview.saveSettings(s));
 
   Future<void> _pickDay(String title, ValueChanged<int> onPicked) async {
-    final day = await pickOne<int>(context, title, [for (var i = 1; i <= 7; i++) (i, _days[i - 1])]);
+    final day = await pickOne<int>(context, title, [for (var i = 1; i <= 7; i++) (i, weekdayNames[i - 1])]);
     if (day != null) onPicked(day);
   }
 
@@ -99,9 +98,7 @@ class _WeeklyReviewScreenState extends State<WeeklyReviewScreen> {
               }),
               const SizedBox(height: 12),
               AppGroup(children: [
-                _setting('Week starts on', _days[s.weekStartDay - 1],
-                    () => _pickDay('Week starts on', (d) => _save(s.copyWith(weekStartDay: d)))),
-                _setting('Review day', _days[s.reviewDay - 1],
+                _setting('Review day', weekdayNames[s.reviewDay - 1],
                     () => _pickDay('Review day', (d) => _save(s.copyWith(reviewDay: d)))),
                 _setting('Review time', time, () async {
                   final t = await pickTime(context, DateTime(2000, 1, 1, s.hour, s.minute));

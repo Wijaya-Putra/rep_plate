@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../design.dart';
+import 'format_home.dart';
 
 /// A page route without Material. Replaces MaterialPageRoute.
 Route<T> appRoute<T>(Widget screen) => PageRouteBuilder<T>(
@@ -263,7 +264,7 @@ class AppIconChip extends StatelessWidget {
         ),
         child: Icon(icon,
             size: size / 2 + 2,
-            color: dark ? const Color(0xFFFFFFFF) : (destructive ? AppColors.destructive : AppColors.primary)),
+            color: dark ? AppColors.white : (destructive ? AppColors.destructive : AppColors.primary)),
       );
 }
 
@@ -317,7 +318,7 @@ class AppHeroCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
       decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(AppRadius.hero)),
-      child: DefaultTextStyle.merge(style: const TextStyle(color: Color(0xFFFFFFFF)), child: child),
+      child: DefaultTextStyle.merge(style: const TextStyle(color: AppColors.white), child: child),
     );
     return onTap == null ? card : GestureDetector(onTap: onTap, child: card);
   }
@@ -481,7 +482,7 @@ class AppSegmented<T> extends StatelessWidget {
                           ? BoxDecoration(
                               color: AppColors.card,
                               borderRadius: BorderRadius.circular(9),
-                              boxShadow: const [BoxShadow(color: Color(0x1F0F172A), blurRadius: 2, offset: Offset(0, 1))])
+                              boxShadow: const [BoxShadow(color: AppColors.shadow, blurRadius: 2, offset: Offset(0, 1))])
                           : null,
                       child: Text(label,
                           style: TextStyle(
@@ -519,7 +520,7 @@ class AppUnderlineTabs<T> extends StatelessWidget {
                 margin: const EdgeInsets.only(right: 24),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                    border: Border(bottom: BorderSide(width: 2, color: v == value ? AppColors.primary : const Color(0x00000000)))),
+                    border: Border(bottom: BorderSide(width: 2, color: v == value ? AppColors.primary : AppColors.transparent))),
                 child: Text(label,
                     style: AppText.cardTitle.copyWith(color: v == value ? AppColors.ink : AppColors.inkMuted)),
               ),
@@ -586,8 +587,8 @@ Future<T?> showAppSheet<T>(BuildContext context, Widget Function(BuildContext) b
                         width: 40,
                         height: 5,
                         margin: const EdgeInsets.only(bottom: 14),
-                        decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(3)))),
-                builder(context),
+                        decoration: BoxDecoration(color: AppColors.handle, borderRadius: BorderRadius.circular(3)))),
+                Flexible(child: SingleChildScrollView(child: builder(context))),
               ]),
             ),
           ),
@@ -603,9 +604,19 @@ String formatTime(DateTime t) {
 
 /// Date such as "Dec 10, 2026".
 String formatDate(DateTime d) {
-  const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return '${m[d.month - 1]} ${d.day}, ${d.year}';
+  return '${monthAbbr(d)} ${d.day}, ${d.year}';
 }
+
+/// Date such as "1 Dec 2026".
+String formatDay(DateTime d) => '${formatDayMonth(d)} ${d.year}';
+
+/// Date such as "1 Dec".
+String formatDayMonth(DateTime d) {
+  return '${d.day} ${monthAbbr(d)}';
+}
+
+/// The user's first day of the week (DateTime.monday..sunday). It comes with the theme, so it is there on the first frame.
+int weekStartDay(BuildContext context) => ShadTheme.of(context).calendarTheme.weekStartsOn ?? DateTime.monday;
 
 /// Picks a date in a dialog; null when dismissed.
 Future<DateTime?> pickDate(BuildContext context,
@@ -660,7 +671,7 @@ Future<T?> pickOne<T>(BuildContext context, String title, List<(T, String)> opti
                 height: 48,
                 mainAxisAlignment: MainAxisAlignment.start,
                 foregroundColor:
-                    label.startsWith('Remove') || label.startsWith('Delete') ? AppColors.destructive : AppColors.ink,
+                    const ['Remove', 'Delete', 'Discard'].any(label.startsWith) ? AppColors.destructive : AppColors.ink,
                 onPressed: () => Navigator.pop(context, value),
                 child: fitLabel(Text(label)),
               ),

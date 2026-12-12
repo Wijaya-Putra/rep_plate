@@ -47,7 +47,7 @@ void main() {
         final old = await app.workoutLog.startWorkout();
         final e = await app.workoutLog.addExercise(old, bench.id);
         await app.workoutLog.addSet(e, weightKg: 60, reps: 8);
-        await app.workoutLog.finishWorkout(old);
+        await app.workoutLog.finishWorkout(old, tickAll: true);
       }
       workoutId = await app.workoutLog.startWorkout();
       final e = await app.workoutLog.addExercise(workoutId, bench.id);

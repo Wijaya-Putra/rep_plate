@@ -10,6 +10,7 @@ import 'package:rep_plate/screens/delete_data_screen.dart';
 import 'package:rep_plate/screens/meal_slots_screen.dart';
 import 'package:rep_plate/screens/profile_shortcuts.dart';
 import 'package:rep_plate/screens/weight_screen.dart';
+import 'package:rep_plate/screens/saved_foods_screen.dart';
 import 'package:rep_plate/screens/saved_meals_screen.dart';
 import 'package:rep_plate/screens/targets_screen.dart';
 import 'package:drift/native.dart';
@@ -27,6 +28,9 @@ void main() {
     addTearDown(() => tester.runAsync(app.close));
     await tester.runAsync(() => app.saveProfile(profile));
     await tester.pumpWidget(RepPlateApp(app: app));
+    // Past the splash.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pump();
     await tester.tap(find.text('Profile'));
     await tester.pump();
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
@@ -39,7 +43,7 @@ void main() {
     for (final t in ['Statistics', 'Measures', 'Calendar']) {
       expect(find.text(t), findsOneWidget);
     }
-    for (final t in ['Profile and Goal', 'Calorie Target', 'Meal Slots', 'Saved Meals', 'Backup', 'Delete data']) {
+    for (final t in ['Profile and Goal', 'Calorie Target', 'Meal Slots', 'Saved Foods', 'Saved Meals', 'Backup', 'Delete data']) {
       expect(find.text(t), findsOneWidget);
     }
   });
@@ -49,6 +53,7 @@ void main() {
     final screens = {
       'Calorie Target': TargetsScreen,
       'Meal Slots': MealSlotsScreen,
+      'Saved Foods': SavedFoodsScreen,
       'Saved Meals': SavedMealsScreen,
       'Backup': BackupScreen,
       'Delete data': DeleteDataScreen,
@@ -97,22 +102,21 @@ void main() {
     expect((await tester.runAsync(app.profile))!.goal, Goal.lose);
   });
 
-  testWidgets('Delete data deletes the chosen category after typing DELETE', (tester) async {
+  testWidgets('Delete all data works after typing DELETE', (tester) async {
     await openProfile(tester);
     await tester.runAsync(() => app.review.logWeight(70, date: DateTime(2026, 12, 10)));
+    // The tabs reload after the change; let their queries finish before the test clock goes on.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.tap(find.text('Delete data'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Weight Entries'));
-    await tester.pump();
-    await tester.tap(find.text('Delete selected'));
+    await tester.tap(find.text('Delete all data…'));
     await tester.pumpAndSettle();
-    expect(find.text('Type DELETE to confirm'), findsOneWidget);
-    await tester.tap(find.text('Delete selected').last);
+    await tester.tap(find.text('Delete everything'));
     await tester.pumpAndSettle();
     expect(find.text('Type DELETE to confirm'), findsOneWidget, reason: 'disabled until DELETE is typed');
     await tester.enterText(find.byType(EditableText), 'DELETE');
     await tester.pump();
-    await tester.tap(find.text('Delete selected').last);
+    await tester.tap(find.text('Delete everything'));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.pumpAndSettle();
     expect(await tester.runAsync(app.review.weightEntries), isEmpty);

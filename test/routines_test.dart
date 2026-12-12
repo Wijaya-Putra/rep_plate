@@ -77,7 +77,7 @@ void main() {
       await app.workoutLog.addSet(e, weightKg: kg, reps: 5);
       await app.workoutLog.addSet(e, weightKg: kg + 5, reps: 3);
       clock.time = day.add(const Duration(hours: 1));
-      await app.workoutLog.finishWorkout(w);
+      await app.workoutLog.finishWorkout(w, tickAll: true);
     }
 
     await train(DateTime(2026, 12, 1, 18), 70);
@@ -100,14 +100,44 @@ void main() {
     await app.close();
   });
 
-  test('updateSet edits the weight and reps of a target Set in place', () async {
+  Future<List<String>> plan(AppLayer app, int id) async => [
+        for (final e in (await app.routines.routine(id)).exercises)
+          '${e.exercise.name} ${e.exercise.restSeconds}: ${[for (final s in e.sets) '${s.type.label} ${s.weightKg} ${s.reps}']}'
+      ];
+
+  test('save replaces the name, the order, the Sets and the picked rest times of a Routine', () async {
     final app = AppLayer(AppDatabase(NativeDatabase.memory()));
     addTearDown(app.close);
-    final r = await app.routines.create('Push Day');
-    final item = await app.routines.addExercise(r, await exerciseId(app, 'Barbell Bench Press - Medium Grip'));
-    final id = await app.routines.addSet(item, weightKg: 60, reps: 8);
-    await app.routines.updateSet(id, type: SetType.normal, weightKg: 62.5, reps: 6);
-    final s = (await app.routines.routine(r)).exercises.single.sets.single;
-    expect((s.id, s.weightKg, s.reps), (id, 62.5, 6));
+    final id = await app.routines.create('Push Day');
+    final bench = await app.routines.addExercise(id, await exerciseId(app, 'Barbell Bench Press - Medium Grip'));
+    await app.routines.addSet(bench, weightKg: 60, reps: 8);
+    await app.routines.addExercise(id, await exerciseId(app, 'Plank'));
+
+    final drafts = [for (final e in (await app.routines.routine(id)).exercises) RoutineExerciseDraft.of(e)];
+    drafts.first.sets.single.weightKg = 62.5;
+    drafts.first.sets.add(RoutineSetDraft(type: SetType.dropSet, reps: 6));
+    drafts.first.rest = Duration.zero;
+    await app.routines.save(id, name: 'Chest', exercises: drafts.reversed.toList());
+
+    expect((await app.routines.routine(id)).name, 'Chest');
+    expect(await plan(app, id), [
+      'Plank null: []',
+      'Barbell Bench Press - Medium Grip 0: [Normal 62.5 8, Drop set null 6]',
+    ]);
+  });
+
+  test('duplicate puts a copy of a Routine at the end of the list', () async {
+    final app = AppLayer(AppDatabase(NativeDatabase.memory()));
+    addTearDown(app.close);
+    final id = await app.routines.create('Push Day');
+    final bench = await app.routines.addExercise(id, await exerciseId(app, 'Barbell Bench Press - Medium Grip'));
+    await app.routines.addSet(bench, type: SetType.warmUp, weightKg: 40, reps: 10);
+    await app.routines.create('Legs');
+
+    final copy = await app.routines.duplicate(id);
+
+    expect([for (final r in await app.routines.all()) r.name], ['Push Day', 'Legs', 'Push Day copy']);
+    expect(await plan(app, copy), ['Barbell Bench Press - Medium Grip null: [Warm-up 40.0 10]']);
+    expect((await plan(app, id)).length, 1);
   });
 }

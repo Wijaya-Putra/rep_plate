@@ -4,10 +4,16 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../app_layer.dart';
 import '../dates.dart';
 import '../design.dart';
+import 'copy_meal_sheet.dart';
+import 'day_picker_sheet.dart';
 import 'food_form_screen.dart';
 import 'food_log_screen.dart';
+import 'food_stats_cards.dart';
+import 'format_home.dart';
 import 'scan_label_screen.dart';
 import 'meal_slots_screen.dart';
+import 'quick_add_screen.dart';
+import 'saved_foods_screen.dart';
 import 'saved_meals_screen.dart';
 import 'ui.dart';
 
@@ -27,9 +33,10 @@ class FoodTab extends StatefulWidget {
 
 class _FoodTabState extends State<FoodTab> {
   String _view = 'diary';
+  final _diary = GlobalKey<FoodDailyState>();
 
   late final _views = <String, (String, Widget Function())>{
-    'diary': ('Diary', () => FoodDaily(app: widget.app, now: widget.now)),
+    'diary': ('Diary', () => FoodDaily(key: _diary, app: widget.app, now: widget.now)),
     'stats': ('Stats', () => FoodStats(app: widget.app, now: widget.now)),
   };
 
@@ -49,6 +56,15 @@ class _FoodTabState extends State<FoodTab> {
                   padding: const EdgeInsets.only(left: 16, right: 6),
                   child: Row(children: [
                     const Expanded(child: Text('Food', style: AppText.pageTitle)),
+                    if (_view == 'diary')
+                      AppIconButton(
+                          icon: LucideIcons.calendar,
+                          tooltip: 'Pick a day',
+                          onPressed: () => _diary.currentState?.pickDay()),
+                    AppIconButton(
+                        icon: LucideIcons.apple,
+                        tooltip: 'Saved Foods',
+                        onPressed: () => _push(SavedFoodsScreen(app: widget.app))),
                     AppIconButton(
                         icon: LucideIcons.bookmark,
                         tooltip: 'Saved Meals',
@@ -72,14 +88,6 @@ class _FoodTabState extends State<FoodTab> {
       );
 }
 
-const _months = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December', //
-];
-const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-String _mon(DateTime d) => _months[d.month - 1].substring(0, 3);
-
 DateTime _addDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
 
 /// One day of food: week strip, kcal left, and a card for each Meal Slot.
@@ -93,10 +101,10 @@ class FoodDaily extends StatefulWidget {
   final DateTime? day;
 
   @override
-  State<FoodDaily> createState() => _FoodDailyState();
+  State<FoodDaily> createState() => FoodDailyState();
 }
 
-class _FoodDailyState extends State<FoodDaily> {
+class FoodDailyState extends State<FoodDaily> {
   late final DateTime _today = dateOnly(widget.now ?? DateTime.now());
   late DateTime _day = widget.day == null ? _today : dateOnly(widget.day!);
   late Future<List<Object?>> _data = _load();
@@ -120,6 +128,7 @@ class _FoodDailyState extends State<FoodDaily> {
         app.foodLog.mealSlots(),
         app.targets.today(),
         app.trainingStats.caloriesBurntOn(_day),
+        app.foodLog.recentDays(_day),
       ]);
 
   void _reload() => setState(() {
@@ -131,6 +140,12 @@ class _FoodDailyState extends State<FoodDaily> {
         _data = _load();
       });
 
+  /// The calendar popup: any day up to today.
+  Future<void> pickDay() async {
+    final d = await showDayPicker(context, app, selected: _day, today: _today);
+    if (d != null && mounted) _select(d);
+  }
+
   /// A swipe on the strip moves a week; the day stays the same weekday, never after today.
   void _shiftWeek(int by) {
     final d = _addDays(_day, 7 * by);
@@ -138,7 +153,7 @@ class _FoodDailyState extends State<FoodDaily> {
   }
 
   Widget _strip() {
-    final monday = _addDays(_day, -(_day.weekday - 1));
+    final first = startOfWeek(_day, weekStartDay(context));
     return GestureDetector(
       onHorizontalDragEnd: (e) {
         final v = e.primaryVelocity ?? 0;
@@ -149,7 +164,7 @@ class _FoodDailyState extends State<FoodDaily> {
         color: AppColors.card,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: Row(children: [
-          for (var i = 0; i < 7; i++) _dayCell(_addDays(monday, i)),
+          for (var i = 0; i < 7; i++) _dayCell(_addDays(first, i)),
         ]),
       ),
     );
@@ -158,7 +173,7 @@ class _FoodDailyState extends State<FoodDaily> {
   Widget _dayCell(DateTime d) {
     final selected = d == _day;
     final future = d.isAfter(_today);
-    final color = selected ? const Color(0xFFFFFFFF) : (future ? AppColors.placeholder : AppColors.inkMuted);
+    final color = selected ? AppColors.white : (future ? AppColors.placeholder : AppColors.inkMuted);
     return Expanded(
       child: Semantics(
         button: true,
@@ -173,7 +188,7 @@ class _FoodDailyState extends State<FoodDaily> {
                 ? BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(AppRadius.input))
                 : null,
             child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(_weekdays[d.weekday - 1], style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: color)),
+              Text(weekdayAbbrs[d.weekday - 1], style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: color)),
               const SizedBox(height: 2),
               Text('${d.day}',
                   style: TextStyle(fontSize: 15, fontWeight: selected ? FontWeight.w700 : FontWeight.w600, color: color)),
@@ -185,8 +200,8 @@ class _FoodDailyState extends State<FoodDaily> {
   }
 
   Widget _summary(double eaten, double burnt, int? target) {
-    final budget = target == null ? null : target + burnt;
-    final left = budget == null ? null : budget - eaten;
+    final available = target == null ? null : target + burnt;
+    final left = available == null ? null : available - eaten;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
       decoration: const BoxDecoration(
@@ -203,10 +218,10 @@ class _FoodDailyState extends State<FoodDaily> {
                 style: AppText.bodySmall),
           ]),
         ),
-        if (budget != null && budget > 0)
+        if (available != null && available > 0)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: AppProgressBar(eaten / budget, track: AppColors.border),
+            child: AppProgressBar(eaten / available, track: AppColors.border),
           ),
       ]),
     );
@@ -229,7 +244,17 @@ class _FoodDailyState extends State<FoodDaily> {
             width: 44, height: 44, child: Icon(LucideIcons.plus, size: 22, color: AppColors.primary)),
       );
 
-  Widget _slotHeader(MealSlot slot, String? kcal, {required double height}) => GestureDetector(
+  Widget _copyButton(MealSlot slot) => Semantics(
+        button: true,
+        label: 'Copy a meal into ${slot.name}',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => showCopyMeal(context, app, day: _day, slot: slot.id, today: _today),
+          child: const SizedBox(width: 44, height: 44, child: Icon(LucideIcons.copy, size: 20, color: AppColors.inkMuted)),
+        ),
+      );
+
+  Widget _slotHeader(MealSlot slot, String? kcal, {required double height, bool copy = false}) => GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _add(slot.id),
         child: Container(
@@ -242,6 +267,7 @@ class _FoodDailyState extends State<FoodDaily> {
                 if (kcal != null) TextSpan(text: ' · $kcal', style: AppText.bodySmall.copyWith(fontWeight: FontWeight.w500)),
               ])),
             ),
+            if (copy) _copyButton(slot),
             _addButton(slot.name),
           ]),
         ),
@@ -251,7 +277,11 @@ class _FoodDailyState extends State<FoodDaily> {
     final kcal = e.amount(Nutrient.energyKcal);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => pushScreen<void>(context, EntryScreen(app: app, foodName: e.foodName, entry: e, now: widget.now)),
+      onTap: () => pushScreen<void>(
+          context,
+          e.isQuickAdd
+              ? QuickAddScreen(app: app, entry: e, now: widget.now)
+              : EntryScreen(app: app, foodName: e.foodName, entry: e, now: widget.now)),
       child: Container(
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -261,7 +291,7 @@ class _FoodDailyState extends State<FoodDaily> {
             child: Text.rich(
               TextSpan(style: const TextStyle(fontSize: 15, color: AppColors.ink), children: [
                 TextSpan(text: e.foodName),
-                TextSpan(text: ' · ${e.amountText}', style: AppText.bodySmall),
+                if (!e.isQuickAdd) TextSpan(text: ' · ${e.amountText}', style: AppText.bodySmall),
               ]),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -317,6 +347,7 @@ class _FoodDailyState extends State<FoodDaily> {
           final burnt = d == null ? 0.0 : d[3] as double;
           double kcalOf(Iterable<FoodLogEntry> es) => es.fold(0.0, (t, e) => t + (e.amount(Nutrient.energyKcal) ?? 0));
           final empty = entries.isEmpty;
+          final canCopy = d != null && (d[4] as List<FoodDay>).isNotEmpty;
           final summary = d != null ? _summary(kcalOf(entries), burnt, target) : const SizedBox(height: 70);
           // With very large text the pinned summary leaves no room for the list, so it scrolls with it.
           final scrollSummary = MediaQuery.textScalerOf(context).scale(1) > 1.5;
@@ -330,7 +361,7 @@ class _FoodDailyState extends State<FoodDaily> {
                       if (scrollSummary) ...[summary, const SizedBox(height: 8)],
                       if (empty) ...[_emptyCard(), const SizedBox(height: 8)],
                       for (final s in slots) ...[
-                        _slotCard(s, entries.where((e) => e.slotId == s.id).toList(), dayEmpty: empty),
+                        _slotCard(s, entries.where((e) => e.slotId == s.id).toList(), dayEmpty: empty, canCopy: canCopy),
                         SizedBox(height: empty ? 8 : 10),
                       ],
                     ]),
@@ -339,11 +370,11 @@ class _FoodDailyState extends State<FoodDaily> {
         },
       );
 
-  Widget _slotCard(MealSlot slot, List<FoodLogEntry> es, {required bool dayEmpty}) {
+  Widget _slotCard(MealSlot slot, List<FoodLogEntry> es, {required bool dayEmpty, required bool canCopy}) {
     if (dayEmpty) {
       return Container(
         decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppRadius.card)),
-        child: _slotHeader(slot, null, height: 52),
+        child: _slotHeader(slot, null, height: 52, copy: canCopy),
       );
     }
     if (es.isEmpty) {
@@ -351,7 +382,7 @@ class _FoodDailyState extends State<FoodDaily> {
         foregroundPainter: const _DashedBorder(),
         child: Container(
           decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(14)),
-          child: _slotHeader(slot, 'nothing logged', height: 48),
+          child: _slotHeader(slot, 'nothing logged', height: 48, copy: canCopy),
         ),
       );
     }
@@ -374,7 +405,7 @@ class _DashedBorder extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFFCBD5E1)
+      ..color = AppColors.handle
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
     final path = Path()
@@ -392,7 +423,8 @@ class _DashedBorder extends CustomPainter {
 
 const _slotColors = [AppColors.primary, AppColors.sky, AppColors.warning, AppColors.placeholder];
 
-/// Energy over a day, week or month: bars per day against the Calorie Target, and kcal per Meal Slot.
+/// Food stats. Day: eaten and macros. Week: bars per day against the Calorie Target. Month: weekly averages.
+/// Day and week also show kcal per Meal Slot.
 class FoodStats extends StatefulWidget {
   const FoodStats({super.key, required this.app, this.now});
 
@@ -428,6 +460,8 @@ class _FoodStatsState extends State<FoodStats> {
         app.foodLog.naEnergyCount(_period, _anchor),
         app.foodLog.kcalByDay(_period, _anchor),
         app.targets.today(),
+        app.foodLog.dayTotals(_anchor),
+        app.foodMonth(_anchor, today: _today),
       ]);
 
   void _reload() => setState(() {
@@ -440,46 +474,53 @@ class _FoodStatsState extends State<FoodStats> {
         _data = _load();
       });
 
-  void _move(int by) => _set(
-      _period,
-      switch (_period) {
-        FoodPeriod.day => _addDays(_anchor, by),
-        FoodPeriod.week => _addDays(_anchor, 7 * by),
-        FoodPeriod.month => DateTime(_anchor.year, _anchor.month + by, 1),
-      });
+  void _move(int by) {
+    final to = switch (_period) {
+      FoodPeriod.day => _addDays(_anchor, by),
+      FoodPeriod.week => _addDays(_anchor, 7 * by),
+      FoodPeriod.month => DateTime(_anchor.year, _anchor.month + by, 1),
+    };
+    _set(_period, to.isAfter(_today) ? _today : to);
+  }
+
+  /// True when the period on screen holds today: there is nothing later to show.
+  bool get _current => switch (_period) {
+        FoodPeriod.day => !_anchor.isBefore(_today),
+        FoodPeriod.week => !startOfWeek(_anchor, weekStartDay(context)).isBefore(startOfWeek(_today, weekStartDay(context))),
+        FoodPeriod.month => !DateTime(_anchor.year, _anchor.month).isBefore(DateTime(_today.year, _today.month)),
+      };
 
   String get _label {
     final d = _anchor;
     return switch (_period) {
-      FoodPeriod.day => '${_weekdays[d.weekday - 1]} ${d.day} ${_mon(d)}',
+      FoodPeriod.day => '${d == _today ? 'Today, ' : ''}${weekdayAbbrs[d.weekday - 1]} ${d.day} ${monthAbbr(d)}',
       FoodPeriod.week => () {
-          final mon = _addDays(d, -(d.weekday - 1));
-          final sun = _addDays(mon, 6);
-          return mon.month == sun.month
-              ? '${mon.day} – ${sun.day} ${_mon(sun)}'
-              : '${mon.day} ${_mon(mon)} – ${sun.day} ${_mon(sun)}';
+          final first = startOfWeek(d, weekStartDay(context));
+          final last = _addDays(first, 6);
+          return first.month == last.month
+              ? '${first.day} – ${last.day} ${monthAbbr(last)}'
+              : '${first.day} ${monthAbbr(first)} – ${last.day} ${monthAbbr(last)}';
         }(),
-      FoodPeriod.month => '${_months[d.month - 1]} ${d.year}',
+      FoodPeriod.month => '${monthNames[d.month - 1]} ${d.year}',
     };
   }
 
   String get _name => _period.name; // day, week, month
 
-  Widget _navButton(IconData icon, String label, VoidCallback onTap) =>
-      AppIconButton(icon: icon, tooltip: label, onPressed: onTap);
+  Widget _navButton(IconData icon, String label, VoidCallback? onTap) => AppIconButton(
+      icon: icon, tooltip: label, color: onTap == null ? AppColors.placeholder : null, onPressed: onTap);
 
   Widget _chart(List<(DateTime, double)> days, int? target) {
     const barArea = 100.0;
     final maxK = days.fold(0.0, (m, d) => d.$2 > m ? d.$2 : m);
     // The Calorie Target sits at 86 % of the bar area, so a day over target still fits.
     final scaleMax = target == null ? (maxK <= 0 ? 1.0 : maxK) : (maxK > target / 0.86 ? maxK : target / 0.86);
-    final month = _period == FoodPeriod.month;
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Stack(children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           for (final (i, (d, k)) in days.indexed) ...[
-            if (i > 0) SizedBox(width: month ? 2 : 4),
+            if (i > 0) const SizedBox(width: 4),
             Expanded(
               child: Column(children: [
                 SizedBox(
@@ -505,7 +546,7 @@ class _FoodStatsState extends State<FoodStats> {
                   child: OverflowBox(
                     maxWidth: 40,
                     child: Text(
-                      month ? (d.day % 7 == 1 ? '${d.day}' : '') : _weekdays[d.weekday - 1],
+                      weekdayAbbrs[d.weekday - 1],
                       style: TextStyle(fontSize: 11, color: d.isAfter(_today) ? AppColors.placeholder : AppColors.inkMuted),
                     ),
                   ),
@@ -537,7 +578,7 @@ class _FoodStatsState extends State<FoodStats> {
         Row(children: [
           _navButton(LucideIcons.chevronLeft, 'Previous $_name', () => _move(-1)),
           Expanded(child: Text(_label, textAlign: TextAlign.center, style: AppText.cardTitle)),
-          _navButton(LucideIcons.chevronRight, 'Next $_name', () => _move(1)),
+          _navButton(LucideIcons.chevronRight, 'Next $_name', _current ? null : () => _move(1)),
         ]),
         const SizedBox(height: 4),
         FutureBuilder<List<Object?>>(
@@ -551,32 +592,44 @@ class _FoodStatsState extends State<FoodStats> {
             final target = (d[3] as DailyTargets?)?.kcal;
             final total = days.fold(0.0, (t, e) => t + e.$2);
             final logged = days.where((e) => e.$2 > 0).length;
-            final day = _period == FoodPeriod.day;
+            final naNote = na == 0
+                ? null
+                : Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(
+                        na == 1 ? "1 entry without calories isn't counted." : "$na entries without calories aren't counted.",
+                        style: AppText.caption),
+                  );
+            if (_period == FoodPeriod.month) {
+              return FoodMonthCards(d[5] as FoodMonth, today: _today, target: target, note: naNote);
+            }
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              AppCard(
-                padding: const EdgeInsets.all(16),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(day ? 'Total' : 'Daily average', style: AppText.bodySmall),
-                        AppStat(formatAmount(day || logged == 0 ? total : total / logged), unit: 'kcal', size: 34),
-                      ]),
-                    ),
-                    if (!day)
+              if (_period == FoodPeriod.day)
+                FoodDayCard(totals: d[4] as Map<Nutrient, NutrientTotal>, targets: d[3] as DailyTargets?)
+              else
+                AppCard(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          const Text('Daily average', style: AppText.bodySmall),
+                          AppStat(formatAmount(logged == 0 ? total : total / logged), unit: 'kcal', size: 34),
+                        ]),
+                      ),
                       Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                        Text('${_period == FoodPeriod.week ? 'Week' : 'Month'} total', style: AppText.bodySmall),
+                        const Text('Week total', style: AppText.bodySmall),
                         Text('${formatAmount(total)} kcal', style: AppText.cardTitle),
                       ]),
+                    ]),
+                    _chart(days, target),
+                    if (target != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text('Dashed line: Calorie Target (${formatAmount(target.toDouble())})', style: AppText.caption),
+                      ),
                   ]),
-                  if (!day) _chart(days, target),
-                  if (target != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text('Dashed line: Calorie Target (${formatAmount(target.toDouble())})', style: AppText.caption),
-                    ),
-                ]),
-              ),
+                ),
               const SizedBox(height: 10),
               AppCard(
                 padding: const EdgeInsets.all(16),
@@ -590,13 +643,7 @@ class _FoodStatsState extends State<FoodStats> {
                       if (i > 0) const SizedBox(height: 12),
                       _slotRow(slot.name, kcal, kcal / rows.fold(0.0, (s, r) => s + r.$2), _slotColors[i % _slotColors.length]),
                     ],
-                  if (na > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text(
-                          na == 1 ? "1 entry without calories isn't counted." : "$na entries without calories aren't counted.",
-                          style: AppText.caption),
-                    ),
+                  ?naNote,
                 ]),
               ),
             ]);
@@ -606,8 +653,8 @@ class _FoodStatsState extends State<FoodStats> {
 
   Widget _slotRow(String name, double kcal, double share, Color color) =>
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Expanded(child: Text(name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500))),
+        Wrap(alignment: WrapAlignment.spaceBetween, spacing: 8, children: [
+          Text(name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
           Text.rich(TextSpan(style: const TextStyle(fontSize: 14, color: AppColors.inkMuted), children: [
             TextSpan(text: '${formatAmount(kcal)} kcal · '),
             TextSpan(

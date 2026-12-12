@@ -47,7 +47,7 @@ void main() {
       await app.workoutLog.addSet(e, type: t, weightKg: kg, reps: reps);
     }
     clock.time = clock.time.add(Duration(minutes: (hours * 60).round()));
-    await app.workoutLog.finishWorkout(w);
+    await app.workoutLog.finishWorkout(w, tickAll: true);
     return w;
   }
 
@@ -153,6 +153,34 @@ void main() {
       1,
       3,
     ]);
+  });
+
+  test('the best Set has the most weight, then the most reps; history has the top weight and Workout name', () async {
+    final bench = await exercise('Bench', ExerciseType.weightReps);
+    final first = await workout(bench, [(SetType.warmUp, 100, 1), (SetType.normal, 80, 5), (SetType.normal, 80, 6)]);
+    await app.workoutLog.renameWorkout(first, 'Push day');
+    await workout(bench, [(SetType.normal, 70, 12)]);
+    await workout(bench, [(SetType.warmUp, 40, 10)]);
+    final best = (await app.trainingStats.records(bench)).bestSet!;
+    expect((best.weightKg, best.reps), (80, 6));
+    final history = await app.trainingStats.history(bench);
+    expect([for (final h in history) (h.name, h.topWeightKg)], [('Workout', null), ('Workout', 70), ('Push day', 80)]);
+  });
+
+  test('the best Set fits the Exercise Type', () async {
+    final assisted = await exercise('Assisted', ExerciseType.assistedBodyweight);
+    await workout(assisted, [(SetType.normal, 30, 9), (SetType.normal, 20, 5), (SetType.normal, null, 8)]);
+    expect((await app.trainingStats.records(assisted)).bestSet!.weightKg, 20);
+    expect((await app.trainingStats.history(assisted)).single.topWeightKg, 20);
+
+    final run = await exercise('Run', ExerciseType.distanceDuration);
+    final w = await app.workoutLog.startWorkout();
+    final e = await app.workoutLog.addExercise(w, run);
+    for (final (km, s) in [(5.0, 1800), (5.0, 1500), (3.0, 600)]) {
+      await app.workoutLog.addSet(e, distanceKm: km, durationSeconds: s);
+    }
+    await app.workoutLog.finishWorkout(w, tickAll: true);
+    expect((await app.trainingStats.records(run)).bestSet!.durationSeconds, 1500);
   });
 
   test('for Assisted Bodyweight the lowest assistance is the record', () async {

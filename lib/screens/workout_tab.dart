@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'exercises_screen.dart';
 import 'routines_screen.dart';
 import 'ui.dart';
@@ -67,27 +68,6 @@ class WorkoutTab extends StatelessWidget {
 
   Future<void> _create(BuildContext context) => createRoutine(context, app);
 
-  Future<void> _options(BuildContext context, Routine r) async {
-    final choice = await pickOne<String>(context, r.name, [
-      ('edit', 'Edit Routine'),
-      ('delete', 'Delete Routine'),
-    ]);
-    if (!context.mounted) return;
-    if (choice == 'edit') {
-      _push(context, RoutineScreen(app: app, routineId: r.id));
-    }
-    if (choice == 'delete' &&
-        await confirmDialog(
-          context,
-          title: 'Delete ${r.name}?',
-          body: 'The Routine and its target Sets are deleted.',
-          confirm: 'Delete',
-          destructive: true,
-        )) {
-      await app.routines.delete(r.id);
-    }
-  }
-
   Widget _empty(BuildContext context) => AppCard(
     padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
     child: Column(
@@ -102,7 +82,7 @@ class WorkoutTab extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
           ),
           child: const Icon(
-            LucideIcons.clipboardList,
+            LucideIcons.dumbbell,
             size: 28,
             color: AppColors.primary,
           ),
@@ -171,7 +151,7 @@ class WorkoutTab extends StatelessWidget {
               AppIconButton(
                 icon: LucideIcons.ellipsis,
                 tooltip: '${r.name} options',
-                onPressed: () => _options(context, r),
+                onPressed: () => showRoutineOptions(context, app, r),
               ),
             ],
           ),
@@ -207,7 +187,7 @@ class WorkoutTab extends StatelessWidget {
               children: [
                 _WhiteButton(
                   'Start Empty Workout',
-                  LucideIcons.play,
+                  LucideIcons.plus,
                   () => _start(context, app),
                 ),
                 const SizedBox(height: 20),
@@ -393,14 +373,14 @@ class RoutineDetailScreen extends StatelessWidget {
               [
                 '${n + 1}',
                 if (t.hasWeight)
-                  s.weightKg == null ? '-' : '${_num(s.weightKg)} kg',
+                  s.weightKg == null ? '-' : '${plainNumber(s.weightKg)} kg',
                 if (t.hasReps) s.reps == null ? '-' : '${s.reps} reps',
                 if (t.hasDuration)
                   s.durationSeconds == null
                       ? '-'
-                      : '${_num(s.durationSeconds! / 60)} min',
+                      : '${plainNumber(s.durationSeconds! / 60)} min',
                 if (t.hasDistance)
-                  s.distanceKm == null ? '-' : '${_num(s.distanceKm)} km',
+                  s.distanceKm == null ? '-' : '${plainNumber(s.distanceKm)} km',
               ],
               height: 34,
               style: const TextStyle(fontSize: 14),
@@ -468,5 +448,3 @@ class RoutineDetailScreen extends StatelessWidget {
   );
 }
 
-String _num(num? v) =>
-    v == null ? '' : v.toString().replaceAll(RegExp(r'\.0$'), '');

@@ -26,7 +26,34 @@ abstract final class AppColors {
   static const warningTint = Color(0xFFFEF3C7);
   static const warningInk = Color(0xFF92400E);
   static const sky = Color(0xFF0EA5E9); // Carbs bar
+  static const superset = Color(0xFF8B5CF6); // stripe of a Superset
+  static const supersetTint = Color(0xFFEDE9FE);
+  static const supersetInk = Color(0xFF6D28D9);
   static const scrim = Color(0x730F172A); // 45% ink
+  static const white = Color(0xFFFFFFFF); // text and icons on a filled or dark area
+  static const transparent = Color(0x00000000);
+  static const successBright = Color(0xFF4ADE80); // check on a dark message
+  static const successDeep = Color(0xFF15803D);
+  static const successInk = Color(0xFF14532D);
+  static const primaryDeep = Color(0xFF1E40AF);
+  static const primaryInk = Color(0xFF1E3A8A); // text on primaryTint
+  static const primarySoft = Color(0xFF93C5FD); // link on a dark message, progress track
+  static const selectedTint = Color(0xFFDBEAFE);
+  static const warmUp = Color(0xFFC2410C); // mark of a warm-up Set
+  static const warningDeep = Color(0xFFB45309); // warning icons
+  static const warningDarkInk = Color(0xFF78350F);
+  static const warningFaint = Color(0xFFFFFBEB); // warning banner
+  static const destructiveSoft = Color(0xFFF87171); // frame of a failed scan
+  static const destructiveFaint = Color(0xFFFEF2F2); // error banner
+  static const destructiveLine = Color(0xFFFECACA);
+  static const destructiveInk = Color(0xFF7F1D1D);
+  static const night = Color(0xFF0B1220); // camera screens
+  static const nightChip = Color(0x24FFFFFF);
+  static const nightPanel = Color(0x0AFFFFFF);
+  static const panel = Color(0xFFF8FAFC); // quiet box inside a card
+  static const handle = Color(0xFFCBD5E1); // sheet handle, inactive step and marks
+  static const shadow = Color(0x1F0F172A);
+  static const scrimStrong = Color(0x800F172A); // 50% ink
 }
 
 abstract final class AppRadius {
@@ -87,7 +114,8 @@ Widget appBuilder(BuildContext context, Widget? child) => ColoredBox(
       ),
     );
 
-ShadThemeData appTheme() {
+/// [weekStartDay] is the first day of the week in every calendar.
+ShadThemeData appTheme({int weekStartDay = DateTime.monday}) {
   const r = AppRadius.button;
   final buttonRadius = BorderRadius.circular(r);
   final base = ShadDecoration(border: ShadBorder.all(radius: buttonRadius));
@@ -145,6 +173,7 @@ ShadThemeData appTheme() {
       constraints: const BoxConstraints(minHeight: 48),
       decoration: _box(AppColors.card, AppColors.border, AppRadius.input),
     ),
+    calendarTheme: ShadCalendarTheme(weekStartsOn: weekStartDay),
     primaryDialogTheme: _dialog,
     alertDialogTheme: _dialog,
   );

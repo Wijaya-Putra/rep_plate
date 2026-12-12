@@ -66,11 +66,19 @@ class Training {
   Future<List<String>> equipment() async =>
       ((await exercises()).map((e) => e.equipment).nonNulls.toSet().toList())..sort();
 
+  /// Remembers the rest time of an Exercise; zero is off.
+  Future<void> setRest(int exerciseId, Duration rest) async {
+    await (_db.update(_db.exercises)..where((e) => e.id.equals(exerciseId)))
+        .write(ExercisesCompanion(restSeconds: Value(rest.inSeconds)));
+    _notify();
+  }
+
   Future<Exercise> createExercise({
     required String name,
     required ExerciseType type,
     String? equipment,
     String? muscle,
+    List<String> otherMuscles = const [],
   }) async {
     await _loaded;
     final e = await _db.into(_db.exercises).insertReturning(ExercisesCompanion.insert(
@@ -78,12 +86,61 @@ class Training {
           type: type,
           equipment: Value(equipment),
           primaryMuscles: [?muscle],
-          secondaryMuscles: const [],
+          secondaryMuscles: otherMuscles,
           instructions: const [],
           images: const [],
         ));
     _notify();
     return e;
+  }
+
+  /// True when a Workout or a Routine has the Exercise.
+  Future<bool> isUsed(int exerciseId) async {
+    final inWorkout = await (_db.select(_db.workoutExercises)
+          ..where((e) => e.exerciseId.equals(exerciseId))
+          ..limit(1))
+        .get();
+    if (inWorkout.isNotEmpty) return true;
+    final inRoutine = await (_db.select(_db.routineExercises)
+          ..where((e) => e.exerciseId.equals(exerciseId))
+          ..limit(1))
+        .get();
+    return inRoutine.isNotEmpty;
+  }
+
+  /// Changes a custom Exercise; a built-in one stays as it is. A used Exercise keeps its type,
+  /// because its Sets have the fields of that type.
+  Future<Exercise> updateExercise(
+    int id, {
+    required String name,
+    required ExerciseType type,
+    String? equipment,
+    String? muscle,
+    List<String> otherMuscles = const [],
+  }) async {
+    final e = await _db.transaction(() async {
+      final used = await isUsed(id);
+      await (_db.update(_db.exercises)..where((e) => e.id.equals(id) & e.sourceId.isNull())).write(ExercisesCompanion(
+        name: Value(name.trim()),
+        type: used ? const Value.absent() : Value(type),
+        equipment: Value(equipment),
+        primaryMuscles: Value([?muscle]),
+        secondaryMuscles: Value(otherMuscles),
+      ));
+      return (_db.select(_db.exercises)..where((e) => e.id.equals(id))).getSingle();
+    });
+    _notify();
+    return e;
+  }
+
+  /// Deletes a custom Exercise that no Workout or Routine has. False when it stays.
+  Future<bool> deleteExercise(int id) async {
+    final deleted = await _db.transaction(() async {
+      if (await isUsed(id)) return 0;
+      return (_db.delete(_db.exercises)..where((e) => e.id.equals(id) & e.sourceId.isNull())).go();
+    });
+    _notify();
+    return deleted > 0;
   }
 }
 

@@ -85,6 +85,20 @@ void main() {
     await app.close();
   });
 
+  test('a custom Exercise keeps its equipment, main muscle and other muscles', () async {
+    final app = memoryApp();
+    await app.training.createExercise(
+        name: 'Hip Thrust',
+        type: ExerciseType.weightReps,
+        equipment: 'machine',
+        muscle: 'glutes',
+        otherMuscles: ['hamstrings', 'lower back']);
+    final e = (await app.training.exercises(query: 'hip thrust', equipment: 'machine', muscle: 'glutes')).single;
+    expect((e.equipment, e.primaryMuscles.single), ('machine', 'glutes'));
+    expect(e.secondaryMuscles, ['hamstrings', 'lower back']);
+    await app.close();
+  });
+
   test('the library loads once and custom Exercises survive an app restart', () async {
     final dir = await Directory.systemTemp.createTemp('rep_plate');
     final file = File('${dir.path}/db.sqlite');

@@ -5,7 +5,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../design.dart';
 import 'ui.dart';
 
-/// One numbered step in the AI Prompt card (design "Food photo" screen).
+/// One numbered step in the AI Prompt card (design "Meal photo" screen).
 class PromptStep extends StatelessWidget {
   const PromptStep(this.number, this.title, {super.key, required this.children});
 
@@ -20,7 +20,7 @@ class PromptStep extends StatelessWidget {
           height: 28,
           alignment: Alignment.center,
           decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-          child: Text('$number', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFFFFFFFF))),
+          child: Text('$number', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.white)),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -34,9 +34,10 @@ class PromptStep extends StatelessWidget {
 
 /// Tinted "Copy prompt" button that copies [text] and shows a toast.
 class CopyPromptButton extends StatelessWidget {
-  const CopyPromptButton(this.text, {super.key});
+  const CopyPromptButton(this.text, {super.key, this.label = 'Copy prompt'});
 
   final String text;
+  final String label;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -51,7 +52,7 @@ class CopyPromptButton extends StatelessWidget {
             await Clipboard.setData(ClipboardData(text: text));
             if (context.mounted) showToast(context, 'Prompt copied');
           },
-          child: fitLabel(const Text('Copy prompt')),
+          child: fitLabel(Text(label)),
         ),
       );
 }
