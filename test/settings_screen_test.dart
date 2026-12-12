@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/native.dart';
 import 'package:rep_plate/app_layer.dart';
@@ -50,9 +51,9 @@ void main() {
 
     await tester.tap(find.text('Keep screen on during workouts'));
     await settle(tester);
-    await tester.tap(find.byType(ShadSwitch).last);
+    await tester.tap(find.byType(ShadSwitch).at(1));
     await settle(tester);
-    expect(tester.widgetList<ShadSwitch>(find.byType(ShadSwitch)).map((s) => s.value), [false, false]);
+    expect(tester.widgetList<ShadSwitch>(find.byType(ShadSwitch)).map((s) => s.value).take(2), [false, false]);
 
     final s = (await tester.runAsync(app.settings.read))!;
     expect((s.defaultRest.inSeconds, s.keepScreenOn, s.vibrateOnRestEnd), (150, false, false));
@@ -88,6 +89,37 @@ void main() {
         title: 'Date', initial: DateTime(2026, 12, 12), first: DateTime(2026), last: DateTime(2027));
     await settle(tester);
     expect(tester.getCenter(find.text('Su')).dx, lessThan(tester.getCenter(find.text('Mo')).dx));
+  });
+
+  testWidgets('reminders are off; the switch turns one on and a tap on the row changes its times', (tester) async {
+    await open(tester);
+    expect(find.text('12:30 and 19:30'), findsOneWidget);
+    expect(find.text('Mondays at 07:00'), findsOneWidget);
+    Iterable<bool> switches() => tester.widgetList<ShadSwitch>(find.byType(ShadSwitch)).map((s) => s.value).skip(2);
+    expect(switches(), [false, false]);
+
+    await tester.tap(find.byType(ShadSwitch).at(2));
+    await settle(tester);
+    await tester.tap(find.byType(ShadSwitch).at(3));
+    await settle(tester);
+    expect(switches(), [true, true]);
+
+    await tester.tap(find.text('Log food'));
+    await settle(tester);
+    await tester.tap(find.text('Second time: 19:30'));
+    await settle(tester);
+    await tester.enterText(find.byType(EditableText).first, '21');
+    await tester.tap(find.text('OK'));
+    await settle(tester);
+    expect(find.text('12:30 and 21:30'), findsOneWidget);
+
+    await tester.tap(find.text('Log weight'));
+    await settle(tester);
+    await tester.tap(find.text('Day: Monday'));
+    await settle(tester);
+    await tester.tap(find.text('Friday'));
+    await settle(tester);
+    expect(find.text('Fridays at 07:00'), findsOneWidget);
   });
 
   testWidgets('the screen stays on only while a Workout runs and the option is on', (tester) async {

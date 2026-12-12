@@ -23,6 +23,49 @@ class SettingsScreen extends StatelessWidget {
     if (day != null) await app.settings.save(weekStartDay: day);
   }
 
+  static String _time(int minute) => '${'${minute ~/ 60}'.padLeft(2, '0')}:${'${minute % 60}'.padLeft(2, '0')}';
+
+  Future<int?> _pickMinute(BuildContext context, int minute) async {
+    final time = await pickTime(context, DateTime(2000, 1, 1, minute ~/ 60, minute % 60));
+    return time == null ? null : time.hour * 60 + time.minute;
+  }
+
+  Future<void> _editFoodTimes(BuildContext context, AppSettings s) async {
+    final first = await pickOne(context, 'Log food', [
+      (true, 'First time: ${_time(s.foodReminderMinute1)}'),
+      (false, 'Second time: ${_time(s.foodReminderMinute2)}'),
+    ]);
+    if (first == null || !context.mounted) return;
+    final minute = await _pickMinute(context, first ? s.foodReminderMinute1 : s.foodReminderMinute2);
+    if (minute == null) return;
+    await app.settings
+        .save(foodReminderMinute1: first ? minute : null, foodReminderMinute2: first ? null : minute);
+  }
+
+  Future<void> _editWeightTime(BuildContext context, AppSettings s) async {
+    final day = await pickOne(context, 'Log weight', [
+      (true, 'Day: ${_days[s.weightReminderDay - 1]}'),
+      (false, 'Time: ${_time(s.weightReminderMinute)}'),
+    ]);
+    if (day == null || !context.mounted) return;
+    if (day) {
+      final picked =
+          await pickOne(context, 'Reminder day', [for (final (i, d) in _days.indexed) (i + 1, d)]);
+      if (picked != null) await app.settings.save(weightReminderDay: picked);
+    } else {
+      final minute = await _pickMinute(context, s.weightReminderMinute);
+      if (minute != null) await app.settings.save(weightReminderMinute: minute);
+    }
+  }
+
+  /// The row changes the times; the switch turns the reminder on or off.
+  Widget _reminder(String title, String when, bool on, ValueChanged<bool> onChanged, VoidCallback onEdit) => AppTile(
+      title: title,
+      subtitle: when,
+      trailing: Semantics(
+          container: true, label: '$title reminder', child: ShadSwitch(value: on, onChanged: onChanged)),
+      onTap: onEdit);
+
   Widget _switch(String title, bool value, ValueChanged<bool> onChanged) => MergeSemantics(
         child: AppTile(
             title: title, trailing: ShadSwitch(value: value, onChanged: onChanged), onTap: () => onChanged(!value)),
@@ -52,6 +95,22 @@ class SettingsScreen extends StatelessWidget {
                     title: 'First day of the week',
                     subtitle: _days[s.weekStartDay - 1],
                     onTap: () => _pickDay(context)),
+              ]),
+              const SizedBox(height: 6),
+              const AppSectionLabel('Reminders'),
+              AppGroup(children: [
+                _reminder(
+                    'Log food',
+                    '${_time(s.foodReminderMinute1)} and ${_time(s.foodReminderMinute2)}',
+                    s.foodReminderOn,
+                    (v) => app.settings.save(foodReminderOn: v),
+                    () => _editFoodTimes(context, s)),
+                _reminder(
+                    'Log weight',
+                    '${_days[s.weightReminderDay - 1]}s at ${_time(s.weightReminderMinute)}',
+                    s.weightReminderOn,
+                    (v) => app.settings.save(weightReminderOn: v),
+                    () => _editWeightTime(context, s)),
               ]),
               const SizedBox(height: 8),
               AppGroup(children: [
