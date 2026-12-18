@@ -141,7 +141,7 @@ void main() {
       await tap(t, find.text('Done'));
       final saved = (await t.runAsync(() => logged(w)))!;
       expect([for (final e in saved) e.exercise.restSeconds], [null, 150, null]);
-      expect(find.text('Rest Timer: 2min 30s'), findsOneWidget);
+      expect(find.text('Rest Timer: 2:30'), findsOneWidget);
 
       await options(t, 'Zz Press');
       await tap(t, find.text('Remove from superset'));

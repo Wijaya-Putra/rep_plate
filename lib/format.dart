@@ -5,11 +5,8 @@ String isoDate(DateTime d) =>
 /// A number as the user types it: "25" for 25.0, "2.5", and '' for null.
 String plainNumber(num? v) => v == null ? '' : v.toString().replaceAll(RegExp(r'\.0$'), '');
 
-/// Rest time such as "1min 30s"; zero is "Off".
-String restLabel(Duration d) {
-  final m = d.inMinutes, s = d.inSeconds % 60;
-  return d == Duration.zero ? 'Off' : [if (m > 0) '${m}min', if (s > 0) '${s}s'].join(' ');
-}
+/// Rest time as m:ss, e.g. 1:30; zero is "Off".
+String restLabel(Duration d) => d == Duration.zero ? 'Off' : formatMmss(d);
 
 /// A time as m:ss, e.g. 1:30. Minutes do not wrap at 60 (75:09).
 String formatMmss(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
