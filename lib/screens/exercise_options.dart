@@ -158,7 +158,7 @@ class _RestSheetState extends State<_RestSheet> {
       ? 'Off'
       : d.inMinutes == 0
       ? '${d.inSeconds}s'
-      : '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+      : formatMmss(d);
 
   Widget _option(Duration d) => Expanded(
     child: Semantics(

@@ -12,10 +12,6 @@ import 'routines_screen.dart' show askRoutineName;
 import 'ui.dart';
 import 'workout_popups.dart';
 
-/// "12min 41s", or "1h 5min" from one hour.
-String _duration(Duration d) => d.inHours > 0
-    ? '${d.inHours}h ${d.inMinutes % 60}min'
-    : '${d.inMinutes}min ${(d.inSeconds % 60).toString().padLeft(2, '0')}s';
 
 /// The same Set in the last Workout, e.g. "80 kg × 5".
 String _previous(WorkoutSet s) => [
@@ -278,7 +274,7 @@ class _Stats extends StatelessWidget {
           fixed != null
               ? _cell(
                   'Duration',
-                  _duration(fixed),
+                  formatMmss(fixed),
                   color: AppColors.primaryDark,
                 )
               : Expanded(
@@ -288,7 +284,7 @@ class _Stats extends StatelessWidget {
                       children: [
                         _cell(
                           'Duration',
-                          _duration(
+                          formatMmss(
                             DateTime.now().difference(workout.startedAt),
                           ),
                           color: AppColors.primaryDark,
@@ -1165,7 +1161,7 @@ class _RestBar extends StatelessWidget {
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
-                              _mmss(left),
+                              formatMmss(left),
                               style: AppText.stat.copyWith(
                                 fontSize: 32,
                                 height: 1,
@@ -1195,9 +1191,6 @@ class _RestBar extends StatelessWidget {
     );
   }
 }
-
-String _mmss(Duration d) =>
-    '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
 /// Android window flag "keep screen on". Optional: tests have no Android side.
 const _screen = OptionalMethodChannel('rep_plate/screen');
@@ -1265,14 +1258,14 @@ class ActiveWorkoutBar extends StatelessWidget {
                         if (rest != null)
                           rest == Duration.zero
                               ? 'rest over'
-                              : 'rest ${_mmss(rest)}',
+                              : 'rest ${formatMmss(rest)}',
                       ].join(' · ');
                       return Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '${w.name} · ${_mmss(DateTime.now().difference(w.startedAt))}',
+                            '${w.name} · ${formatMmss(DateTime.now().difference(w.startedAt))}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppText.cardTitle.copyWith(
