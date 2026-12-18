@@ -23,7 +23,10 @@ class AppSettingsRows extends Table {
   IntColumn get id => integer().withDefault(const Constant(1))();
   IntColumn get defaultRestSeconds => integer().withDefault(const Constant(90))();
   BoolColumn get keepScreenOn => boolean().withDefault(const Constant(true))();
+  /// Replaced by [restEndAlert]; only read once, by the upgrade to v14.
   BoolColumn get vibrateOnRestEnd => boolean().withDefault(const Constant(true))();
+  /// `RestEndAlert` index: 0 Off, 1 Vibrate, 2 Soft sound, 3 Alarm sound.
+  IntColumn get restEndAlert => integer().withDefault(const Constant(2))();
   BoolColumn get foodReminderOn => boolean().withDefault(const Constant(false))();
   IntColumn get foodReminderMinute1 => integer().withDefault(const Constant(12 * 60 + 30))();
   IntColumn get foodReminderMinute2 => integer().withDefault(const Constant(19 * 60 + 30))();
@@ -63,7 +66,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'rep_plate'));
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -80,6 +83,11 @@ class AppDatabase extends _$AppDatabase {
             for (final c in t.$columns) {
               if (!existing.contains(c.name)) await m.addColumn(t, c);
             }
+          }
+          // The old vibrate switch becomes the Rest end alert; users without a row get the default.
+          if (from < 14) {
+            await customStatement(
+                'UPDATE app_settings_rows SET rest_end_alert = CASE vibrate_on_rest_end WHEN 1 THEN 1 ELSE 0 END');
           }
         },
         beforeOpen: (_) => seedMealSlots(this),

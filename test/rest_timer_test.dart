@@ -14,11 +14,11 @@ class FakeClock implements Clock {
 
 class FakeNotifier implements RestNotifier {
   DateTime? scheduled;
-  bool? vibrate;
+  RestEndAlert? alert;
   @override
-  Future<void> schedule(DateTime at, {required bool vibrate}) async {
+  Future<void> schedule(DateTime at, {required RestEndAlert alert}) async {
     scheduled = at;
-    this.vibrate = vibrate;
+    this.alert = alert;
   }
 
   @override

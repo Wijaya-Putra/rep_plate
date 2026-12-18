@@ -51,12 +51,16 @@ void main() {
 
     await tester.tap(find.text('Keep screen on during workouts'));
     await settle(tester);
-    await tester.tap(find.byType(ShadSwitch).at(1));
+    expect(find.text('Soft sound'), findsOneWidget);
+    await tester.tap(find.text('Rest end alert'));
     await settle(tester);
-    expect(tester.widgetList<ShadSwitch>(find.byType(ShadSwitch)).map((s) => s.value).take(2), [false, false]);
+    await tester.tap(find.text('Alarm sound'));
+    await settle(tester);
+    expect(find.text('Alarm sound'), findsOneWidget);
+    expect(tester.widgetList<ShadSwitch>(find.byType(ShadSwitch)).first.value, false);
 
     final s = (await tester.runAsync(app.settings.read))!;
-    expect((s.defaultRest.inSeconds, s.keepScreenOn, s.vibrateOnRestEnd), (150, false, false));
+    expect((s.defaultRest.inSeconds, s.keepScreenOn, s.restEndAlert), (150, false, RestEndAlert.alarmSound));
 
     await tester.tap(find.text('About Rep & Plate'));
     await settle(tester);

@@ -3,6 +3,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../settings.dart';
 import 'rest_timer.dart';
 
 /// Schedules the notification with an exact Android alarm, so it fires with the screen off.
@@ -22,19 +23,26 @@ class AndroidRestNotifier implements RestNotifier {
       }();
 
   @override
-  Future<void> schedule(DateTime at, {required bool vibrate}) async {
+  Future<void> schedule(DateTime at, {required RestEndAlert alert}) async {
     await _init();
+    if (alert == RestEndAlert.off) return _plugin.cancel(id: _id);
+    final alarm = alert == RestEndAlert.alarmSound;
+    final sound = alert != RestEndAlert.vibrate;
     await _plugin.zonedSchedule(
       id: _id,
       title: 'Rest is over',
       body: 'Start your next Set.',
       scheduledDate: tz.TZDateTime.from(at, tz.local),
-      // Android fixes the vibration of a channel when it is created, so each choice has its own channel.
+      // Android fixes the sound and vibration of a channel when it is created, so each choice has its own channel.
       notificationDetails: NotificationDetails(
-          android: AndroidNotificationDetails(
-              vibrate ? 'rest_timer' : 'rest_timer_still', vibrate ? 'Rest timer' : 'Rest timer (no vibration)',
+          android: AndroidNotificationDetails('rest_alert_${alert.name}', 'Rest end alert: ${alert.label}',
               icon: '@mipmap/ic_launcher',
-              enableVibration: vibrate, importance: Importance.high, priority: Priority.high)),
+              playSound: sound,
+              sound: alarm ? const UriAndroidNotificationSound('content://settings/system/alarm_alert') : null,
+              audioAttributesUsage: alarm ? AudioAttributesUsage.alarm : AudioAttributesUsage.notification,
+              enableVibration: alert != RestEndAlert.softSound,
+              importance: Importance.high,
+              priority: Priority.high)),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
     );
   }

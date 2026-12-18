@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rep_plate/settings.dart';
 import 'package:rep_plate/training/android_rest_notifier.dart';
 
 void main() {
@@ -21,7 +22,7 @@ void main() {
       return true;
     });
 
-    await AndroidRestNotifier().schedule(DateTime.now().add(const Duration(minutes: 1)), vibrate: true);
+    await AndroidRestNotifier().schedule(DateTime.now().add(const Duration(minutes: 1)), alert: RestEndAlert.softSound);
 
     expect(calls, contains('zonedSchedule'));
     expect(calls, isNot(contains('initialize')));
