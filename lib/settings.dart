@@ -49,7 +49,7 @@ class Settings {
     return AppSettings(
       defaultRest: Duration(seconds: s?.defaultRestSeconds ?? 90),
       keepScreenOn: s?.keepScreenOn ?? true,
-      restEndAlert: RestEndAlert.values[s?.restEndAlert ?? RestEndAlert.softSound.index],
+      restEndAlert: RestEndAlert.values.where((a) => a.index == s?.restEndAlert).firstOrNull ?? RestEndAlert.softSound,
       weekStartDay: week?.weekStartDay ?? DateTime.monday,
       foodReminderOn: s?.foodReminderOn ?? false,
       foodReminderMinute1: s?.foodReminderMinute1 ?? 12 * 60 + 30,

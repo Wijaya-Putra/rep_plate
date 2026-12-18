@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rep_plate/app_layer.dart';
@@ -23,6 +24,17 @@ void main() {
 
   test('defaults: rest 1:30, screen on, Soft sound, Monday', () async {
     expect(await read(app), (90, true, RestEndAlert.softSound, DateTime.monday));
+  });
+
+  test('a stored Rest end alert index that does not exist reads as Soft sound', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final other = AppLayer(db);
+    addTearDown(other.close);
+    for (final bad in [-1, 99]) {
+      await db.into(db.appSettingsRows).insertOnConflictUpdate(
+          AppSettingsRowsCompanion.insert(id: const Value(1), restEndAlert: Value(bad)));
+      expect((await other.settings.read()).restEndAlert, RestEndAlert.softSound);
+    }
   });
 
   test('a save changes only the given options and notifies', () async {

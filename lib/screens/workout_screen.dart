@@ -12,7 +12,6 @@ import 'routines_screen.dart' show askRoutineName;
 import 'ui.dart';
 import 'workout_popups.dart';
 
-
 /// The same Set in the last Workout, e.g. "80 kg × 5".
 String _previous(WorkoutSet s) => [
   if (s.weightKg != null) '${plainNumber(s.weightKg)} kg',
