@@ -189,7 +189,7 @@ void main() {
       await t.tap(find.text('3:00'));
       await t.tap(find.text('Done'));
       await settle(t);
-      expect(find.text('Rest Timer: 3min'), findsOneWidget);
+      expect(find.text('Rest Timer: 3:00'), findsOneWidget);
     }
 
     Future<List<Object?>> stored() async {

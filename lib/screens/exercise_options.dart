@@ -153,6 +153,23 @@ class _RestSheet extends StatefulWidget {
 class _RestSheetState extends State<_RestSheet> {
   late Duration _rest = widget.initial;
   late bool _remember = widget.remember ?? true;
+  late final _custom = TextEditingController(text: restOptions.contains(widget.initial) ? '' : formatMmss(widget.initial));
+  String? _error;
+
+  @override
+  void dispose() {
+    _custom.dispose();
+    super.dispose();
+  }
+
+  void _done() {
+    if (_custom.text.trim().isNotEmpty) {
+      final d = parseMmss(_custom.text);
+      if (d == null) return setState(() => _error = 'Enter a time such as 1:45, above 0:00');
+      _rest = d;
+    }
+    Navigator.pop(context, (_rest, _remember));
+  }
 
   static String _short(Duration d) => d == Duration.zero
       ? 'Off'
@@ -166,7 +183,11 @@ class _RestSheetState extends State<_RestSheet> {
       selected: d == _rest,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => setState(() => _rest = d),
+        onTap: () => setState(() {
+          _rest = d;
+          _custom.clear();
+          _error = null;
+        }),
         child: Container(
           height: 52,
           padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -203,6 +224,14 @@ class _RestSheetState extends State<_RestSheet> {
       ),
       for (var i = 0; i < restOptions.length; i += 4)
         Row(spacing: 8, children: [for (final d in restOptions.skip(i).take(4)) _option(d)]),
+      AppField(
+        key: const ValueKey('rest-custom'),
+        label: 'Custom',
+        controller: _custom,
+        placeholder: 'm:ss',
+        keyboardType: TextInputType.datetime,
+      ),
+      if (_error != null) Text(_error!, style: AppText.bodySmall.copyWith(color: AppColors.destructive)),
       if (widget.remember != null)
         Row(
           spacing: 12,
@@ -219,7 +248,7 @@ class _RestSheetState extends State<_RestSheet> {
             ShadSwitch(value: _remember, onChanged: (v) => setState(() => _remember = v)),
           ],
         ),
-      AppButton('Done', onPressed: () => Navigator.pop(context, (_rest, _remember))),
+      AppButton('Done', onPressed: _done),
     ],
   );
 }

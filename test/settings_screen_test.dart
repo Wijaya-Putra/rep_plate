@@ -40,14 +40,15 @@ void main() {
   testWidgets('the Profile tab opens Settings; every option changes and shows the new value', (tester) async {
     await open(tester);
     expect(find.byType(SettingsScreen), findsOneWidget);
-    expect(find.text('1min 30s'), findsOneWidget);
+    expect(find.text('1:30'), findsOneWidget);
     expect(find.text('lb'), findsNothing);
 
     await tester.tap(find.text('Default Rest Timer'));
     await settle(tester);
-    await tester.tap(find.text('2min 30s'));
+    await tester.tap(find.text('2:30'));
+    await tester.tap(find.text('Done'));
     await settle(tester);
-    expect(find.text('2min 30s'), findsOneWidget);
+    expect(find.text('2:30'), findsOneWidget);
 
     await tester.tap(find.text('Keep screen on during workouts'));
     await settle(tester);
