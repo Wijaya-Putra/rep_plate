@@ -90,6 +90,6 @@ void main() {
     final other = AppLayer(AppDatabase(NativeDatabase.memory()));
     addTearDown(other.close);
     await other.backup.import(await app.backup.export());
-    expect(await read(other), (120, false, false, DateTime.saturday));
+    expect(await read(other), (120, false, RestEndAlert.off, DateTime.saturday));
   });
 }

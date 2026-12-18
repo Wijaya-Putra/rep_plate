@@ -99,12 +99,12 @@ void main() {
     await open(tester);
     expect(find.text('12:30 and 19:30'), findsOneWidget);
     expect(find.text('Mondays at 07:00'), findsOneWidget);
-    Iterable<bool> switches() => tester.widgetList<ShadSwitch>(find.byType(ShadSwitch)).map((s) => s.value).skip(2);
+    Iterable<bool> switches() => tester.widgetList<ShadSwitch>(find.byType(ShadSwitch)).map((s) => s.value).skip(1);
     expect(switches(), [false, false]);
 
-    await tester.tap(find.byType(ShadSwitch).at(2));
+    await tester.tap(find.byType(ShadSwitch).at(1));
     await settle(tester);
-    await tester.tap(find.byType(ShadSwitch).at(3));
+    await tester.tap(find.byType(ShadSwitch).at(2));
     await settle(tester);
     expect(switches(), [true, true]);
 
