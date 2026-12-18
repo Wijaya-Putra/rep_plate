@@ -6,6 +6,7 @@ import '../format.dart';
 import 'about_screen.dart';
 import 'exercise_options.dart';
 import 'format_home.dart';
+import 'sheets.dart';
 import 'ui.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -18,6 +19,14 @@ class SettingsScreen extends StatelessWidget {
     if (!context.mounted) return;
     final rest = await pickRestTime(context, 'Default', current);
     if (rest != null) await app.settings.save(defaultRest: rest);
+  }
+
+  Future<void> _pickAlert(BuildContext context, RestEndAlert current) async {
+    final alert = await showOptionSheet<RestEndAlert>(context,
+        title: 'Rest end alert',
+        options: [for (final a in RestEndAlert.values) (a, a.label)],
+        selected: current);
+    if (alert != null) await app.settings.save(restEndAlert: alert);
   }
 
   Future<void> _pickDay(BuildContext context) async {
@@ -88,7 +97,8 @@ class SettingsScreen extends StatelessWidget {
                 AppTile(
                     title: 'Default Rest Timer', subtitle: restLabel(s.defaultRest), onTap: () => _pickRest(context)),
                 _switch('Keep screen on during workouts', s.keepScreenOn, (v) => app.settings.save(keepScreenOn: v)),
-                _switch('Vibrate when rest ends', s.vibrateOnRestEnd, (v) => app.settings.save(vibrateOnRestEnd: v)),
+                AppTile(
+                    title: 'Rest end alert', subtitle: s.restEndAlert.label, onTap: () => _pickAlert(context, s.restEndAlert)),
               ]),
               const SizedBox(height: 6),
               const AppSectionLabel('Calendar'),

@@ -89,4 +89,18 @@ void main() {
     expect((row.id, row.workoutId, row.note, row.restSeconds), (7, 5, 'slow', null));
     await db.close();
   });
+
+  test('v13 users with vibrate on move to Vibrate; vibrate off moves to Off; no row means Soft sound', () async {
+    for (final (insert, expected) in [
+      ('INSERT INTO app_settings_rows (id, vibrate_on_rest_end) VALUES (1, 1)', RestEndAlert.vibrate),
+      ('INSERT INTO app_settings_rows (id, vibrate_on_rest_end) VALUES (1, 0)', RestEndAlert.off),
+      ('select 1', RestEndAlert.softSound),
+    ]) {
+      final file = await _oldDatabase(dir, 13, ['ALTER TABLE app_settings_rows DROP COLUMN rest_end_alert', insert]);
+      final app = AppLayer(AppDatabase(NativeDatabase(file)));
+      expect((await app.settings.read()).restEndAlert, expected);
+      await app.close();
+      await file.delete();
+    }
+  });
 }
