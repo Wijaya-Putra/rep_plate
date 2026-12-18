@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../app_layer.dart';
 import '../format.dart';
 import 'about_screen.dart';
+import 'exercise_options.dart';
 import 'format_home.dart';
 import 'sheets.dart';
 import 'ui.dart';
@@ -14,7 +15,9 @@ class SettingsScreen extends StatelessWidget {
   final AppLayer app;
 
   Future<void> _pickRest(BuildContext context) async {
-    final rest = await pickOne(context, 'Default Rest Timer', [for (final d in restOptions) (d, restLabel(d))]);
+    final current = (await app.settings.read()).defaultRest;
+    if (!context.mounted) return;
+    final rest = await pickRestTime(context, 'Default', current);
     if (rest != null) await app.settings.save(defaultRest: rest);
   }
 
