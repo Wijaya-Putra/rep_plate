@@ -185,11 +185,13 @@ class WorkoutLog {
   /// The Sets of [exerciseId] in the latest finished Workout that has Sets of it, in order. Empty if none.
   /// Set n of the new Workout shows previous Set n.
   Future<List<WorkoutSet>> previousSets(int exerciseId) async {
+    // Finished means not in progress. A stored duration is not required: an old Workout can lack one.
+    final active = await activeWorkout();
     final latest = await (_db.select(_db.workoutExercises).join([
       innerJoin(_db.workouts, _db.workouts.id.equalsExp(_db.workoutExercises.workoutId)),
       innerJoin(_db.workoutSets, _db.workoutSets.workoutExerciseId.equalsExp(_db.workoutExercises.id)),
     ])
-          ..where(_db.workoutExercises.exerciseId.equals(exerciseId) & _db.workouts.durationSeconds.isNotNull())
+          ..where(_db.workoutExercises.exerciseId.equals(exerciseId) & _db.workouts.id.equals(active?.id ?? -1).not())
           ..orderBy([OrderingTerm.desc(_db.workouts.startedAt)])
           ..limit(1))
         .getSingleOrNull();
@@ -204,6 +206,7 @@ class WorkoutLog {
   Future<Workout?> activeWorkout() async {
     final row = await (_db.select(_db.workouts)
           ..where((w) => w.durationSeconds.isNull())
+          ..orderBy([(w) => OrderingTerm.desc(w.startedAt)])
           ..limit(1))
         .getSingleOrNull();
     return row == null ? null : workout(row.id);

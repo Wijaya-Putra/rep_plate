@@ -9577,6 +9577,18 @@ class $AppSettingsRowsTable extends AppSettingsRows
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _restEndAlertMeta = const VerificationMeta(
+    'restEndAlert',
+  );
+  @override
+  late final GeneratedColumn<int> restEndAlert = GeneratedColumn<int>(
+    'rest_end_alert',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(2),
+  );
   static const VerificationMeta _foodReminderOnMeta = const VerificationMeta(
     'foodReminderOn',
   );
@@ -9658,6 +9670,7 @@ class $AppSettingsRowsTable extends AppSettingsRows
     defaultRestSeconds,
     keepScreenOn,
     vibrateOnRestEnd,
+    restEndAlert,
     foodReminderOn,
     foodReminderMinute1,
     foodReminderMinute2,
@@ -9704,6 +9717,15 @@ class $AppSettingsRowsTable extends AppSettingsRows
         vibrateOnRestEnd.isAcceptableOrUnknown(
           data['vibrate_on_rest_end']!,
           _vibrateOnRestEndMeta,
+        ),
+      );
+    }
+    if (data.containsKey('rest_end_alert')) {
+      context.handle(
+        _restEndAlertMeta,
+        restEndAlert.isAcceptableOrUnknown(
+          data['rest_end_alert']!,
+          _restEndAlertMeta,
         ),
       );
     }
@@ -9786,6 +9808,10 @@ class $AppSettingsRowsTable extends AppSettingsRows
         DriftSqlType.bool,
         data['${effectivePrefix}vibrate_on_rest_end'],
       )!,
+      restEndAlert: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rest_end_alert'],
+      )!,
       foodReminderOn: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}food_reminder_on'],
@@ -9823,7 +9849,12 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
   final int id;
   final int defaultRestSeconds;
   final bool keepScreenOn;
+
+  /// Replaced by [restEndAlert]; only read once, by the upgrade to v14.
   final bool vibrateOnRestEnd;
+
+  /// `RestEndAlert` index: 0 Off, 1 Vibrate, 2 Soft sound, 3 Alarm sound.
+  final int restEndAlert;
   final bool foodReminderOn;
   final int foodReminderMinute1;
   final int foodReminderMinute2;
@@ -9835,6 +9866,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     required this.defaultRestSeconds,
     required this.keepScreenOn,
     required this.vibrateOnRestEnd,
+    required this.restEndAlert,
     required this.foodReminderOn,
     required this.foodReminderMinute1,
     required this.foodReminderMinute2,
@@ -9849,6 +9881,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     map['default_rest_seconds'] = Variable<int>(defaultRestSeconds);
     map['keep_screen_on'] = Variable<bool>(keepScreenOn);
     map['vibrate_on_rest_end'] = Variable<bool>(vibrateOnRestEnd);
+    map['rest_end_alert'] = Variable<int>(restEndAlert);
     map['food_reminder_on'] = Variable<bool>(foodReminderOn);
     map['food_reminder_minute1'] = Variable<int>(foodReminderMinute1);
     map['food_reminder_minute2'] = Variable<int>(foodReminderMinute2);
@@ -9864,6 +9897,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       defaultRestSeconds: Value(defaultRestSeconds),
       keepScreenOn: Value(keepScreenOn),
       vibrateOnRestEnd: Value(vibrateOnRestEnd),
+      restEndAlert: Value(restEndAlert),
       foodReminderOn: Value(foodReminderOn),
       foodReminderMinute1: Value(foodReminderMinute1),
       foodReminderMinute2: Value(foodReminderMinute2),
@@ -9883,6 +9917,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       defaultRestSeconds: serializer.fromJson<int>(json['defaultRestSeconds']),
       keepScreenOn: serializer.fromJson<bool>(json['keepScreenOn']),
       vibrateOnRestEnd: serializer.fromJson<bool>(json['vibrateOnRestEnd']),
+      restEndAlert: serializer.fromJson<int>(json['restEndAlert']),
       foodReminderOn: serializer.fromJson<bool>(json['foodReminderOn']),
       foodReminderMinute1: serializer.fromJson<int>(
         json['foodReminderMinute1'],
@@ -9905,6 +9940,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       'defaultRestSeconds': serializer.toJson<int>(defaultRestSeconds),
       'keepScreenOn': serializer.toJson<bool>(keepScreenOn),
       'vibrateOnRestEnd': serializer.toJson<bool>(vibrateOnRestEnd),
+      'restEndAlert': serializer.toJson<int>(restEndAlert),
       'foodReminderOn': serializer.toJson<bool>(foodReminderOn),
       'foodReminderMinute1': serializer.toJson<int>(foodReminderMinute1),
       'foodReminderMinute2': serializer.toJson<int>(foodReminderMinute2),
@@ -9919,6 +9955,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     int? defaultRestSeconds,
     bool? keepScreenOn,
     bool? vibrateOnRestEnd,
+    int? restEndAlert,
     bool? foodReminderOn,
     int? foodReminderMinute1,
     int? foodReminderMinute2,
@@ -9930,6 +9967,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     defaultRestSeconds: defaultRestSeconds ?? this.defaultRestSeconds,
     keepScreenOn: keepScreenOn ?? this.keepScreenOn,
     vibrateOnRestEnd: vibrateOnRestEnd ?? this.vibrateOnRestEnd,
+    restEndAlert: restEndAlert ?? this.restEndAlert,
     foodReminderOn: foodReminderOn ?? this.foodReminderOn,
     foodReminderMinute1: foodReminderMinute1 ?? this.foodReminderMinute1,
     foodReminderMinute2: foodReminderMinute2 ?? this.foodReminderMinute2,
@@ -9949,6 +9987,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       vibrateOnRestEnd: data.vibrateOnRestEnd.present
           ? data.vibrateOnRestEnd.value
           : this.vibrateOnRestEnd,
+      restEndAlert: data.restEndAlert.present
+          ? data.restEndAlert.value
+          : this.restEndAlert,
       foodReminderOn: data.foodReminderOn.present
           ? data.foodReminderOn.value
           : this.foodReminderOn,
@@ -9977,6 +10018,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           ..write('defaultRestSeconds: $defaultRestSeconds, ')
           ..write('keepScreenOn: $keepScreenOn, ')
           ..write('vibrateOnRestEnd: $vibrateOnRestEnd, ')
+          ..write('restEndAlert: $restEndAlert, ')
           ..write('foodReminderOn: $foodReminderOn, ')
           ..write('foodReminderMinute1: $foodReminderMinute1, ')
           ..write('foodReminderMinute2: $foodReminderMinute2, ')
@@ -9993,6 +10035,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     defaultRestSeconds,
     keepScreenOn,
     vibrateOnRestEnd,
+    restEndAlert,
     foodReminderOn,
     foodReminderMinute1,
     foodReminderMinute2,
@@ -10008,6 +10051,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           other.defaultRestSeconds == this.defaultRestSeconds &&
           other.keepScreenOn == this.keepScreenOn &&
           other.vibrateOnRestEnd == this.vibrateOnRestEnd &&
+          other.restEndAlert == this.restEndAlert &&
           other.foodReminderOn == this.foodReminderOn &&
           other.foodReminderMinute1 == this.foodReminderMinute1 &&
           other.foodReminderMinute2 == this.foodReminderMinute2 &&
@@ -10021,6 +10065,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
   final Value<int> defaultRestSeconds;
   final Value<bool> keepScreenOn;
   final Value<bool> vibrateOnRestEnd;
+  final Value<int> restEndAlert;
   final Value<bool> foodReminderOn;
   final Value<int> foodReminderMinute1;
   final Value<int> foodReminderMinute2;
@@ -10032,6 +10077,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     this.defaultRestSeconds = const Value.absent(),
     this.keepScreenOn = const Value.absent(),
     this.vibrateOnRestEnd = const Value.absent(),
+    this.restEndAlert = const Value.absent(),
     this.foodReminderOn = const Value.absent(),
     this.foodReminderMinute1 = const Value.absent(),
     this.foodReminderMinute2 = const Value.absent(),
@@ -10044,6 +10090,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     this.defaultRestSeconds = const Value.absent(),
     this.keepScreenOn = const Value.absent(),
     this.vibrateOnRestEnd = const Value.absent(),
+    this.restEndAlert = const Value.absent(),
     this.foodReminderOn = const Value.absent(),
     this.foodReminderMinute1 = const Value.absent(),
     this.foodReminderMinute2 = const Value.absent(),
@@ -10056,6 +10103,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     Expression<int>? defaultRestSeconds,
     Expression<bool>? keepScreenOn,
     Expression<bool>? vibrateOnRestEnd,
+    Expression<int>? restEndAlert,
     Expression<bool>? foodReminderOn,
     Expression<int>? foodReminderMinute1,
     Expression<int>? foodReminderMinute2,
@@ -10069,6 +10117,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
         'default_rest_seconds': defaultRestSeconds,
       if (keepScreenOn != null) 'keep_screen_on': keepScreenOn,
       if (vibrateOnRestEnd != null) 'vibrate_on_rest_end': vibrateOnRestEnd,
+      if (restEndAlert != null) 'rest_end_alert': restEndAlert,
       if (foodReminderOn != null) 'food_reminder_on': foodReminderOn,
       if (foodReminderMinute1 != null)
         'food_reminder_minute1': foodReminderMinute1,
@@ -10086,6 +10135,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     Value<int>? defaultRestSeconds,
     Value<bool>? keepScreenOn,
     Value<bool>? vibrateOnRestEnd,
+    Value<int>? restEndAlert,
     Value<bool>? foodReminderOn,
     Value<int>? foodReminderMinute1,
     Value<int>? foodReminderMinute2,
@@ -10098,6 +10148,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
       defaultRestSeconds: defaultRestSeconds ?? this.defaultRestSeconds,
       keepScreenOn: keepScreenOn ?? this.keepScreenOn,
       vibrateOnRestEnd: vibrateOnRestEnd ?? this.vibrateOnRestEnd,
+      restEndAlert: restEndAlert ?? this.restEndAlert,
       foodReminderOn: foodReminderOn ?? this.foodReminderOn,
       foodReminderMinute1: foodReminderMinute1 ?? this.foodReminderMinute1,
       foodReminderMinute2: foodReminderMinute2 ?? this.foodReminderMinute2,
@@ -10121,6 +10172,9 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     }
     if (vibrateOnRestEnd.present) {
       map['vibrate_on_rest_end'] = Variable<bool>(vibrateOnRestEnd.value);
+    }
+    if (restEndAlert.present) {
+      map['rest_end_alert'] = Variable<int>(restEndAlert.value);
     }
     if (foodReminderOn.present) {
       map['food_reminder_on'] = Variable<bool>(foodReminderOn.value);
@@ -10150,6 +10204,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
           ..write('defaultRestSeconds: $defaultRestSeconds, ')
           ..write('keepScreenOn: $keepScreenOn, ')
           ..write('vibrateOnRestEnd: $vibrateOnRestEnd, ')
+          ..write('restEndAlert: $restEndAlert, ')
           ..write('foodReminderOn: $foodReminderOn, ')
           ..write('foodReminderMinute1: $foodReminderMinute1, ')
           ..write('foodReminderMinute2: $foodReminderMinute2, ')
@@ -18108,6 +18163,7 @@ typedef $$AppSettingsRowsTableCreateCompanionBuilder =
       Value<int> defaultRestSeconds,
       Value<bool> keepScreenOn,
       Value<bool> vibrateOnRestEnd,
+      Value<int> restEndAlert,
       Value<bool> foodReminderOn,
       Value<int> foodReminderMinute1,
       Value<int> foodReminderMinute2,
@@ -18121,6 +18177,7 @@ typedef $$AppSettingsRowsTableUpdateCompanionBuilder =
       Value<int> defaultRestSeconds,
       Value<bool> keepScreenOn,
       Value<bool> vibrateOnRestEnd,
+      Value<int> restEndAlert,
       Value<bool> foodReminderOn,
       Value<int> foodReminderMinute1,
       Value<int> foodReminderMinute2,
@@ -18155,6 +18212,11 @@ class $$AppSettingsRowsTableFilterComposer
 
   ColumnFilters<bool> get vibrateOnRestEnd => $composableBuilder(
     column: $table.vibrateOnRestEnd,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get restEndAlert => $composableBuilder(
+    column: $table.restEndAlert,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -18218,6 +18280,11 @@ class $$AppSettingsRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get restEndAlert => $composableBuilder(
+    column: $table.restEndAlert,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get foodReminderOn => $composableBuilder(
     column: $table.foodReminderOn,
     builder: (column) => ColumnOrderings(column),
@@ -18273,6 +18340,11 @@ class $$AppSettingsRowsTableAnnotationComposer
 
   GeneratedColumn<bool> get vibrateOnRestEnd => $composableBuilder(
     column: $table.vibrateOnRestEnd,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get restEndAlert => $composableBuilder(
+    column: $table.restEndAlert,
     builder: (column) => column,
   );
 
@@ -18348,6 +18420,7 @@ class $$AppSettingsRowsTableTableManager
                 Value<int> defaultRestSeconds = const Value.absent(),
                 Value<bool> keepScreenOn = const Value.absent(),
                 Value<bool> vibrateOnRestEnd = const Value.absent(),
+                Value<int> restEndAlert = const Value.absent(),
                 Value<bool> foodReminderOn = const Value.absent(),
                 Value<int> foodReminderMinute1 = const Value.absent(),
                 Value<int> foodReminderMinute2 = const Value.absent(),
@@ -18359,6 +18432,7 @@ class $$AppSettingsRowsTableTableManager
                 defaultRestSeconds: defaultRestSeconds,
                 keepScreenOn: keepScreenOn,
                 vibrateOnRestEnd: vibrateOnRestEnd,
+                restEndAlert: restEndAlert,
                 foodReminderOn: foodReminderOn,
                 foodReminderMinute1: foodReminderMinute1,
                 foodReminderMinute2: foodReminderMinute2,
@@ -18372,6 +18446,7 @@ class $$AppSettingsRowsTableTableManager
                 Value<int> defaultRestSeconds = const Value.absent(),
                 Value<bool> keepScreenOn = const Value.absent(),
                 Value<bool> vibrateOnRestEnd = const Value.absent(),
+                Value<int> restEndAlert = const Value.absent(),
                 Value<bool> foodReminderOn = const Value.absent(),
                 Value<int> foodReminderMinute1 = const Value.absent(),
                 Value<int> foodReminderMinute2 = const Value.absent(),
@@ -18383,6 +18458,7 @@ class $$AppSettingsRowsTableTableManager
                 defaultRestSeconds: defaultRestSeconds,
                 keepScreenOn: keepScreenOn,
                 vibrateOnRestEnd: vibrateOnRestEnd,
+                restEndAlert: restEndAlert,
                 foodReminderOn: foodReminderOn,
                 foodReminderMinute1: foodReminderMinute1,
                 foodReminderMinute2: foodReminderMinute2,

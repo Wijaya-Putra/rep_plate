@@ -40,23 +40,28 @@ void main() {
   testWidgets('the Profile tab opens Settings; every option changes and shows the new value', (tester) async {
     await open(tester);
     expect(find.byType(SettingsScreen), findsOneWidget);
-    expect(find.text('1min 30s'), findsOneWidget);
+    expect(find.text('1:30'), findsOneWidget);
     expect(find.text('lb'), findsNothing);
 
     await tester.tap(find.text('Default Rest Timer'));
     await settle(tester);
-    await tester.tap(find.text('2min 30s'));
+    await tester.tap(find.text('2:30'));
+    await tester.tap(find.text('Done'));
     await settle(tester);
-    expect(find.text('2min 30s'), findsOneWidget);
+    expect(find.text('2:30'), findsOneWidget);
 
     await tester.tap(find.text('Keep screen on during workouts'));
     await settle(tester);
-    await tester.tap(find.byType(ShadSwitch).at(1));
+    expect(find.text('Soft sound'), findsOneWidget);
+    await tester.tap(find.text('Rest end alert'));
     await settle(tester);
-    expect(tester.widgetList<ShadSwitch>(find.byType(ShadSwitch)).map((s) => s.value).take(2), [false, false]);
+    await tester.tap(find.text('Alarm sound'));
+    await settle(tester);
+    expect(find.text('Alarm sound'), findsOneWidget);
+    expect(tester.widgetList<ShadSwitch>(find.byType(ShadSwitch)).first.value, false);
 
     final s = (await tester.runAsync(app.settings.read))!;
-    expect((s.defaultRest.inSeconds, s.keepScreenOn, s.vibrateOnRestEnd), (150, false, false));
+    expect((s.defaultRest.inSeconds, s.keepScreenOn, s.restEndAlert), (150, false, RestEndAlert.alarmSound));
 
     await tester.tap(find.text('About Rep & Plate'));
     await settle(tester);
@@ -95,12 +100,12 @@ void main() {
     await open(tester);
     expect(find.text('12:30 and 19:30'), findsOneWidget);
     expect(find.text('Mondays at 07:00'), findsOneWidget);
-    Iterable<bool> switches() => tester.widgetList<ShadSwitch>(find.byType(ShadSwitch)).map((s) => s.value).skip(2);
+    Iterable<bool> switches() => tester.widgetList<ShadSwitch>(find.byType(ShadSwitch)).map((s) => s.value).skip(1);
     expect(switches(), [false, false]);
 
-    await tester.tap(find.byType(ShadSwitch).at(2));
+    await tester.tap(find.byType(ShadSwitch).at(1));
     await settle(tester);
-    await tester.tap(find.byType(ShadSwitch).at(3));
+    await tester.tap(find.byType(ShadSwitch).at(2));
     await settle(tester);
     expect(switches(), [true, true]);
 

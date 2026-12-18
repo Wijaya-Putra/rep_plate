@@ -2,13 +2,24 @@ import 'package:drift/drift.dart';
 
 import 'database.dart';
 
+/// What happens when a rest ends. Stored by index: append, never reorder.
+enum RestEndAlert {
+  off('Off'),
+  vibrate('Vibrate'),
+  softSound('Soft sound'),
+  alarmSound('Alarm sound');
+
+  const RestEndAlert(this.label);
+  final String label;
+}
+
 /// The app options. [defaultRest] zero means no rest timer. [weekStartDay] and [weightReminderDay] are
 /// DateTime.monday..sunday (1..7). Reminder times are minutes after midnight.
 class AppSettings {
   const AppSettings(
       {required this.defaultRest,
       required this.keepScreenOn,
-      required this.vibrateOnRestEnd,
+      required this.restEndAlert,
       required this.weekStartDay,
       required this.foodReminderOn,
       required this.foodReminderMinute1,
@@ -18,7 +29,8 @@ class AppSettings {
       required this.weightReminderMinute});
 
   final Duration defaultRest;
-  final bool keepScreenOn, vibrateOnRestEnd;
+  final bool keepScreenOn;
+  final RestEndAlert restEndAlert;
   final int weekStartDay;
   final bool foodReminderOn, weightReminderOn;
   final int foodReminderMinute1, foodReminderMinute2, weightReminderDay, weightReminderMinute;
@@ -37,7 +49,7 @@ class Settings {
     return AppSettings(
       defaultRest: Duration(seconds: s?.defaultRestSeconds ?? 90),
       keepScreenOn: s?.keepScreenOn ?? true,
-      vibrateOnRestEnd: s?.vibrateOnRestEnd ?? true,
+      restEndAlert: RestEndAlert.values.where((a) => a.index == s?.restEndAlert).firstOrNull ?? RestEndAlert.softSound,
       weekStartDay: week?.weekStartDay ?? DateTime.monday,
       foodReminderOn: s?.foodReminderOn ?? false,
       foodReminderMinute1: s?.foodReminderMinute1 ?? 12 * 60 + 30,
@@ -52,7 +64,7 @@ class Settings {
   Future<void> save(
       {Duration? defaultRest,
       bool? keepScreenOn,
-      bool? vibrateOnRestEnd,
+      RestEndAlert? restEndAlert,
       int? weekStartDay,
       bool? foodReminderOn,
       int? foodReminderMinute1,
@@ -65,7 +77,7 @@ class Settings {
           id: const Value(1),
           defaultRestSeconds: Value.absentIfNull(defaultRest?.inSeconds),
           keepScreenOn: Value.absentIfNull(keepScreenOn),
-          vibrateOnRestEnd: Value.absentIfNull(vibrateOnRestEnd),
+          restEndAlert: Value.absentIfNull(restEndAlert?.index),
           foodReminderOn: Value.absentIfNull(foodReminderOn),
           foodReminderMinute1: Value.absentIfNull(foodReminderMinute1),
           foodReminderMinute2: Value.absentIfNull(foodReminderMinute2),

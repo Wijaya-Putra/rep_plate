@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rep_plate/app_layer.dart';
@@ -16,25 +17,36 @@ void main() {
   });
   tearDown(() => app.close());
 
-  Future<(int, bool, bool, int)> read(AppLayer app) async {
+  Future<(int, bool, RestEndAlert, int)> read(AppLayer app) async {
     final s = await app.settings.read();
-    return (s.defaultRest.inSeconds, s.keepScreenOn, s.vibrateOnRestEnd, s.weekStartDay);
+    return (s.defaultRest.inSeconds, s.keepScreenOn, s.restEndAlert, s.weekStartDay);
   }
 
-  test('defaults: rest 1:30, screen on, vibrate, Monday', () async {
-    expect(await read(app), (90, true, true, DateTime.monday));
+  test('defaults: rest 1:30, screen on, Soft sound, Monday', () async {
+    expect(await read(app), (90, true, RestEndAlert.softSound, DateTime.monday));
+  });
+
+  test('a stored Rest end alert index that does not exist reads as Soft sound', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final other = AppLayer(db);
+    addTearDown(other.close);
+    for (final bad in [-1, 99]) {
+      await db.into(db.appSettingsRows).insertOnConflictUpdate(
+          AppSettingsRowsCompanion.insert(id: const Value(1), restEndAlert: Value(bad)));
+      expect((await other.settings.read()).restEndAlert, RestEndAlert.softSound);
+    }
   });
 
   test('a save changes only the given options and notifies', () async {
     var notified = 0;
     app.addListener(() => notified++);
-    await app.settings.save(vibrateOnRestEnd: false);
+    await app.settings.save(restEndAlert: RestEndAlert.off);
     await app.settings.save(defaultRest: const Duration(minutes: 2));
     await app.settings.save(weekStartDay: DateTime.sunday);
-    expect(await read(app), (120, true, false, DateTime.sunday));
+    expect(await read(app), (120, true, RestEndAlert.off, DateTime.sunday));
     expect(notified, 3);
     await app.settings.save(keepScreenOn: false);
-    expect(await read(app), (120, false, false, DateTime.sunday));
+    expect(await read(app), (120, false, RestEndAlert.off, DateTime.sunday));
   });
 
   test('a new rest timer uses the saved default; off starts no timer', () async {
@@ -47,12 +59,14 @@ void main() {
     expect(notifier.scheduled, isNull);
   });
 
-  test('the end of rest vibrates only when the option is on', () async {
+  test('the end of rest alerts with the chosen Rest end alert', () async {
     await app.restTimer.start();
-    expect(notifier.vibrate, isTrue);
-    await app.settings.save(vibrateOnRestEnd: false);
-    await app.restTimer.start();
-    expect(notifier.vibrate, isFalse);
+    expect(notifier.alert, RestEndAlert.softSound);
+    for (final a in RestEndAlert.values) {
+      await app.settings.save(restEndAlert: a);
+      await app.restTimer.start();
+      expect(notifier.alert, a);
+    }
   });
 
   test('the first day of the week and the Weekly Review options do not overwrite each other', () async {
@@ -83,11 +97,11 @@ void main() {
 
   test('backup restores the settings; Delete data keeps them', () async {
     await app.settings.save(
-        defaultRest: const Duration(minutes: 2), keepScreenOn: false, vibrateOnRestEnd: false, weekStartDay: DateTime.saturday);
+        defaultRest: const Duration(minutes: 2), keepScreenOn: false, restEndAlert: RestEndAlert.off, weekStartDay: DateTime.saturday);
     await app.dataDeletion.deleteAll();
     final other = AppLayer(AppDatabase(NativeDatabase.memory()));
     addTearDown(other.close);
     await other.backup.import(await app.backup.export());
-    expect(await read(other), (120, false, false, DateTime.saturday));
+    expect(await read(other), (120, false, RestEndAlert.off, DateTime.saturday));
   });
 }

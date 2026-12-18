@@ -10,14 +10,14 @@ const restOptions = [
 /// Shows the "rest is over" notification. The real one uses the Android alarm service,
 /// so it fires with the screen off. Tests replace it with a fake.
 abstract interface class RestNotifier {
-  Future<void> schedule(DateTime at, {required bool vibrate});
+  Future<void> schedule(DateTime at, {required RestEndAlert alert});
   Future<void> cancel();
 }
 
 class NoRestNotifier implements RestNotifier {
   const NoRestNotifier();
   @override
-  Future<void> schedule(DateTime at, {required bool vibrate}) async {}
+  Future<void> schedule(DateTime at, {required RestEndAlert alert}) async {}
   @override
   Future<void> cancel() async {}
 }
@@ -35,12 +35,14 @@ class RestTimer {
   Duration duration = const Duration(seconds: 90);
   DateTime? _endsAt;
 
-  /// Time left, zero when time is up, null when no timer runs.
+  /// Time left, null when no timer runs. The timer clears itself at 0:00.
   Duration? get remaining {
     final end = _endsAt;
     if (end == null) return null;
     final left = end.difference(_clock.now());
-    return left.isNegative ? Duration.zero : left;
+    if (left > Duration.zero) return left;
+    _endsAt = null;
+    return null;
   }
 
   /// [exerciseRest] is the rest time of the Exercise; null uses the default.
@@ -61,7 +63,7 @@ class RestTimer {
 
   Future<void> _set(DateTime end) async {
     _endsAt = end;
-    await _notifier.schedule(end, vibrate: (await _settings.read()).vibrateOnRestEnd);
+    await _notifier.schedule(end, alert: (await _settings.read()).restEndAlert);
     _changed();
   }
 }

@@ -1,5 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rep_plate/screens/workout_screen.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
 
@@ -12,11 +14,11 @@ class FakeClock implements Clock {
 
 class FakeNotifier implements RestNotifier {
   DateTime? scheduled;
-  bool? vibrate;
+  RestEndAlert? alert;
   @override
-  Future<void> schedule(DateTime at, {required bool vibrate}) async {
+  Future<void> schedule(DateTime at, {required RestEndAlert alert}) async {
     scheduled = at;
-    this.vibrate = vibrate;
+    this.alert = alert;
   }
 
   @override
@@ -48,7 +50,7 @@ void main() {
     clock.time = clock.time.add(const Duration(seconds: 30));
     expect(app.restTimer.remaining, const Duration(seconds: 60));
     clock.time = clock.time.add(const Duration(minutes: 2));
-    expect(app.restTimer.remaining, Duration.zero);
+    expect(app.restTimer.remaining, isNull);
   });
 
   test('unticking a Set does not start the timer', () async {
@@ -73,5 +75,17 @@ void main() {
     await app.workoutLog.finishWorkout(w.id);
     expect(app.restTimer.remaining, isNull);
     expect(notifier.scheduled, isNull);
+  });
+
+  testWidgets('the rest text on the Active Workout bar is gone at 0:00', (t) async {
+    await t.runAsync(() => app.workoutLog.tickSet(setId));
+    await t.pumpWidget(ShadApp(home: ActiveWorkoutBar(app: app)));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.textContaining('rest 1:'), findsOneWidget);
+    clock.time = clock.time.add(const Duration(seconds: 90));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.textContaining('rest'), findsNothing);
   });
 }
