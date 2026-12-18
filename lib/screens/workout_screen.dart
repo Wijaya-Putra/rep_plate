@@ -1151,7 +1151,7 @@ class _RestBar extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            left == Duration.zero ? 'Rest over' : 'Rest',
+                            'Rest',
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
@@ -1256,9 +1256,7 @@ class ActiveWorkoutBar extends StatelessWidget {
                           'Set $set of ${next.sets.length}',
                         ],
                         if (rest != null)
-                          rest == Duration.zero
-                              ? 'rest over'
-                              : 'rest ${formatMmss(rest)}',
+                          'rest ${formatMmss(rest)}',
                       ].join(' · ');
                       return Column(
                         mainAxisSize: MainAxisSize.min,
