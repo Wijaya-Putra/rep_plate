@@ -21,6 +21,13 @@ String _previous(WorkoutSet s) => [
   if (s.distanceKm != null) '${plainNumber(s.distanceKm)} km',
 ].join(' × ');
 
+/// The previous Set for Set [i] of [sets]: the same place among Sets of the same type, so a warm-up
+/// does not shift the numbered Sets.
+WorkoutSet? previousFor(List<WorkoutSet> sets, int i, List<WorkoutSet> previous) {
+  final n = sets.take(i).where((s) => s.type == sets[i].type).length;
+  return previous.where((s) => s.type == sets[i].type).skip(n).firstOrNull;
+}
+
 /// One input column of a Set row: header label, flex share and input width.
 typedef SetColumn = ({String label, int flex, double width});
 
@@ -570,9 +577,7 @@ class ExerciseSection extends StatelessWidget {
                     type: type,
                     columns: cols,
                     number: numbers[s.id],
-                    previous: (snapshot.data?.length ?? 0) > i
-                        ? snapshot.data![i]
-                        : null,
+                    previous: previousFor(logged.sets, i, snapshot.data ?? const []),
                   ),
               ],
             ),
