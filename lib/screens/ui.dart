@@ -584,6 +584,7 @@ Future<T?> showAppSheet<T>(BuildContext context, Widget Function(BuildContext) b
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Center(
                     child: Container(
+                        key: const ValueKey('sheet-handle'),
                         width: 40,
                         height: 5,
                         margin: const EdgeInsets.only(bottom: 14),
