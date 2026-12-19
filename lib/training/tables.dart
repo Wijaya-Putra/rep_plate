@@ -133,6 +133,9 @@ class Exercises extends Table {
 
   /// Remembered rest time. 0 is off; null uses the default rest time.
   IntColumn get restSeconds => integer().nullable()();
+
+  /// MET for the Calories Burnt estimate. Null uses the strength MET.
+  RealColumn get met => real().nullable()();
 }
 
 class StringList extends TypeConverter<List<String>, String> {

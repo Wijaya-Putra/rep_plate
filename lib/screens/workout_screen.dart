@@ -1054,7 +1054,7 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Estimate from duration and your weight: ~$estimate kcal',
+                    'Estimate from the MET of each Exercise, its time and your weight: ~$estimate kcal',
                     style: AppText.bodySmall,
                   ),
                 ),

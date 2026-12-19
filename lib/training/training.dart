@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/services.dart';
 
 import '../database.dart';
+import 'met.dart';
 import 'tables.dart';
 
 export '../database.dart' show Exercise;
@@ -26,13 +27,28 @@ class Training {
     final existing = await (_db.select(_db.exercises)..where((e) => e.sourceId.isNotNull())
           ..limit(1))
         .get();
-    if (existing.isNotEmpty) return;
     final raw = jsonDecode(await rootBundle.loadString(_library)) as List;
+    if (existing.isNotEmpty) {
+      // A library copied before MET existed: fill in the MET once.
+      final missing = await (_db.select(_db.exercises)..where((e) => e.sourceId.isNotNull() & e.met.isNull())).get();
+      if (missing.isEmpty) return;
+      final byId = {for (final e in raw.cast<Map<String, dynamic>>()) e['id'] as String: e};
+      await _db.batch((b) {
+        for (final m in missing) {
+          final e = byId[m.sourceId];
+          if (e == null) continue;
+          b.update(_db.exercises, ExercisesCompanion(met: Value(builtInMet(m.name, e['category'] as String?))),
+              where: (t) => t.id.equals(m.id));
+        }
+      });
+      return;
+    }
     await _db.batch((b) => b.insertAll(_db.exercises, [
           for (final e in raw.cast<Map<String, dynamic>>())
             ExercisesCompanion.insert(
               sourceId: Value(e['id'] as String),
               name: e['name'] as String,
+              met: Value(builtInMet(e['name'] as String, e['category'] as String?)),
               type: _typeOf(e),
               equipment: Value(e['equipment'] as String?),
               primaryMuscles: (e['primaryMuscles'] as List).cast<String>(),

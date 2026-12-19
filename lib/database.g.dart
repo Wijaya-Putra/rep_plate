@@ -4012,6 +4012,15 @@ class $ExercisesTable extends Exercises
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _metMeta = const VerificationMeta('met');
+  @override
+  late final GeneratedColumn<double> met = GeneratedColumn<double>(
+    'met',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4024,6 +4033,7 @@ class $ExercisesTable extends Exercises
     instructions,
     images,
     restSeconds,
+    met,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4067,6 +4077,12 @@ class $ExercisesTable extends Exercises
           data['rest_seconds']!,
           _restSecondsMeta,
         ),
+      );
+    }
+    if (data.containsKey('met')) {
+      context.handle(
+        _metMeta,
+        met.isAcceptableOrUnknown(data['met']!, _metMeta),
       );
     }
     return context;
@@ -4128,6 +4144,10 @@ class $ExercisesTable extends Exercises
         DriftSqlType.int,
         data['${effectivePrefix}rest_seconds'],
       ),
+      met: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}met'],
+      ),
     );
   }
 
@@ -4163,6 +4183,9 @@ class Exercise extends DataClass implements Insertable<Exercise> {
 
   /// Remembered rest time. 0 is off; null uses the default rest time.
   final int? restSeconds;
+
+  /// MET for the Calories Burnt estimate. Null uses the strength MET.
+  final double? met;
   const Exercise({
     required this.id,
     this.sourceId,
@@ -4174,6 +4197,7 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     required this.instructions,
     required this.images,
     this.restSeconds,
+    this.met,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4212,6 +4236,9 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     if (!nullToAbsent || restSeconds != null) {
       map['rest_seconds'] = Variable<int>(restSeconds);
     }
+    if (!nullToAbsent || met != null) {
+      map['met'] = Variable<double>(met);
+    }
     return map;
   }
 
@@ -4233,6 +4260,7 @@ class Exercise extends DataClass implements Insertable<Exercise> {
       restSeconds: restSeconds == null && nullToAbsent
           ? const Value.absent()
           : Value(restSeconds),
+      met: met == null && nullToAbsent ? const Value.absent() : Value(met),
     );
   }
 
@@ -4256,6 +4284,7 @@ class Exercise extends DataClass implements Insertable<Exercise> {
       instructions: serializer.fromJson<List<String>>(json['instructions']),
       images: serializer.fromJson<List<String>>(json['images']),
       restSeconds: serializer.fromJson<int?>(json['restSeconds']),
+      met: serializer.fromJson<double?>(json['met']),
     );
   }
   @override
@@ -4274,6 +4303,7 @@ class Exercise extends DataClass implements Insertable<Exercise> {
       'instructions': serializer.toJson<List<String>>(instructions),
       'images': serializer.toJson<List<String>>(images),
       'restSeconds': serializer.toJson<int?>(restSeconds),
+      'met': serializer.toJson<double?>(met),
     };
   }
 
@@ -4288,6 +4318,7 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     List<String>? instructions,
     List<String>? images,
     Value<int?> restSeconds = const Value.absent(),
+    Value<double?> met = const Value.absent(),
   }) => Exercise(
     id: id ?? this.id,
     sourceId: sourceId.present ? sourceId.value : this.sourceId,
@@ -4299,6 +4330,7 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     instructions: instructions ?? this.instructions,
     images: images ?? this.images,
     restSeconds: restSeconds.present ? restSeconds.value : this.restSeconds,
+    met: met.present ? met.value : this.met,
   );
   Exercise copyWithCompanion(ExercisesCompanion data) {
     return Exercise(
@@ -4320,6 +4352,7 @@ class Exercise extends DataClass implements Insertable<Exercise> {
       restSeconds: data.restSeconds.present
           ? data.restSeconds.value
           : this.restSeconds,
+      met: data.met.present ? data.met.value : this.met,
     );
   }
 
@@ -4335,7 +4368,8 @@ class Exercise extends DataClass implements Insertable<Exercise> {
           ..write('secondaryMuscles: $secondaryMuscles, ')
           ..write('instructions: $instructions, ')
           ..write('images: $images, ')
-          ..write('restSeconds: $restSeconds')
+          ..write('restSeconds: $restSeconds, ')
+          ..write('met: $met')
           ..write(')'))
         .toString();
   }
@@ -4352,6 +4386,7 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     instructions,
     images,
     restSeconds,
+    met,
   );
   @override
   bool operator ==(Object other) =>
@@ -4366,7 +4401,8 @@ class Exercise extends DataClass implements Insertable<Exercise> {
           other.secondaryMuscles == this.secondaryMuscles &&
           other.instructions == this.instructions &&
           other.images == this.images &&
-          other.restSeconds == this.restSeconds);
+          other.restSeconds == this.restSeconds &&
+          other.met == this.met);
 }
 
 class ExercisesCompanion extends UpdateCompanion<Exercise> {
@@ -4380,6 +4416,7 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
   final Value<List<String>> instructions;
   final Value<List<String>> images;
   final Value<int?> restSeconds;
+  final Value<double?> met;
   const ExercisesCompanion({
     this.id = const Value.absent(),
     this.sourceId = const Value.absent(),
@@ -4391,6 +4428,7 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     this.instructions = const Value.absent(),
     this.images = const Value.absent(),
     this.restSeconds = const Value.absent(),
+    this.met = const Value.absent(),
   });
   ExercisesCompanion.insert({
     this.id = const Value.absent(),
@@ -4403,6 +4441,7 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     required List<String> instructions,
     required List<String> images,
     this.restSeconds = const Value.absent(),
+    this.met = const Value.absent(),
   }) : name = Value(name),
        type = Value(type),
        primaryMuscles = Value(primaryMuscles),
@@ -4420,6 +4459,7 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     Expression<String>? instructions,
     Expression<String>? images,
     Expression<int>? restSeconds,
+    Expression<double>? met,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -4432,6 +4472,7 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
       if (instructions != null) 'instructions': instructions,
       if (images != null) 'images': images,
       if (restSeconds != null) 'rest_seconds': restSeconds,
+      if (met != null) 'met': met,
     });
   }
 
@@ -4446,6 +4487,7 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     Value<List<String>>? instructions,
     Value<List<String>>? images,
     Value<int?>? restSeconds,
+    Value<double?>? met,
   }) {
     return ExercisesCompanion(
       id: id ?? this.id,
@@ -4458,6 +4500,7 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
       instructions: instructions ?? this.instructions,
       images: images ?? this.images,
       restSeconds: restSeconds ?? this.restSeconds,
+      met: met ?? this.met,
     );
   }
 
@@ -4506,6 +4549,9 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     if (restSeconds.present) {
       map['rest_seconds'] = Variable<int>(restSeconds.value);
     }
+    if (met.present) {
+      map['met'] = Variable<double>(met.value);
+    }
     return map;
   }
 
@@ -4521,7 +4567,8 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
           ..write('secondaryMuscles: $secondaryMuscles, ')
           ..write('instructions: $instructions, ')
           ..write('images: $images, ')
-          ..write('restSeconds: $restSeconds')
+          ..write('restSeconds: $restSeconds, ')
+          ..write('met: $met')
           ..write(')'))
         .toString();
   }
@@ -13212,6 +13259,7 @@ typedef $$ExercisesTableCreateCompanionBuilder = ExercisesCompanion Function({
   required List<String> instructions,
   required List<String> images,
   Value<int?> restSeconds,
+  Value<double?> met,
 });
 typedef $$ExercisesTableUpdateCompanionBuilder = ExercisesCompanion Function({
   Value<int> id,
@@ -13224,6 +13272,7 @@ typedef $$ExercisesTableUpdateCompanionBuilder = ExercisesCompanion Function({
   Value<List<String>> instructions,
   Value<List<String>> images,
   Value<int?> restSeconds,
+  Value<double?> met,
 });
 
 final class $$ExercisesTableReferences
@@ -13332,6 +13381,11 @@ class $$ExercisesTableFilterComposer
 
   ColumnFilters<int> get restSeconds => $composableBuilder(
     column: $table.restSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get met => $composableBuilder(
+    column: $table.met,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -13444,6 +13498,11 @@ class $$ExercisesTableOrderingComposer
     column: $table.restSeconds,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<double> get met => $composableBuilder(
+    column: $table.met,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ExercisesTableAnnotationComposer
@@ -13495,6 +13554,9 @@ class $$ExercisesTableAnnotationComposer
     column: $table.restSeconds,
     builder: (column) => column,
   );
+
+  GeneratedColumn<double> get met =>
+      $composableBuilder(column: $table.met, builder: (column) => column);
 
   Expression<T> workoutExercisesRefs<T extends Object>(
     Expression<T> Function($$WorkoutExercisesTableAnnotationComposer a) f,
@@ -13588,6 +13650,7 @@ class $$ExercisesTableTableManager
                 Value<List<String>> instructions = const Value.absent(),
                 Value<List<String>> images = const Value.absent(),
                 Value<int?> restSeconds = const Value.absent(),
+                Value<double?> met = const Value.absent(),
               }) => ExercisesCompanion(
                 id: id,
                 sourceId: sourceId,
@@ -13599,6 +13662,7 @@ class $$ExercisesTableTableManager
                 instructions: instructions,
                 images: images,
                 restSeconds: restSeconds,
+                met: met,
               ),
           createCompanionCallback:
               ({
@@ -13612,6 +13676,7 @@ class $$ExercisesTableTableManager
                 required List<String> instructions,
                 required List<String> images,
                 Value<int?> restSeconds = const Value.absent(),
+                Value<double?> met = const Value.absent(),
               }) => ExercisesCompanion.insert(
                 id: id,
                 sourceId: sourceId,
@@ -13623,6 +13688,7 @@ class $$ExercisesTableTableManager
                 instructions: instructions,
                 images: images,
                 restSeconds: restSeconds,
+                met: met,
               ),
           withReferenceMapper: (p0) => p0
               .map(

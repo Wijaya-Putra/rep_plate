@@ -83,7 +83,7 @@ void main() {
     await settle(tester);
     await settle(tester);
     expect(find.text('Workout complete'), findsOneWidget);
-    expect(find.textContaining('Estimate from duration'), findsOneWidget);
+    expect(find.textContaining('Estimate from the MET'), findsOneWidget);
     await tester.enterText(find.byType(EditableText).last, '222');
     await tester.tap(find.text('Save workout'));
     await settle(tester);

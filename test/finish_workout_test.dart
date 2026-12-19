@@ -197,7 +197,7 @@ void main() {
       expect(find.text('Push day'), findsOneWidget);
       expect(t.widget<ShadInput>(find.byType(ShadInput).first).controller!.text, matches(r'^12:2\d$'));
       expect(find.text('300 kg'), findsWidgets);
-      expect(find.textContaining('Estimate from duration'), findsOneWidget);
+      expect(find.textContaining('Estimate from the MET'), findsOneWidget);
       await t.tap(find.text('Save workout'));
       await settle(t);
       expect(find.text('Open'), findsOneWidget);
