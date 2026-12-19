@@ -12,9 +12,21 @@ _Avoid_: Ingredient (except inside a Recipe), product, item
 A named amount of a Food with a fixed gram weight, such as "1 potong = 25 g".
 _Avoid_: Portion, unit
 
+**Saved Food**:
+A Food that you keep because you eat it often. It has a default Serving, so one tap logs your usual portion.
+_Avoid_: Favorite, portion template (the Serving is the template)
+
 **Saved Meal**:
-A named, reusable group of Foods with amounts that you eat together, such as "My breakfast".
+A named, reusable group of Foods with amounts that you eat together, such as "My breakfast". It is for one Meal Slot.
 _Avoid_: Meal (alone), preset, combo
+
+**Skipped Meal Slot**:
+A mark that says you chose not to eat in a Meal Slot on one day. It is different from an empty Meal Slot, where you maybe forgot to log. You can see it day by day, and the Weekly Review counts it.
+_Avoid_: Missed meal
+
+**Eating Window**:
+The daily time range in which you eat. The time outside it is the fast. The app shows the fasting hours from your Food Log Entries.
+_Avoid_: Fasting timer, diet protocol
 
 **Recipe**:
 A list of raw ingredient Foods with weights, cooked into one new Food whose nutrition per 100 g comes from the total cooked weight.
@@ -64,6 +76,10 @@ _Avoid_: Template, program, plan
 One training session that you did, with its Exercises and Sets. It has a name, taken from its Routine or "Workout", that you can change. Only ticked Sets are kept when you finish it.
 _Avoid_: Session, training
 
+**Rep Range**:
+A minimum and a maximum number of reps, such as 8–12, that a Routine sets as the target of an Exercise. A Set in a Workout still records one whole number of reps.
+_Avoid_: Rep target (when a range is meant)
+
 **Set**:
 One round of an Exercise in a Workout, recorded in the fields of its Exercise Type.
 
@@ -95,9 +111,21 @@ Lose, Maintain, or Gain, with a target rate in kg per week.
 The daily kcal amount that the app derives from your profile and Goal, or that you set by hand.
 _Avoid_: Budget, limit
 
+**Sugar Target**:
+A daily limit for sugar, in grams. The default is 50 g. It is a limit, not a goal: the day shows a warning when the total passes it. Foods with no sugar value count as 0 g, and the day says the total is incomplete.
+_Avoid_: Sugar goal (a Goal is about body weight)
+
 **Calories Burnt**:
-The estimated kcal that a Workout burns. The app estimates it from the Workout's duration and your body weight, and you can replace the estimate by hand. It does not change the Calorie Target, but the calories left for a day include it.
+The estimated kcal that a Workout burns. The app estimates it from the MET of each Exercise, the time spent, and your body weight. You can replace the estimate by hand. It does not change the Calorie Target. A global switch decides if the calories left for a day include it; the default is yes.
 _Avoid_: Calories out, expenditure
+
+**MET**:
+The energy cost of an Exercise as a multiple of resting energy use. Each built-in Exercise has its own. When you make a custom Exercise, you choose its MET once, so you never choose it again during a Workout.
+_Avoid_: Burn rate
+
+**Goal Weight**:
+An optional body weight that you want to reach. It only shows an estimated finish date. It does not change the Calorie Target. The app refuses a Goal Weight on the wrong side of the current weight: Lose needs a lower one, Gain needs a higher one. Maintain has none.
+_Avoid_: Target weight (Calorie Target is a different thing)
 
 **Weight Entry**:
 One body-weight measurement on a date.
