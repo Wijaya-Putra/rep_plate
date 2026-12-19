@@ -179,4 +179,15 @@ void main() {
     expect((await app.workoutLog.workout(w)).exercises.single.sets.first.reps, 10);
     await app.close();
   });
+
+  test('a Routine has the dumbbell until an icon is saved, and a duplicate keeps the icon', () async {
+    final app = AppLayer(AppDatabase(NativeDatabase.memory()));
+    final id = await app.routines.create('Push Day');
+    expect((await app.routines.routine(id)).icon, RoutineIcon.dumbbell);
+    await app.routines.save(id, name: 'Push Day', icon: RoutineIcon.trophy, exercises: []);
+    expect((await app.routines.routine(id)).icon, RoutineIcon.trophy);
+    final copy = await app.routines.duplicate(id);
+    expect((await app.routines.routine(copy)).icon, RoutineIcon.trophy);
+    await app.close();
+  });
 }

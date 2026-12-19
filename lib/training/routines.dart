@@ -1,15 +1,39 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/widgets.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../database.dart';
 import 'tables.dart';
 
 export '../database.dart' show Exercise, RoutineSet;
 
+/// The fixed set of icons a Routine can have. The first is the default.
+enum RoutineIcon {
+  dumbbell(LucideIcons.dumbbell),
+  flame(LucideIcons.flame),
+  heart(LucideIcons.heart),
+  zap(LucideIcons.zap),
+  trophy(LucideIcons.trophy),
+  target(LucideIcons.target),
+  timer(LucideIcons.timer),
+  bike(LucideIcons.bike),
+  mountain(LucideIcons.mountain),
+  footprints(LucideIcons.footprints),
+  activity(LucideIcons.activity),
+  star(LucideIcons.star);
+
+  const RoutineIcon(this.icon);
+  final IconData icon;
+
+  static RoutineIcon named(String name) => values.firstWhere((i) => i.name == name, orElse: () => dumbbell);
+}
+
 /// A Routine with its Exercises and target Sets in order.
 class Routine {
-  const Routine(this.id, this.name, this.exercises);
+  const Routine(this.id, this.name, this.icon, this.exercises);
   final int id;
   final String name;
+  final RoutineIcon icon;
   final List<RoutineExerciseItem> exercises;
 }
 
@@ -79,13 +103,15 @@ class Routines {
     _changed();
   }
 
-  /// Replaces the name, Exercises and target Sets of a Routine, and remembers the picked rest times.
-  Future<void> save(int id, {required String name, required List<RoutineExerciseDraft> exercises}) async {
+  /// Replaces the name, icon, Exercises and target Sets of a Routine, and remembers the picked rest times.
+  Future<void> save(int id,
+      {required String name, RoutineIcon icon = RoutineIcon.dumbbell, required List<RoutineExerciseDraft> exercises}) async {
     if (exercises.any((e) => e.sets.any((s) => !s.rangeIsValid))) {
       throw ArgumentError('Max reps must be at least Min reps');
     }
     await _db.transaction(() async {
-      await (_db.update(_db.routines)..where((r) => r.id.equals(id))).write(RoutinesCompanion(name: Value(name)));
+      await (_db.update(_db.routines)..where((r) => r.id.equals(id)))
+          .write(RoutinesCompanion(name: Value(name), icon: Value(icon.name)));
       await _deleteExercises(id);
       await _insertExercises(id, exercises);
     });
@@ -99,7 +125,7 @@ class Routines {
       final count = (await _db.select(_db.routines).get()).length;
       final copy = await _db
           .into(_db.routines)
-          .insert(RoutinesCompanion.insert(name: '${from.name} copy', position: count));
+          .insert(RoutinesCompanion.insert(name: '${from.name} copy', position: count, icon: Value(from.icon.name)));
       await _insertExercises(copy, [for (final e in from.exercises) RoutineExerciseDraft.of(e)]);
       return copy;
     });
@@ -169,7 +195,7 @@ class Routines {
           ..where(_db.routineExercises.routineId.equals(id))
           ..orderBy([OrderingTerm(expression: _db.routineExercises.position)]))
         .get();
-    return Routine(row.id, row.name, [
+    return Routine(row.id, row.name, RoutineIcon.named(row.icon), [
       for (final r in items)
         RoutineExerciseItem(
           r.readTable(_db.routineExercises).id,

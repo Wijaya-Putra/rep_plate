@@ -58,6 +58,38 @@ Future<bool> confirmDeleteRoutine(BuildContext context, String name) => showAler
     confirm: 'Delete Routine',
     destructive: true);
 
+/// The icon picker sheet: a grid of the 12 Routine icons, the [selected] one marked. Returns the picked icon.
+Future<RoutineIcon?> pickRoutineIcon(BuildContext context, RoutineIcon selected) => showAppSheet<RoutineIcon>(
+      context,
+      (context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        const Text('Routine icon', style: AppText.sectionTitle),
+        const SizedBox(height: 12),
+        Wrap(spacing: 12, runSpacing: 12, children: [
+          for (final i in RoutineIcon.values)
+            Semantics(
+              button: true,
+              selected: i == selected,
+              label: 'Icon ${i.name}',
+              child: GestureDetector(
+                key: ValueKey('routine-icon-${i.name}'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => Navigator.pop(context, i),
+                child: Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: i == selected ? AppColors.primaryTint : AppColors.divider,
+                    borderRadius: BorderRadius.circular(AppRadius.chip),
+                    border: i == selected ? Border.all(color: AppColors.primary, width: 2) : null,
+                  ),
+                  child: Icon(i.icon, size: 26, color: i == selected ? AppColors.primary : AppColors.ink),
+                ),
+              ),
+            ),
+        ]),
+      ]),
+    );
+
 /// Edit Routine: its name, Exercises in drag order, their rest times and target Sets.
 /// Nothing is stored until Save.
 class RoutineScreen extends StatefulWidget {
@@ -73,6 +105,7 @@ class RoutineScreen extends StatefulWidget {
 class _RoutineScreenState extends State<RoutineScreen> {
   final _name = TextEditingController();
   String _storedName = '';
+  RoutineIcon _icon = RoutineIcon.dumbbell;
   Duration _defaultRest = Duration.zero;
   List<RoutineExerciseDraft>? _exercises;
   bool _saving = false;
@@ -95,6 +128,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
     if (!mounted) return;
     setState(() {
       _name.text = _storedName = routine.name;
+      _icon = routine.icon;
       _defaultRest = settings.defaultRest;
       _exercises = [for (final e in routine.exercises) RoutineExerciseDraft.of(e)];
     });
@@ -127,7 +161,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
     _saving = true;
     final navigator = Navigator.of(context);
     final name = _name.text.trim();
-    await widget.app.routines.save(widget.routineId, name: name.isEmpty ? _storedName : name, exercises: _exercises!);
+    await widget.app.routines.save(widget.routineId, name: name.isEmpty ? _storedName : name, icon: _icon, exercises: _exercises!);
     navigator.pop(true);
   }
 
@@ -325,7 +359,24 @@ class _RoutineScreenState extends State<RoutineScreen> {
               slivers: [
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-                  sliver: SliverToBoxAdapter(child: AppField(label: 'Routine name', controller: _name)),
+                  sliver: SliverToBoxAdapter(
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.end, spacing: 12, children: [
+                      Semantics(
+                        button: true,
+                        label: 'Routine icon',
+                        child: GestureDetector(
+                          key: const ValueKey('routine-icon-button'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () async {
+                            final picked = await pickRoutineIcon(context, _icon);
+                            if (picked != null && mounted) setState(() => _icon = picked);
+                          },
+                          child: AppIconChip(_icon.icon, size: 40),
+                        ),
+                      ),
+                      Expanded(child: AppField(label: 'Routine name', controller: _name)),
+                    ]),
+                  ),
                 ),
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),

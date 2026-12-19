@@ -90,6 +90,8 @@ class Routines extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text()();
   IntColumn get position => integer()();
+  /// The name of a [RoutineIcon]. Routines from before icons have the default.
+  TextColumn get icon => text().withDefault(const Constant('dumbbell'))();
 }
 
 /// One Exercise in a Routine, at [position] (0 first).

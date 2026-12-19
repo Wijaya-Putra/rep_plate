@@ -131,4 +131,14 @@ void main() {
     expect((set.reps, set.maxReps), (8, null));
     await db.close();
   });
+
+  test('v16 Routines get the dumbbell icon', () async {
+    final file = await _oldDatabase(dir, 16, [
+      'ALTER TABLE routines DROP COLUMN icon',
+      "INSERT INTO routines (id, name, position) VALUES (1, 'Push', 0)",
+    ]);
+    final app = AppLayer(AppDatabase(NativeDatabase(file)));
+    expect((await app.routines.routine(1)).icon, RoutineIcon.dumbbell);
+    await app.close();
+  });
 }
