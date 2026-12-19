@@ -6,7 +6,7 @@ import '../design.dart';
 import '../format.dart';
 import 'food_log_screen.dart';
 import 'meal_slot_sheet.dart';
-import 'meal_slots_screen.dart';
+import 'sheets.dart';
 import 'ui.dart';
 
 /// "390 kcal", or N/A when no Food has a known value.
@@ -147,10 +147,7 @@ Future<void> showSavedMealOptions(BuildContext context, AppLayer app, SavedMeal 
             option('Log this meal', LucideIcons.plus, log ?? () => showLogSavedMeal(context, app, meal)),
             option('Edit foods', LucideIcons.pencil, () => _openForm(context, app, meal)),
             option('Rename', LucideIcons.textCursorInput, () async {
-              final name = await showShadDialog<String>(
-                context: context,
-                builder: (_) => MealSlotNameDialog(title: 'Rename Saved Meal', initial: meal.name),
-              );
+              final name = await showInputSheet(context, title: 'Rename Saved Meal', label: 'Name', initial: meal.name);
               if (name != null) await app.savedMeals.rename(meal.id, name);
             }),
             option('Delete Saved Meal', LucideIcons.trash2, destructive: true, () async {
@@ -325,14 +322,8 @@ class _SavedMealFormState extends State<SavedMealForm> {
 
   /// Asks for the grams of [food]; null when cancelled or not a number above 0.
   Future<double?> _askGrams(Food food, double grams) async {
-    final text = await showShadDialog<String>(
-      context: context,
-      builder: (_) => MealSlotNameDialog(
-          title: food.name,
-          label: 'Grams',
-          initial: plainNumber(grams),
-          keyboardType: decimalKeyboard),
-    );
+    final text = await showInputSheet(context,
+        title: food.name, label: 'Grams', initial: plainNumber(grams), keyboardType: decimalKeyboard);
     final value = parseNumber(text);
     return value != null && value > 0 ? value : null;
   }

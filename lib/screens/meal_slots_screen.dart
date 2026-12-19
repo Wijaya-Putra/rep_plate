@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../app_layer.dart';
 import '../design.dart';
 import 'alert_popup.dart';
+import 'sheets.dart';
 import 'ui.dart';
 
 /// Rename, add, remove and reorder Meal Slots.
@@ -13,18 +14,12 @@ class MealSlotsScreen extends StatelessWidget {
   final AppLayer app;
 
   Future<void> _add(BuildContext context) async {
-    final name = await showShadDialog<String>(
-      context: context,
-      builder: (_) => const MealSlotNameDialog(title: 'Add Meal Slot'),
-    );
+    final name = await showInputSheet(context, title: 'Add Meal Slot', label: 'Name');
     if (name != null) await app.foodLog.addMealSlot(name);
   }
 
   Future<void> _rename(BuildContext context, MealSlot slot) async {
-    final name = await showShadDialog<String>(
-      context: context,
-      builder: (_) => MealSlotNameDialog(title: 'Rename Meal Slot', initial: slot.name),
-    );
+    final name = await showInputSheet(context, title: 'Rename Meal Slot', label: 'Name', initial: slot.name);
     if (name != null) await app.foodLog.renameMealSlot(slot.id, name);
   }
 
@@ -142,51 +137,4 @@ Future<({int? moveTo})?> confirmRemoveSlot(BuildContext context, MealSlot slot, 
     destructive: true,
   );
   return ok ? (moveTo: moveTo) : null;
-}
-
-/// Asks for one line of text. Owns its controller, so the dialog exit animation never uses a disposed one.
-class MealSlotNameDialog extends StatefulWidget {
-  const MealSlotNameDialog({super.key, required this.title, this.initial, this.label = 'Name', this.keyboardType});
-
-  final String title;
-  final String? initial;
-  final String label;
-  final TextInputType? keyboardType;
-
-  @override
-  State<MealSlotNameDialog> createState() => _NameDialogState();
-}
-
-class _NameDialogState extends State<MealSlotNameDialog> {
-  late final _name = TextEditingController(text: widget.initial);
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  void _done() {
-    final name = _name.text.trim();
-    if (name.isNotEmpty) Navigator.pop(context, name);
-  }
-
-  @override
-  Widget build(BuildContext context) => ShadDialog(
-    title: Text(widget.title),
-    closeIcon: const SizedBox.shrink(),
-    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(widget.label, style: AppText.label),
-      const SizedBox(height: 6),
-      ShadInput(controller: _name, keyboardType: widget.keyboardType, autofocus: true, onSubmitted: (_) => _done()),
-      const SizedBox(height: 14),
-      Row(spacing: 10, children: [
-        Expanded(
-          child: ShadButton.outline(
-              height: 48, onPressed: () => Navigator.pop(context), child: fitLabel(const Text('Cancel'))),
-        ),
-        Expanded(child: ShadButton(height: 48, onPressed: _done, child: fitLabel(const Text('Save')))),
-      ]),
-    ]),
-  );
 }
