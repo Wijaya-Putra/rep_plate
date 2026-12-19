@@ -258,4 +258,27 @@ void main() {
     expect(find.byType(RoutineScreen), findsNothing);
     expect(await t.runAsync(() => app.routines.all()), isEmpty);
   });
+
+  testWidgets('Routines and History tabs: Routines is the default, History lists past Workouts', (t) async {
+    final app = await open(t, (a) => WorkoutTab(app: a), routine: true);
+    await t.runAsync(() async {
+      final w = await app.workoutLog.startWorkout();
+      await app.workoutLog.renameWorkout(w, 'Legs day');
+      await app.workoutLog.finishWorkout(w);
+    });
+    expect(find.text('Routines'), findsOneWidget);
+    expect(find.text('History'), findsOneWidget);
+    expect(find.text('Start Empty Workout'), findsOneWidget);
+    expect(find.text('Legs day'), findsNothing);
+
+    await t.tap(find.text('History'));
+    await settle(t);
+    expect(find.text('Legs day'), findsOneWidget);
+    expect(find.text('Start Empty Workout'), findsNothing);
+
+    await t.tap(find.text('Routines'));
+    await settle(t);
+    expect(find.text('Start Empty Workout'), findsOneWidget);
+    expect(find.text('Push Day'), findsOneWidget);
+  });
 }
