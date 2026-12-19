@@ -136,10 +136,16 @@ class AppLayer extends ChangeNotifier {
       rateKgPerWeek: row.rateKgPerWeek,
       name: row.name,
       photoBase64: row.photoBase64,
+      goalWeightKg: row.goalWeightKg,
     );
   }
 
   Future<void> saveProfile(Profile p) async {
+    final g = p.goalWeightKg;
+    if (g != null && p.goal != Goal.maintain) {
+      final error = goalWeightError(p.goal, p.weightKg, g);
+      if (error != null) throw ArgumentError(error);
+    }
     await _db.into(_db.profiles).insertOnConflictUpdate(ProfilesCompanion.insert(
       id: const Value(1),
       sex: p.sex,
@@ -151,6 +157,7 @@ class AppLayer extends ChangeNotifier {
       rateKgPerWeek: p.rateKgPerWeek,
       name: Value(p.name),
       photoBase64: Value(p.photoBase64),
+      goalWeightKg: Value(p.goal == Goal.maintain ? null : g),
     ));
     _profileChanged();
   }

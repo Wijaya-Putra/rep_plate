@@ -55,6 +55,8 @@ class Profiles extends Table {
   /// Small JPEG as base64 text, so that the JSON backup includes it.
   TextColumn get photoBase64 => text().nullable()();
 
+  RealColumn get goalWeightKg => real().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -66,7 +68,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'rep_plate'));
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

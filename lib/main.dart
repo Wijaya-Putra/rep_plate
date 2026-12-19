@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'app_layer.dart';
 import 'database.dart';
+import 'format.dart';
 import 'design.dart';
 import 'reminders/android_reminder_notifier.dart';
 import 'screens/backup_screen.dart';
@@ -335,7 +336,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
-    for (final c in [_draft.age, _draft.height, _draft.weight, _draft.rate]) {
+    for (final c in [_draft.age, _draft.height, _draft.weight, _draft.rate, _draft.goalWeight]) {
       c.addListener(_refresh);
     }
   }
@@ -355,6 +356,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final draft = _draft.profile();
+    final finish = draft == null || _draft.goalWeightProblem() != null ? null : finishDate(draft, DateTime.now());
     return AppPage(
       title: 'Profile and Goal',
       footer: AppButton('Save', onPressed: _save),
@@ -379,6 +381,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
               if (_draft.goal != Goal.maintain) ...[
                 const SizedBox(height: 12),
                 unitField(_draft.rate, 'Rate', 'kg per week', 0.05, 1.5),
+                const SizedBox(height: 12),
+                ShadInputFormField(
+                  controller: _draft.goalWeight,
+                  label: const Text('Goal Weight (optional)', style: AppText.label),
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  validator: (_) => _draft.goalWeightProblem(),
+                  trailing: Text('kg', style: AppText.bodySmall.copyWith(fontSize: 14)),
+                ),
+                if (finish != null) ...[
+                  const SizedBox(height: 6),
+                  Text('Estimated finish ${longDate(finish)}', style: AppText.bodySmall),
+                ],
               ],
               const SizedBox(height: 12),
               Container(
