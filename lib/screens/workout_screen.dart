@@ -1015,7 +1015,7 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
           const SizedBox(height: 14),
           Row(
             children: [
-              _stat('Duration', '${w.duration!.inMinutes} min'),
+              _stat('Duration', formatMmss(w.duration!)),
               _stat('Volume', '${thousands(s.volumeKg)} kg'),
               _stat('Personal Records', '$prs'),
             ],
@@ -1041,7 +1041,7 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Estimate from duration and your weight: ~$estimate kcal',
+                    'Estimate from the MET of each Exercise, its time and your weight: ~$estimate kcal',
                     style: AppText.bodySmall,
                   ),
                 ),

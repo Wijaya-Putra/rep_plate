@@ -188,9 +188,9 @@ void main() {
       expect(await saved(t, w), [60]);
       expect(find.text('Workout complete'), findsOneWidget);
       expect(find.text('Push day'), findsOneWidget);
-      expect(find.text('12 min'), findsOneWidget);
+      expect(find.text('12:20'), findsWidgets);
       expect(find.text('300 kg'), findsWidgets);
-      expect(find.textContaining('Estimate from duration'), findsOneWidget);
+      expect(find.textContaining('Estimate from the MET'), findsOneWidget);
       await t.tap(find.text('Save workout'));
       await settle(t);
       expect(find.text('Open'), findsOneWidget);

@@ -94,6 +94,40 @@ void main() {
     expect(await app.calorieTarget(), 2209);
   });
 
+  test('one hour on the treadmill gives a realistic value, from the MET of that Exercise', () async {
+    final run = (await app.training.exercises(query: 'Running, Treadmill')).single;
+    final w = await app.workoutLog.startWorkout();
+    final e = await app.workoutLog.addExercise(w, run.id);
+    await app.workoutLog.addSet(e, type: SetType.normal, durationSeconds: 3600);
+    clock.time = clock.time.add(const Duration(hours: 1));
+    await app.workoutLog.finishWorkout(w, tickAll: true);
+    final kcal = (await app.trainingStats.summary(w)).caloriesBurnt!;
+    expect(kcal, closeTo(9.8 * 80, 0.01));
+  });
+
+  test('time left of the Workout clock uses the strength MET and is never negative', () async {
+    final run = (await app.training.exercises(query: 'Running, Treadmill')).single;
+    Future<double> kcalOf({required int setSeconds, required int clockMinutes}) async {
+      final w = await app.workoutLog.startWorkout();
+      final e = await app.workoutLog.addExercise(w, run.id);
+      await app.workoutLog.addSet(e, type: SetType.normal, durationSeconds: setSeconds);
+      clock.time = clock.time.add(Duration(minutes: clockMinutes));
+      await app.workoutLog.finishWorkout(w, tickAll: true);
+      return (await app.trainingStats.summary(w)).caloriesBurnt!;
+    }
+
+    // 30 min of run, 30 min left at the strength MET.
+    expect(await kcalOf(setSeconds: 1800, clockMinutes: 60), closeTo((9.8 + 5.0) * 80 * 0.5, 0.01));
+    // Set time longer than the clock: nothing left, no negative part.
+    expect(await kcalOf(setSeconds: 3600, clockMinutes: 30), closeTo(9.8 * 80, 0.01));
+  });
+
+  test('every built-in Exercise has its own MET', () async {
+    final all = await app.training.exercises();
+    expect(all.every((e) => e.met != null && e.met! > 0), isTrue);
+    expect(all.map((e) => e.met).toSet().length, greaterThan(5));
+  });
+
   test('a typed Calories Burnt replaces the estimate, clears back to it, and leaves the Calorie Target alone',
       () async {
     final bench = await exercise('Bench', ExerciseType.weightReps);
