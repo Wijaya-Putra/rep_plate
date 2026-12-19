@@ -30,8 +30,9 @@ void main() {
     await setUpApp(tester);
     await tester.pumpWidget(ShadApp(home: EatingWindowScreen(app: app, now: now)));
     await settle(tester);
-    expect(find.text('12:00'), findsNWidgets(2)); // the row and the timeline axis
+    expect(find.text('12:00'), findsOneWidget);
     expect(find.text('20:00'), findsOneWidget);
+    expect(find.byKey(const Key('timeline')), findsNothing); // the fast only shows while the switch is on
 
     await tester.tap(find.text('20:4'));
     await settle(tester);
@@ -41,6 +42,7 @@ void main() {
     await tester.tap(find.text('Eating Window').last);
     await settle(tester);
     expect((await tester.runAsync(app.settings.read))!.eatingWindowOn, isTrue);
+    expect(find.byKey(const Key('timeline')), findsOneWidget);
     await tester.tap(find.text('Eating Window').last);
     await settle(tester);
     expect((await tester.runAsync(app.settings.read))!.eatingWindowOn, isFalse); // can be turned off

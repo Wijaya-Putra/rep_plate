@@ -143,8 +143,11 @@ class _EatingWindowScreenState extends State<EatingWindowScreen> {
                   'Move one time and the other moves with it. The window stays ${w.length ~/ 60} h long. '
                   'The app never blocks an entry outside the window.',
                   style: AppText.bodySmall.copyWith(height: 18 / 13)),
-              const SizedBox(height: 12),
-              _timeline(w, widget.now ?? DateTime.now(), last),
+              // The fast is only shown while the feature is on.
+              if (s.eatingWindowOn) ...[
+                const SizedBox(height: 12),
+                _timeline(w, widget.now ?? DateTime.now(), last),
+              ],
             ]);
           },
         ),

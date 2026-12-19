@@ -98,6 +98,12 @@ class TrainingStats {
   Future<WorkoutSummary> summary(int workoutId) async =>
       _summarize(await _workoutLog.workout(workoutId), await _weightKg());
 
+  /// The estimate in kcal if the Workout had lasted [duration], or null without a body weight.
+  Future<int?> estimateFor(int workoutId, Duration duration) async {
+    final kg = await _weightKg();
+    return kg == null ? null : _estimate(await _workoutLog.workout(workoutId), kg, duration).round();
+  }
+
   WorkoutSummary _summarize(Workout w, double? kg) {
     var volume = 0.0;
     var reps = 0;
@@ -119,7 +125,7 @@ class TrainingStats {
 
   /// MET x hours x kg: each Set with its own time at the MET of its Exercise, the rest of the
   /// Workout clock (never below zero) at the strength MET.
-  double _estimate(Workout w, double kg) {
+  double _estimate(Workout w, double kg, [Duration? duration]) {
     var metSeconds = 0.0;
     var setSeconds = 0;
     for (final e in w.exercises) {
@@ -127,7 +133,7 @@ class TrainingStats {
       setSeconds += seconds;
       metSeconds += (e.exercise.met ?? weightTrainingMet) * seconds;
     }
-    final leftover = max(0, w.duration!.inSeconds - setSeconds);
+    final leftover = max(0, (duration ?? w.duration!).inSeconds - setSeconds);
     return (metSeconds + weightTrainingMet * leftover) * kg / 3600;
   }
 

@@ -94,9 +94,9 @@ String? goalWeightError(Goal goal, double weightKg, double goalWeightKg) {
 }
 
 /// When [p] reaches its Goal Weight from [today], or null without a Goal Weight.
-DateTime? finishDate(Profile p, DateTime today) {
+DateTime? finishDate(Profile p, DateTime today, {double? fromKg}) {
   final g = p.goalWeightKg;
   if (g == null || p.goal == Goal.maintain || p.rateKgPerWeek <= 0) return null;
-  final days = ((g - p.weightKg).abs() / p.rateKgPerWeek * 7).ceil();
+  final days = ((g - (fromKg ?? p.weightKg)).abs() / p.rateKgPerWeek * 7).ceil();
   return DateTime(today.year, today.month, today.day + days);
 }

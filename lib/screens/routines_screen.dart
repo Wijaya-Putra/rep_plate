@@ -102,6 +102,22 @@ class _RoutineScreenState extends State<RoutineScreen> {
 
   bool _rangeError = false;
 
+  /// Exercises switched to "Range" by hand. One that already has a Max reps is a range too.
+  final _rangeOn = <RoutineExerciseDraft>{};
+
+  bool _isRange(RoutineExerciseDraft e) => _rangeOn.contains(e) || e.sets.any((s) => s.maxReps != null);
+
+  void _toggleRange(RoutineExerciseDraft e) => setState(() {
+        if (_isRange(e)) {
+          _rangeOn.remove(e);
+          for (final s in e.sets) {
+            s.maxReps = null;
+          }
+        } else {
+          _rangeOn.add(e);
+        }
+      });
+
   Future<void> _save() async {
     if (_saving) return;
     if (_exercises!.any((e) => e.sets.any((s) => !s.rangeIsValid))) {
@@ -216,10 +232,30 @@ class _RoutineScreenState extends State<RoutineScreen> {
                     ),
                   ),
                 ),
+                if (t.hasReps)
+                  Semantics(
+                    button: true,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _toggleRange(e),
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          'Reps: ${_isRange(e) ? 'Range' : 'Single number'}',
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.primaryDark),
+                        ),
+                      ),
+                    ),
+                  ),
                 Row(
                   spacing: 8,
                   children: [
-                    for (final (n, label) in ['SET', for (final c in setColumns(t)) c.label, ''].indexed)
+                    for (final (n, label) in [
+                      'SET',
+                      // A Rep Range has two fields, so its one header becomes two.
+                      for (final c in setColumns(t)) ...(c.label == 'REPS' && _isRange(e) ? const ['MIN REPS', 'MAX REPS'] : [c.label]),
+                      '',
+                    ].indexed)
                       _cell(
                         n == 0 || label.isEmpty,
                         Text(
@@ -233,12 +269,18 @@ class _RoutineScreenState extends State<RoutineScreen> {
                 ),
                 for (final s in e.sets)
                   _TargetSetRow(
-                    key: ObjectKey(s),
+                    key: ValueKey((s, _isRange(e))), // a switch rebuilds the row, so no stale Max shows
                     set: s,
+                    range: _isRange(e),
                     type: t,
                     number: s.type == SetType.normal ? ++number : null,
                     onTypeChanged: (type) => setState(() => s.type = type),
                     onRemove: () => setState(() => e.sets.remove(s)),
+                  ),
+                if (_rangeError && e.sets.any((s) => !s.rangeIsValid))
+                  const Padding(
+                    padding: EdgeInsets.only(top: 4),
+                    child: Text('Max reps must be at least Min reps.', style: TextStyle(color: AppColors.destructive, fontSize: 13)),
                   ),
                 const SizedBox(height: 4),
                 BlockButton(
@@ -285,13 +327,6 @@ class _RoutineScreenState extends State<RoutineScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
                   sliver: SliverToBoxAdapter(child: AppField(label: 'Routine name', controller: _name)),
                 ),
-                if (_rangeError)
-                  const SliverPadding(
-                    padding: EdgeInsets.fromLTRB(16, 0, 16, 10),
-                    sliver: SliverToBoxAdapter(
-                      child: Text('Max reps must be at least Min reps.', style: TextStyle(color: AppColors.destructive, fontSize: 13)),
-                    ),
-                  ),
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   sliver: SliverReorderableList(
@@ -324,12 +359,16 @@ class _TargetSetRow extends StatefulWidget {
     required this.set,
     required this.type,
     required this.number,
+    required this.range,
     required this.onTypeChanged,
     required this.onRemove,
   });
 
   final RoutineSetDraft set;
   final ExerciseType type;
+
+  /// True for a Rep Range (Min and Max fields); false for one number of reps.
+  final bool range;
 
   /// 1, 2, 3... for normal Sets; null for warm-up, drop and failure Sets.
   final int? number;
@@ -370,8 +409,8 @@ class _TargetSetRowState extends State<_TargetSetRow> {
     final mark = s.type.mark ?? '${widget.number}';
     final fields = <(TextEditingController, String, bool, void Function(String))>[
       if (t.hasWeight) (_weight, 'Weight', true, (v) => s.weightKg = _parse(v)),
-      if (t.hasReps) (_reps, 'Min reps', false, (v) => s.reps = int.tryParse(v.trim())),
-      if (t.hasReps) (_maxReps, 'Max reps', false, (v) => s.maxReps = int.tryParse(v.trim())),
+      if (t.hasReps) (_reps, widget.range ? 'Min reps' : 'Reps', false, (v) => s.reps = int.tryParse(v.trim())),
+      if (t.hasReps && widget.range) (_maxReps, 'Max reps', false, (v) => s.maxReps = int.tryParse(v.trim())),
       if (t.hasDuration)
         (
           _minutes,

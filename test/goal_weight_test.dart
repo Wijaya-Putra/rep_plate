@@ -35,6 +35,17 @@ void main() {
     await app.close();
   });
 
+  test('the Goal Weight is checked against the newest Weight Entry, not the profile weight', () async {
+    final app = AppLayer(AppDatabase(NativeDatabase.memory()));
+    await app.review.logWeight(77.9, date: DateTime(2026, 12, 1));
+    // 79 is below the profile weight of 80 but above the real weight of 77.9.
+    await expectLater(app.saveProfile(p(Goal.lose, goalWeightKg: 79)), throwsArgumentError);
+    await app.saveProfile(p(Goal.lose, goalWeightKg: 77));
+    expect((await app.profile())!.goalWeightKg, 77);
+    expect(finishDate(p(Goal.lose, goalWeightKg: 75), DateTime(2026, 1, 1), fromKg: 77.5), DateTime(2026, 2, 5));
+    await app.close();
+  });
+
   test('a wrong-side Goal Weight is refused; Maintain stores none', () async {
     final app = AppLayer(AppDatabase(NativeDatabase.memory()));
     await expectLater(app.saveProfile(p(Goal.lose, goalWeightKg: 90)), throwsArgumentError);

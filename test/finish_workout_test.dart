@@ -236,6 +236,26 @@ void main() {
       expect((await t.runAsync(() => app.workoutLog.workout(w)))!.duration!.inMinutes, 12);
     });
 
+    testWidgets('typing a duration moves the estimate, and Skip calories keeps the duration', (t) async {
+      final w = await open(t);
+      await t.tap(find.text('Finish'));
+      await settle(t);
+      await t.tap(find.text('Tick all and finish'));
+      await settle(t);
+      final kcal = t.widget<ShadInput>(find.byType(ShadInput).at(1)).controller!;
+      final before = kcal.text;
+      await t.enterText(find.byType(ShadInput).first, '120:00');
+      await settle(t);
+      expect(kcal.text, isNot(before));
+      expect(find.textContaining('~${kcal.text} kcal'), findsOneWidget);
+      await t.ensureVisible(find.text('Skip calories'));
+      await t.tap(find.text('Skip calories'));
+      await settle(t);
+      final saved = (await t.runAsync(() => app.workoutLog.workout(w)))!;
+      expect(saved.duration, const Duration(hours: 2));
+      expect(saved.caloriesBurntOverride, isNull);
+    });
+
     testWidgets('tick all and finish saves every Set and counts the record', (t) async {
       final w = await open(t);
       await t.tap(find.text('Finish'));

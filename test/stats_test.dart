@@ -259,6 +259,12 @@ void main() {
     expect(recent.first.summary.volumeKg, 450);
   });
 
+  test('estimateFor gives the estimate of another duration', () async {
+    final bench = await exercise('Bench', ExerciseType.weightReps);
+    final w = await workout(bench, [(SetType.normal, 80, 5)]);
+    expect(await app.trainingStats.estimateFor(w, const Duration(minutes: 30)), (weightTrainingMet * 80 / 2).round());
+  });
+
   test('the Calories Burnt estimate uses the newest Weight Entry, else the profile weight', () async {
     final bench = await exercise('Bench', ExerciseType.weightReps);
     final w = await workout(bench, [(SetType.normal, 80, 5)]);

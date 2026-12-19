@@ -143,7 +143,7 @@ class AppLayer extends ChangeNotifier {
   Future<void> saveProfile(Profile p) async {
     final g = p.goalWeightKg;
     if (g != null && p.goal != Goal.maintain) {
-      final error = goalWeightError(p.goal, p.weightKg, g);
+      final error = goalWeightError(p.goal, await currentWeightKg() ?? p.weightKg, g);
       if (error != null) throw ArgumentError(error);
     }
     await _db.into(_db.profiles).insertOnConflictUpdate(ProfilesCompanion.insert(

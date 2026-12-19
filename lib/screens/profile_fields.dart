@@ -29,6 +29,9 @@ class ProfileDraft {
   ActivityLevel activity;
   Goal goal;
   String? photo;
+
+  /// Newest Weight Entry. The Goal Weight is checked against it; null falls back to the typed weight.
+  double? currentKg;
   final TextEditingController name, age, height, weight, rate, goalWeight;
 
   /// The profile as typed so far, or null while a number is missing.
@@ -55,7 +58,8 @@ class ProfileDraft {
     final g = _parse(goalWeight.text), kg = _parse(weight.text);
     if (goal == Goal.maintain || goalWeight.text.trim().isEmpty) return null;
     if (g == null || g < 30 || g > 300) return 'Enter a number from 30 to 300';
-    return kg == null ? null : goalWeightError(goal, kg, g);
+    final from = currentKg ?? kg;
+    return from == null ? null : goalWeightError(goal, from, g);
   }
 
   void dispose() {

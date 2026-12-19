@@ -211,6 +211,36 @@ void main() {
     expect(await stored(), ['Chest', 180, [12, 5]]);
   });
 
+  testWidgets('Reps start as a single number; Range adds Min and Max, and a Max below Min blocks Save', (t) async {
+    tallScreen(t);
+    final app = await open(t, (a) => WorkoutTab(app: a), routine: true);
+    await choose(t, 'Edit Routine');
+    expect(find.text('REPS'), findsOneWidget);
+    expect(find.text('MAX REPS'), findsNothing);
+    expect(find.text('Reps: Single number'), findsOneWidget);
+    await t.tap(find.text('Reps: Single number'));
+    await t.pump();
+    expect(find.text('MIN REPS'), findsOneWidget);
+    expect(find.text('MAX REPS'), findsOneWidget);
+    expect(find.text('Reps: Range'), findsOneWidget);
+    expect(find.text('Max reps must be at least Min reps.'), findsNothing);
+    await t.enterText(find.byType(EditableText).at(3), '3'); // Max of the first Set; its Min is 10
+    await t.tap(find.text('Save'));
+    await settle(t);
+    expect(find.text('Max reps must be at least Min reps.'), findsOneWidget);
+    expect(find.byType(RoutineScreen), findsOneWidget);
+
+    // Back to a single number: the Max is dropped and Save works.
+    await t.tap(find.text('Reps: Range'));
+    await t.pump();
+    expect(find.text('MAX REPS'), findsNothing);
+    await t.tap(find.text('Save'));
+    await settle(t);
+    expect(find.byType(RoutineScreen), findsNothing);
+    final sets = (await t.runAsync(() => app.routines.all()))!.single.exercises.single.sets;
+    expect([for (final s in sets) s.maxReps], [null, null, null]);
+  });
+
   testWidgets('dragging the handle reorders the Exercises of a Routine on Save', (t) async {
     tallScreen(t);
     final app = await open(t, (a) => WorkoutTab(app: a), routine: true);

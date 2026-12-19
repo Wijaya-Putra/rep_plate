@@ -336,6 +336,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    widget.app.currentWeightKg().then((kg) {
+      if (mounted) setState(() => _draft.currentKg = kg);
+    });
     for (final c in [_draft.age, _draft.height, _draft.weight, _draft.rate, _draft.goalWeight]) {
       c.addListener(_refresh);
     }
@@ -356,7 +359,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final draft = _draft.profile();
-    final finish = draft == null || _draft.goalWeightProblem() != null ? null : finishDate(draft, DateTime.now());
+    final finish = draft == null || _draft.goalWeightProblem() != null ? null : finishDate(draft, DateTime.now(), fromKg: _draft.currentKg);
     return AppPage(
       title: 'Profile and Goal',
       footer: AppButton('Save', onPressed: _save),
