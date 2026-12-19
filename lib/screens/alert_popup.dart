@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../design.dart';
 import 'format_home.dart';
+import 'sheets.dart';
 import 'ui.dart';
 
 /// The icon circle at the top of an alert popup: icon, circle color, icon color.
@@ -22,50 +23,16 @@ Future<bool> showAlertPopup(BuildContext context,
     required String confirm,
     bool destructive = false,
     bool cancel = true}) async {
-  final (data, tint, color) = icon;
-  final ok = await showShadDialog<bool>(
-    context: context,
-    builder: (context) => Semantics(
-      scopesRoute: true,
-      explicitChildNodes: true,
-      namesRoute: true,
-      label: title,
-      child: ShadDialog.alert(
-        padding: const EdgeInsets.fromLTRB(20, 22, 20, 14),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
-            child: Icon(data, size: 24, color: color),
-          ),
-          Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: AppColors.ink)),
-          Text.rich(TextSpan(style: AppText.bodySmall.copyWith(fontSize: 15, height: 22 / 15), children: [
-            if (bold != null)
-              TextSpan(text: bold, style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.ink)),
-            TextSpan(text: body),
-          ])),
-          ?extra,
-          Column(spacing: 6, children: [
-            ShadButton.raw(
-              variant: destructive ? ShadButtonVariant.destructive : ShadButtonVariant.primary,
-              width: double.infinity,
-              height: 48,
-              onPressed: () => Navigator.pop(context, true),
-              child: fitLabel(Text(confirm)),
-            ),
-            if (cancel)
-              ShadButton.ghost(
-                width: double.infinity,
-                foregroundColor: AppColors.ink,
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancel'),
-              ),
-          ]),
-        ]),
-      ),
-    ),
-  );
+  final ok = await showActionSheet<bool>(context,
+      icon: icon,
+      title: title,
+      bold: bold,
+      body: body,
+      extra: extra,
+      actions: [
+        (true, confirm, destructive ? AppButtonKind.destructive : AppButtonKind.primary),
+        if (cancel) (false, 'Cancel', AppButtonKind.text),
+      ]);
   return ok == true;
 }
 

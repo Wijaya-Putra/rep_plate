@@ -29,7 +29,12 @@ Future<T?> showOptionSheet<T>(BuildContext context,
             child: SizedBox(
               height: 58,
               child: Row(children: [
-                Expanded(child: Text(label, style: AppText.body.copyWith(color: AppColors.ink))),
+                Expanded(
+                    child: Text(label,
+                        style: AppText.body.copyWith(
+                            color: const ['Remove', 'Delete', 'Discard'].any(label.startsWith)
+                                ? AppColors.destructive
+                                : AppColors.ink))),
                 if (value == selected)
                   Icon(LucideIcons.check, key: ValueKey('sheet-check-$value'), size: 22, color: AppColors.primary),
               ]),
@@ -59,3 +64,126 @@ Future<bool> showConfirmSheet(BuildContext context,
       ]),
     ) ??
     false;
+
+/// The confirm layout with any number of buttons: icon circle, title, text, optional [extra], stacked buttons.
+/// [icon] is the icon, circle color and icon color. A tap returns the button's value; null when dismissed.
+Future<T?> showActionSheet<T>(BuildContext context,
+        {required (IconData, Color, Color) icon,
+        required String title,
+        String? bold,
+        required String body,
+        Widget? extra,
+        required List<(T, String, AppButtonKind)> actions}) =>
+    showAppSheet<T>(
+      context,
+      (context) {
+        final (data, tint, color) = icon;
+        return Semantics(
+          scopesRoute: true,
+          explicitChildNodes: true,
+          namesRoute: true,
+          label: title,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            Center(
+                child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
+                    child: Icon(data, size: 24, color: color))),
+            const SizedBox(height: 12),
+            Text(title, style: AppText.sectionTitle, textAlign: TextAlign.center),
+            const SizedBox(height: 4),
+            Text.rich(
+                TextSpan(style: AppText.bodySmall, children: [
+                  if (bold != null) TextSpan(text: bold, style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.ink)),
+                  TextSpan(text: body),
+                ]),
+                textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            if (extra != null) ...[extra, const SizedBox(height: 12)],
+            for (final (value, label, kind) in actions) ...[
+              AppButton(label, kind: kind, onPressed: () => Navigator.pop(context, value)),
+              const SizedBox(height: 8),
+            ],
+          ]),
+        );
+      },
+    );
+
+/// A sheet with one text field, Save and Cancel. Returns the text; null when cancelled.
+/// With [requireText] an empty field keeps the sheet open on Save.
+Future<String?> showInputSheet(BuildContext context,
+        {required String title,
+        String? label,
+        String initial = '',
+        String? placeholder,
+        TextInputType? keyboardType,
+        int maxLines = 1,
+        bool requireText = true}) =>
+    showAppSheet<String>(
+      context,
+      (_) => _InputSheet(
+          title: title,
+          label: label,
+          initial: initial,
+          placeholder: placeholder,
+          keyboardType: keyboardType,
+          maxLines: maxLines,
+          requireText: requireText),
+    );
+
+class _InputSheet extends StatefulWidget {
+  const _InputSheet(
+      {required this.title,
+      required this.label,
+      required this.initial,
+      required this.placeholder,
+      required this.keyboardType,
+      required this.maxLines,
+      required this.requireText});
+
+  final String title;
+  final String? label;
+  final String initial;
+  final String? placeholder;
+  final TextInputType? keyboardType;
+  final int maxLines;
+  final bool requireText;
+
+  @override
+  State<_InputSheet> createState() => _InputSheetState();
+}
+
+// The sheet owns the controller, so the exit animation never uses a disposed one.
+class _InputSheetState extends State<_InputSheet> {
+  late final _text = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (widget.requireText && _text.text.trim().isEmpty) return;
+    Navigator.pop(context, widget.requireText ? _text.text.trim() : _text.text);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        ..._head(widget.title, null),
+        if (widget.label != null) ...[Text(widget.label!, style: AppText.label), const SizedBox(height: 6)],
+        ShadInput(
+          controller: _text,
+          keyboardType: widget.keyboardType,
+          autofocus: true,
+          maxLines: widget.maxLines,
+          placeholder: widget.placeholder == null ? null : Text(widget.placeholder!),
+          onSubmitted: widget.maxLines == 1 ? (_) => _save() : null,
+        ),
+        const SizedBox(height: 14),
+        AppButton('Save', onPressed: _save),
+        const SizedBox(height: 8),
+        AppButton('Cancel', kind: AppButtonKind.text, onPressed: () => Navigator.pop(context)),
+      ]);
+}
