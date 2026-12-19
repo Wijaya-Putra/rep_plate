@@ -7,6 +7,7 @@
         <item name="android:windowBackground">@drawable/launch_background</item>
         <!-- Android 12+ draws its own splash screen; the same blue as the in-app splash. -->
         <item name="android:windowSplashScreenBackground">#2B4CFF</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_logo_foreground</item>
     </style>
     <!-- Theme applied to the Android Window as soon as the process has started.
          This theme determines the color of the Android Window while your
