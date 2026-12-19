@@ -516,6 +516,13 @@ class WorkoutLog {
     _changed();
   }
 
+  /// Replaces the stored duration of a finished Workout.
+  Future<void> setDuration(int id, Duration duration) async {
+    await (_db.update(_db.workouts)..where((w) => w.id.equals(id)))
+        .write(WorkoutsCompanion(durationSeconds: Value(duration.inSeconds)));
+    _changed();
+  }
+
   /// The ids of the logged Exercises of a Workout, as a subquery.
   JoinedSelectStatement _loggedIds(int workoutId) => _db.selectOnly(_db.workoutExercises)
     ..addColumns([_db.workoutExercises.id])
