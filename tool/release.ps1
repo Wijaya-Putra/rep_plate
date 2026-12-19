@@ -14,7 +14,8 @@ $pub = $pub -replace '(?m)^version:.*$', "version: $name+$build"
 # No BOM: Windows PowerShell 5.1 Set-Content would add one.
 [IO.File]::WriteAllText("$PWD/pubspec.yaml", $pub, (New-Object Text.UTF8Encoding $false))
 
-flutter build apk --release
+# arm64 only: smaller file, fits nearly all phones from the last 8 years.
+flutter build apk --release --target-platform android-arm64
 if ($LASTEXITCODE) { git checkout pubspec.yaml; throw "Build failed. Version change undone." }
 
 $tag = "v$name+$build"

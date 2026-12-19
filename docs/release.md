@@ -13,7 +13,7 @@ One command builds a signed APK and publishes it as a GitHub Release.
 
 1. Commit all work on `main`.
 2. Run `powershell -ExecutionPolicy Bypass -File tool/release.ps1 -Notes "What changed"`.
-3. The script raises the build number, builds the APK, tags, pushes and creates the Release.
+3. The script raises the build number, builds the APK for 64-bit ARM phones only, tags, pushes and creates the Release.
 
 ## Install on the phone
 
