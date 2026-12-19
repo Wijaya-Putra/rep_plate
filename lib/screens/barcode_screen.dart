@@ -5,6 +5,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../app_layer.dart';
 import 'food_form_screen.dart';
 import 'scan_label_screen.dart';
+import 'sheets.dart';
+import '../design.dart';
 import 'ui.dart';
 
 /// Scans a barcode and pops with the Food. If the product is unknown, offers a label scan or manual entry.
@@ -31,18 +33,15 @@ class _BarcodeScreenState extends State<BarcodeScreen> {
       failed = true;
     }
     if (food == null && mounted) {
-      final label = await showShadDialog<bool>(
-        context: context,
-        builder: (c) => ShadDialog.alert(
-          title: Text(failed ? 'Lookup failed' : 'Product not found'),
-          description: Text('${failed ? 'Open Food Facts could not be reached. Scan again later, or add' : 'Add'} '
-              'it from a label scan, or enter the values by hand.'),
-          actions: [
-            ShadButton.outline(onPressed: () => Navigator.pop(c, false), child: const Text('Enter by hand')),
-            ShadButton(onPressed: () => Navigator.pop(c, true), child: const Text('Scan label')),
-          ],
-        ),
-      );
+      final label = await showActionSheet<bool>(context,
+          icon: (LucideIcons.scanBarcode, AppColors.primaryTint, AppColors.primary),
+          title: failed ? 'Lookup failed' : 'Product not found',
+          body: '${failed ? 'Open Food Facts could not be reached. Scan again later, or add' : 'Add'} '
+              'it from a label scan, or enter the values by hand.',
+          actions: const [
+            (true, 'Scan label', AppButtonKind.primary),
+            (false, 'Enter by hand', AppButtonKind.outline),
+          ]);
       if (label != null && mounted) {
         food = await pushScreen<Food>(
             context, label ? ScanLabelScreen(app: widget.app) : FoodFormScreen(app: widget.app));

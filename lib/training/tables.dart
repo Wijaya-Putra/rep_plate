@@ -78,6 +78,9 @@ class WorkoutSets extends Table {
   IntColumn get reps => integer().nullable()();
   IntColumn get durationSeconds => integer().nullable()();
   RealColumn get distanceKm => real().nullable()();
+  /// The Rep Range of the Routine, shown as a hint while [reps] is empty. Null for a fixed number.
+  IntColumn get targetMinReps => integer().nullable()();
+  IntColumn get targetMaxReps => integer().nullable()();
   BoolColumn get done => boolean().withDefault(const Constant(false))();
 }
 
@@ -105,7 +108,10 @@ class RoutineSets extends Table {
   IntColumn get routineExerciseId => integer().references(RoutineExercises, #id)();
   IntColumn get type => intEnum<SetType>()();
   RealColumn get weightKg => real().nullable()();
+  /// Min reps.
   IntColumn get reps => integer().nullable()();
+  /// Max reps of a Rep Range. Null means [reps] is a fixed number.
+  IntColumn get maxReps => integer().nullable()();
   IntColumn get durationSeconds => integer().nullable()();
   RealColumn get distanceKm => real().nullable()();
 }

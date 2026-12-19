@@ -1,5 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
@@ -7,6 +8,7 @@ import 'package:rep_plate/screens/food_form_screen.dart';
 import 'package:rep_plate/screens/label_prompt_screen.dart';
 import 'package:rep_plate/screens/scan_label_screen.dart';
 import 'package:rep_plate/screens/scan_review_screen.dart';
+import 'package:rep_plate/screens/ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 void main() {
@@ -68,28 +70,27 @@ void main() {
     expect(photos, 0);
   });
 
-  testWidgets('with permission the camera has gallery and manual entry controls', (t) async {
+  testWidgets('with permission the camera opens at once, with no static screen or Allow button', (t) async {
+    labelText = 'Energy 90 kcal';
     await open(t);
+    expect(photos, 1);
     expect(find.text('Allow camera'), findsNothing);
-    expect(find.bySemanticsLabel('Pick a photo from the gallery'), findsOneWidget);
-    await tap(t, find.bySemanticsLabel('Type the label in by hand'));
-    expect(find.byType(FoodFormScreen), findsOneWidget);
+    expect(find.bySemanticsLabel('Take photo'), findsNothing);
+    expect(find.byType(ScanReviewScreen), findsOneWidget);
   });
 
-  testWidgets('an unreadable photo shows tips, Try again, Type it in and the AI Prompt', (t) async {
+  testWidgets('an unreadable photo shows the sheet with tips, Try again and Type it in', (t) async {
     labelText = 'Best before 2027';
     await open(t);
-    await tap(t, find.bySemanticsLabel('Take photo'));
+    expect(photos, 1);
     expect(find.text("Couldn't read the label"), findsOneWidget);
     expect(find.textContaining('Get the whole nutrition table in the frame'), findsOneWidget);
     expect(find.textContaining('Move away from glare or shadows'), findsOneWidget);
     expect(find.textContaining('Hold still until it focuses'), findsOneWidget);
 
     await tap(t, find.text('Try again'));
-    expect(find.text("Couldn't read the label"), findsNothing);
-    expect(find.bySemanticsLabel('Take photo'), findsOneWidget);
+    expect(photos, 2);
 
-    await tap(t, find.bySemanticsLabel('Take photo'));
     await tap(t, find.text('Use the AI Prompt instead'));
     expect(find.byType(LabelPromptScreen), findsOneWidget);
     await tap(t, find.bySemanticsLabel('Back'));
@@ -97,14 +98,29 @@ void main() {
     expect(find.byType(FoodFormScreen), findsOneWidget);
   });
 
-  testWidgets('a denied camera keeps the gallery, manual entry and the AI Prompt', (t) async {
-    allowed = false;
+  testWidgets('Retake on Check label returns to the camera', (t) async {
+    labelText = 'Energy 90 kcal';
+    await open(t);
+    expect(photos, 1);
+    await tap(t, find.text('Retake'));
+    expect(photos, 2);
+    expect(find.byType(ScanReviewScreen), findsOneWidget);
+  });
+
+  testWidgets('Back on Check label leaves the scan flow', (t) async {
+    labelText = 'Energy 90 kcal';
+    await t.pumpWidget(ShadApp(home: Builder(builder: (c) => GestureDetector(onTap: () => pushScreen<Object>(c, ScanLabelScreen(app: app)), child: const Text('Food form')))));
+    await tap(t, find.text('Food form'));
+    expect(find.byType(ScanReviewScreen), findsOneWidget);
+    await tap(t, find.bySemanticsLabel('Back'));
+    expect(find.byType(ScanReviewScreen), findsNothing);
+    expect(find.byType(ScanLabelScreen), findsNothing);
+    expect(find.text('Food form'), findsOneWidget);
+  });
+
+  testWidgets('a denied camera shows the permission screen', (t) async {
     cameraError = PlatformException(code: 'camera_access_denied');
     await open(t);
-    await tap(t, find.text('Allow camera'));
-    expect(find.textContaining('The camera is not allowed'), findsOneWidget);
-    expect(find.bySemanticsLabel('Pick a photo from the gallery'), findsOneWidget);
-    expect(find.bySemanticsLabel('Type the label in by hand'), findsOneWidget);
-    expect(find.text('Use the AI Prompt instead'), findsOneWidget);
+    expect(find.text('Allow the camera to scan labels'), findsOneWidget);
   });
 }

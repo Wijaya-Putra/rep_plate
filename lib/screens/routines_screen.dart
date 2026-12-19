@@ -7,6 +7,7 @@ import '../format.dart';
 import 'alert_popup.dart';
 import 'exercise_options.dart';
 import 'exercises_screen.dart';
+import 'sheets.dart';
 import 'ui.dart';
 import 'workout_screen.dart';
 
@@ -99,8 +100,14 @@ class _RoutineScreenState extends State<RoutineScreen> {
     });
   }
 
+  bool _rangeError = false;
+
   Future<void> _save() async {
     if (_saving) return;
+    if (_exercises!.any((e) => e.sets.any((s) => !s.rangeIsValid))) {
+      setState(() => _rangeError = true);
+      return;
+    }
     _saving = true;
     final navigator = Navigator.of(context);
     final name = _name.text.trim();
@@ -245,6 +252,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
                     setState(() => e.sets.add(RoutineSetDraft(
                         weightKg: last?.weightKg,
                         reps: last?.reps,
+                        maxReps: last?.maxReps,
                         durationSeconds: last?.durationSeconds,
                         distanceKm: last?.distanceKm)));
                   },
@@ -277,6 +285,13 @@ class _RoutineScreenState extends State<RoutineScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
                   sliver: SliverToBoxAdapter(child: AppField(label: 'Routine name', controller: _name)),
                 ),
+                if (_rangeError)
+                  const SliverPadding(
+                    padding: EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    sliver: SliverToBoxAdapter(
+                      child: Text('Max reps must be at least Min reps.', style: TextStyle(color: AppColors.destructive, fontSize: 13)),
+                    ),
+                  ),
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   sliver: SliverReorderableList(
@@ -330,13 +345,14 @@ class _TargetSetRowState extends State<_TargetSetRow> {
 
   late final _weight = TextEditingController(text: plainNumber(widget.set.weightKg));
   late final _reps = TextEditingController(text: plainNumber(widget.set.reps));
+  late final _maxReps = TextEditingController(text: plainNumber(widget.set.maxReps));
   late final _minutes = TextEditingController(
       text: plainNumber(widget.set.durationSeconds == null ? null : widget.set.durationSeconds! / 60));
   late final _distance = TextEditingController(text: plainNumber(widget.set.distanceKm));
 
   @override
   void dispose() {
-    for (final c in [_weight, _reps, _minutes, _distance]) {
+    for (final c in [_weight, _reps, _maxReps, _minutes, _distance]) {
       c.dispose();
     }
     super.dispose();
@@ -354,7 +370,8 @@ class _TargetSetRowState extends State<_TargetSetRow> {
     final mark = s.type.mark ?? '${widget.number}';
     final fields = <(TextEditingController, String, bool, void Function(String))>[
       if (t.hasWeight) (_weight, 'Weight', true, (v) => s.weightKg = _parse(v)),
-      if (t.hasReps) (_reps, 'Reps', false, (v) => s.reps = int.tryParse(v.trim())),
+      if (t.hasReps) (_reps, 'Min reps', false, (v) => s.reps = int.tryParse(v.trim())),
+      if (t.hasReps) (_maxReps, 'Max reps', false, (v) => s.maxReps = int.tryParse(v.trim())),
       if (t.hasDuration)
         (
           _minutes,
@@ -434,23 +451,6 @@ Future<void> createRoutine(BuildContext context, AppLayer app) async {
 
 /// Asks for a Routine name in a dialog. Returns null if cancelled or empty.
 Future<String?> askRoutineName(BuildContext context, String title, String initial) async {
-  final c = TextEditingController(text: initial);
-  try {
-    return await showShadDialog<String>(
-      context: context,
-      builder: (context) => ShadDialog(
-        title: Text(title),
-        actions: [
-          ShadButton.outline(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          ShadButton(
-            onPressed: () => Navigator.pop(context, c.text.trim().isEmpty ? null : c.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
-        child: ShadInput(controller: c, autofocus: true, placeholder: const Text('Name')),
-      ),
-    );
-  } finally {
-    c.dispose();
-  }
+  final name = await showInputSheet(context, title: title, initial: initial, placeholder: 'Name', requireText: false);
+  return name == null || name.trim().isEmpty ? null : name.trim();
 }

@@ -142,7 +142,6 @@ class WorkoutScreen extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.only(bottom: 16),
             children: [
-              _Stats(workout: w),
               for (final (i, e) in w.exercises.indexed)
                 ExerciseSection(
                   app: app,
@@ -213,6 +212,7 @@ class WorkoutScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+                _Stats(workout: w),
                 Expanded(
                   child: Padding(
                     padding: EdgeInsets.only(
@@ -698,7 +698,8 @@ class _SetRowState extends State<_SetRow> {
     final p = widget.previous;
     final fields = [
       if (widget.type.hasWeight) (_weight, p?.weightKg, 'Weight', true),
-      if (widget.type.hasReps) (_reps, p?.reps, 'Reps', false),
+      if (widget.type.hasReps)
+        (_reps, s.targetMaxReps == null ? p?.reps : null, 'Reps', false),
       if (widget.type.hasDuration)
         (
           _minutes,
@@ -769,7 +770,9 @@ class _SetRowState extends State<_SetRow> {
                 child: NumInput(
                   controller: f.$1,
                   label: '${f.$3}, set $_mark',
-                  placeholder: plainNumber(f.$2),
+                  placeholder: f.$1 == _reps && s.targetMaxReps != null
+                      ? '${s.targetMinReps}-${s.targetMaxReps}'
+                      : plainNumber(f.$2),
                   width: widget.columns[i].width,
                   decimal: f.$4,
                   filled: !s.done,
@@ -931,12 +934,14 @@ class WorkoutCompleteSheet extends StatefulWidget {
 
 class _CompleteSheetState extends State<WorkoutCompleteSheet> {
   final _kcal = TextEditingController();
+  final _duration = TextEditingController();
   late final Future<(WorkoutSummary, Workout, int)> _data = () async {
     final app = widget.app;
     final w = await app.workoutLog.workout(widget.workoutId);
     final s = await app.trainingStats.summary(widget.workoutId);
     final prs = (await app.trainingStats.recent(limit: 50))
         .where((r) => r.workout.id == widget.workoutId);
+    _duration.text = formatMmss(w.duration!);
     if (s.caloriesBurnt != null) _kcal.text = '${s.caloriesBurnt!.round()}';
     return (s, w, prs.isEmpty ? 0 : prs.first.personalRecords);
   }();
@@ -944,6 +949,7 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
   @override
   void dispose() {
     _kcal.dispose();
+    _duration.dispose();
     super.dispose();
   }
 
@@ -1015,13 +1021,20 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
           const SizedBox(height: 14),
           Row(
             children: [
-              _stat('Duration', '${w.duration!.inMinutes} min'),
               _stat('Volume', '${thousands(s.volumeKg)} kg'),
               _stat('Personal Records', '$prs'),
             ],
           ),
           const SizedBox(height: 14),
           const ColoredBox(color: AppColors.border, child: SizedBox(height: 1)),
+          const SizedBox(height: 14),
+          AppField(
+            label: 'Duration',
+            controller: _duration,
+            unit: 'm:ss',
+            placeholder: '0:00',
+            keyboardType: TextInputType.datetime,
+          ),
           const SizedBox(height: 14),
           AppField(
             label: 'Calories Burnt',
@@ -1058,9 +1071,14 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
           AppButton(
             'Save workout',
             onPressed: () async {
+              final time = parseMmss(_duration.text);
+              if (time == null) return;
               final typed = double.tryParse(_kcal.text.trim());
               if (_kcal.text.trim().isNotEmpty && (typed == null || typed < 0)) {
                 return;
+              }
+              if (time != w.duration) {
+                await widget.app.workoutLog.setDuration(widget.workoutId, time);
               }
               // An unchanged estimate stays an estimate; a typed value replaces it.
               if (typed != null && typed != estimate) {

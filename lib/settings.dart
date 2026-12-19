@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import 'database.dart';
+import 'eating_window/eating_window.dart';
 
 /// What happens when a rest ends. Stored by index: append, never reorder.
 enum RestEndAlert {
@@ -26,13 +27,17 @@ class AppSettings {
       required this.foodReminderMinute2,
       required this.weightReminderOn,
       required this.weightReminderDay,
-      required this.weightReminderMinute});
+      required this.weightReminderMinute,
+      required this.eatingWindowOn,
+      required this.eatingWindow});
 
   final Duration defaultRest;
   final bool keepScreenOn;
   final RestEndAlert restEndAlert;
   final int weekStartDay;
   final bool foodReminderOn, weightReminderOn;
+  final bool eatingWindowOn;
+  final EatingWindow eatingWindow;
   final int foodReminderMinute1, foodReminderMinute2, weightReminderDay, weightReminderMinute;
 }
 
@@ -57,6 +62,9 @@ class Settings {
       weightReminderOn: s?.weightReminderOn ?? false,
       weightReminderDay: s?.weightReminderDay ?? DateTime.monday,
       weightReminderMinute: s?.weightReminderMinute ?? 7 * 60,
+      eatingWindowOn: s?.eatingWindowOn ?? false,
+      eatingWindow:
+          EatingWindow(start: s?.eatingWindowStart ?? 12 * 60, length: s?.eatingWindowLength ?? 8 * 60),
     );
   }
 
@@ -71,7 +79,9 @@ class Settings {
       int? foodReminderMinute2,
       bool? weightReminderOn,
       int? weightReminderDay,
-      int? weightReminderMinute}) async {
+      int? weightReminderMinute,
+      bool? eatingWindowOn,
+      EatingWindow? eatingWindow}) async {
     await _db.transaction(() async {
       await _db.into(_db.appSettingsRows).insertOnConflictUpdate(AppSettingsRowsCompanion.insert(
           id: const Value(1),
@@ -83,7 +93,10 @@ class Settings {
           foodReminderMinute2: Value.absentIfNull(foodReminderMinute2),
           weightReminderOn: Value.absentIfNull(weightReminderOn),
           weightReminderDay: Value.absentIfNull(weightReminderDay),
-          weightReminderMinute: Value.absentIfNull(weightReminderMinute)));
+          weightReminderMinute: Value.absentIfNull(weightReminderMinute),
+          eatingWindowOn: Value.absentIfNull(eatingWindowOn),
+          eatingWindowStart: Value.absentIfNull(eatingWindow?.start),
+          eatingWindowLength: Value.absentIfNull(eatingWindow?.length)));
       if (weekStartDay != null) {
         await _db.into(_db.reviewSettingsRows).insertOnConflictUpdate(
             ReviewSettingsRowsCompanion.insert(id: const Value(1), weekStartDay: Value(weekStartDay)));

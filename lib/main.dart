@@ -14,6 +14,7 @@ import 'screens/onboarding_screen.dart';
 import 'screens/profile_fields.dart';
 import 'screens/profile_shortcuts.dart';
 import 'screens/foods_screen.dart';
+import 'screens/eating_window_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/targets_screen.dart' show TargetsScreen, thousands;
 import 'screens/ui.dart';
@@ -282,6 +283,7 @@ class ProfileTab extends StatelessWidget {
                   ('Profile and Goal', LucideIcons.user, () => _ProfileLoader(app: app), false),
                   ('Calorie Target', LucideIcons.target, () => TargetsScreen(app: app), false),
                   ('Meal Slots', LucideIcons.slidersVertical, () => MealSlotsScreen(app: app), false),
+                  ('Eating Window', LucideIcons.clock, () => EatingWindowScreen(app: app), false),
                   ('Foods', LucideIcons.apple, () => FoodsScreen(app: app), false),
                   ('Weekly Review', LucideIcons.calendarCheck, () => WeeklyReviewScreen(app: app), false),
                 ]),
