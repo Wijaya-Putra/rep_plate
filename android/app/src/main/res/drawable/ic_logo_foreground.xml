@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- White dumbbell on a plate from the Rep & Plate logo, on the 72 grid of the design, centred in the 108 dp adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:scaleX="0.9" android:scaleY="0.9" android:translateX="21.6" android:translateY="21.6">
+        <path android:fillColor="#FFFFFF" android:pathData="M16.5,19 H19.5 A2.5,2.5 0 0 1 22,21.5 V40.5 A2.5,2.5 0 0 1 19.5,43 H16.5 A2.5,2.5 0 0 1 14,40.5 V21.5 A2.5,2.5 0 0 1 16.5,19 Z M24,23 H25 A2,2 0 0 1 27,25 V37 A2,2 0 0 1 25,39 H24 A2,2 0 0 1 22,37 V25 A2,2 0 0 1 24,23 Z M29,28.5 H43 A2,2 0 0 1 45,30.5 V31.5 A2,2 0 0 1 43,33.5 H29 A2,2 0 0 1 27,31.5 V30.5 A2,2 0 0 1 29,28.5 Z M47,23 H48 A2,2 0 0 1 50,25 V37 A2,2 0 0 1 48,39 H47 A2,2 0 0 1 45,37 V25 A2,2 0 0 1 47,23 Z M52.5,19 H55.5 A2.5,2.5 0 0 1 58,21.5 V40.5 A2.5,2.5 0 0 1 55.5,43 H52.5 A2.5,2.5 0 0 1 50,40.5 V21.5 A2.5,2.5 0 0 1 52.5,19 Z M10.5,45 H61.5 A1.5,1.5 0 0 1 63,46.5 V46.5 A1.5,1.5 0 0 1 61.5,48 H10.5 A1.5,1.5 0 0 1 9,46.5 V46.5 A1.5,1.5 0 0 1 10.5,45 Z M17,48 H55 L52.5,51 Q51.8,51.8 50.6,51.8 H21.4 Q20.2,51.8 19.5,51 Z" />
+    </group>
+</vector>
