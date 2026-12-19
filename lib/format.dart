@@ -18,3 +18,8 @@ Duration? parseMmss(String text, {bool allowZero = false}) {
   final d = Duration(minutes: int.parse(m[1]!), seconds: int.parse(m[2]!));
   return d == Duration.zero && !allowZero ? null : d;
 }
+
+const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/// A date such as "12 Mar 2026".
+String longDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';

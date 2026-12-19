@@ -27,6 +27,7 @@ class Profile {
     required this.rateKgPerWeek,
     this.name,
     this.photoBase64,
+    this.goalWeightKg,
   });
 
   final Sex sex;
@@ -41,6 +42,9 @@ class Profile {
 
   final String? name;
   final String? photoBase64;
+
+  /// Optional. Only shows a finish date; never changes the Calorie Target.
+  final double? goalWeightKg;
 
   /// One line for the Profile tab, such as "Lose 0.5 kg per week · 2209 kcal per day".
   String get goalSummary => '${goal.name[0].toUpperCase()}${goal.name.substring(1)}'
@@ -65,7 +69,7 @@ class Profile {
   }
 
   List<Object?> get _fields =>
-      [sex, ageYears, heightCm, weightKg, activity, goal, rateKgPerWeek, name, photoBase64];
+      [sex, ageYears, heightCm, weightKg, activity, goal, rateKgPerWeek, name, photoBase64, goalWeightKg];
 
   @override
   bool operator ==(Object other) =>
@@ -76,4 +80,23 @@ class Profile {
 
   @override
   String toString() => 'Profile$_fields';
+}
+
+/// The error for a Goal Weight on the wrong side of [weightKg], or null when it is fine.
+String? goalWeightError(Goal goal, double weightKg, double goalWeightKg) {
+  final w = weightKg == weightKg.roundToDouble() ? weightKg.round().toString() : weightKg.toString();
+  return switch (goal) {
+    Goal.lose when goalWeightKg >= weightKg => 'For Lose, Goal Weight must be below your weight of $w kg',
+    Goal.gain when goalWeightKg <= weightKg => 'For Gain, Goal Weight must be above your weight of $w kg',
+    Goal.maintain => 'Maintain has no Goal Weight',
+    _ => null,
+  };
+}
+
+/// When [p] reaches its Goal Weight from [today], or null without a Goal Weight.
+DateTime? finishDate(Profile p, DateTime today) {
+  final g = p.goalWeightKg;
+  if (g == null || p.goal == Goal.maintain || p.rateKgPerWeek <= 0) return null;
+  final days = ((g - p.weightKg).abs() / p.rateKgPerWeek * 7).ceil();
+  return DateTime(today.year, today.month, today.day + days);
 }

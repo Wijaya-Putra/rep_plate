@@ -8,6 +8,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../app_layer.dart';
 import '../design.dart';
 import '../format.dart';
+import '../targets.dart';
 import 'ui.dart';
 
 /// The typed values of a profile form: setup and "Profile and Goal".
@@ -21,13 +22,14 @@ class ProfileDraft {
         age = TextEditingController(text: p?.ageYears.toString()),
         height = TextEditingController(text: plainNumber(p?.heightCm)),
         weight = TextEditingController(text: plainNumber(p?.weightKg)),
-        rate = TextEditingController(text: plainNumber(p?.rateKgPerWeek ?? 0.5));
+        rate = TextEditingController(text: plainNumber(p?.rateKgPerWeek ?? 0.5)),
+        goalWeight = TextEditingController(text: plainNumber(p?.goalWeightKg));
 
   Sex sex;
   ActivityLevel activity;
   Goal goal;
   String? photo;
-  final TextEditingController name, age, height, weight, rate;
+  final TextEditingController name, age, height, weight, rate, goalWeight;
 
   /// The profile as typed so far, or null while a number is missing.
   Profile? profile() {
@@ -44,11 +46,20 @@ class ProfileDraft {
         goal: goal,
         rateKgPerWeek: perWeek,
         name: typed.isEmpty ? null : typed,
-        photoBase64: photo);
+        photoBase64: photo,
+        goalWeightKg: goal == Goal.maintain ? null : _parse(goalWeight.text));
+  }
+
+  /// The error for the typed Goal Weight, or null when it is empty, fine, or not yet checkable.
+  String? goalWeightProblem() {
+    final g = _parse(goalWeight.text), kg = _parse(weight.text);
+    if (goal == Goal.maintain || goalWeight.text.trim().isEmpty) return null;
+    if (g == null || g < 30 || g > 300) return 'Enter a number from 30 to 300';
+    return kg == null ? null : goalWeightError(goal, kg, g);
   }
 
   void dispose() {
-    for (final c in [name, age, height, weight, rate]) {
+    for (final c in [name, age, height, weight, rate, goalWeight]) {
       c.dispose();
     }
   }

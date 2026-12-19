@@ -110,6 +110,17 @@ class $ProfilesTable extends Profiles
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _goalWeightKgMeta = const VerificationMeta(
+    'goalWeightKg',
+  );
+  @override
+  late final GeneratedColumn<double> goalWeightKg = GeneratedColumn<double>(
+    'goal_weight_kg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -122,6 +133,7 @@ class $ProfilesTable extends Profiles
     rateKgPerWeek,
     name,
     photoBase64,
+    goalWeightKg,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -188,6 +200,15 @@ class $ProfilesTable extends Profiles
         ),
       );
     }
+    if (data.containsKey('goal_weight_kg')) {
+      context.handle(
+        _goalWeightKgMeta,
+        goalWeightKg.isAcceptableOrUnknown(
+          data['goal_weight_kg']!,
+          _goalWeightKgMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -243,6 +264,10 @@ class $ProfilesTable extends Profiles
         DriftSqlType.string,
         data['${effectivePrefix}photo_base64'],
       ),
+      goalWeightKg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}goal_weight_kg'],
+      ),
     );
   }
 
@@ -272,6 +297,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
 
   /// Small JPEG as base64 text, so that the JSON backup includes it.
   final String? photoBase64;
+  final double? goalWeightKg;
   const ProfileRow({
     required this.id,
     required this.sex,
@@ -283,6 +309,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     required this.rateKgPerWeek,
     this.name,
     this.photoBase64,
+    this.goalWeightKg,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -309,6 +336,9 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     if (!nullToAbsent || photoBase64 != null) {
       map['photo_base64'] = Variable<String>(photoBase64);
     }
+    if (!nullToAbsent || goalWeightKg != null) {
+      map['goal_weight_kg'] = Variable<double>(goalWeightKg);
+    }
     return map;
   }
 
@@ -326,6 +356,9 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
       photoBase64: photoBase64 == null && nullToAbsent
           ? const Value.absent()
           : Value(photoBase64),
+      goalWeightKg: goalWeightKg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(goalWeightKg),
     );
   }
 
@@ -351,6 +384,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
       rateKgPerWeek: serializer.fromJson<double>(json['rateKgPerWeek']),
       name: serializer.fromJson<String?>(json['name']),
       photoBase64: serializer.fromJson<String?>(json['photoBase64']),
+      goalWeightKg: serializer.fromJson<double?>(json['goalWeightKg']),
     );
   }
   @override
@@ -371,6 +405,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
       'rateKgPerWeek': serializer.toJson<double>(rateKgPerWeek),
       'name': serializer.toJson<String?>(name),
       'photoBase64': serializer.toJson<String?>(photoBase64),
+      'goalWeightKg': serializer.toJson<double?>(goalWeightKg),
     };
   }
 
@@ -385,6 +420,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     double? rateKgPerWeek,
     Value<String?> name = const Value.absent(),
     Value<String?> photoBase64 = const Value.absent(),
+    Value<double?> goalWeightKg = const Value.absent(),
   }) => ProfileRow(
     id: id ?? this.id,
     sex: sex ?? this.sex,
@@ -396,6 +432,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     rateKgPerWeek: rateKgPerWeek ?? this.rateKgPerWeek,
     name: name.present ? name.value : this.name,
     photoBase64: photoBase64.present ? photoBase64.value : this.photoBase64,
+    goalWeightKg: goalWeightKg.present ? goalWeightKg.value : this.goalWeightKg,
   );
   ProfileRow copyWithCompanion(ProfilesCompanion data) {
     return ProfileRow(
@@ -413,6 +450,9 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
       photoBase64: data.photoBase64.present
           ? data.photoBase64.value
           : this.photoBase64,
+      goalWeightKg: data.goalWeightKg.present
+          ? data.goalWeightKg.value
+          : this.goalWeightKg,
     );
   }
 
@@ -428,7 +468,8 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
           ..write('goal: $goal, ')
           ..write('rateKgPerWeek: $rateKgPerWeek, ')
           ..write('name: $name, ')
-          ..write('photoBase64: $photoBase64')
+          ..write('photoBase64: $photoBase64, ')
+          ..write('goalWeightKg: $goalWeightKg')
           ..write(')'))
         .toString();
   }
@@ -445,6 +486,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     rateKgPerWeek,
     name,
     photoBase64,
+    goalWeightKg,
   );
   @override
   bool operator ==(Object other) =>
@@ -459,7 +501,8 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
           other.goal == this.goal &&
           other.rateKgPerWeek == this.rateKgPerWeek &&
           other.name == this.name &&
-          other.photoBase64 == this.photoBase64);
+          other.photoBase64 == this.photoBase64 &&
+          other.goalWeightKg == this.goalWeightKg);
 }
 
 class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
@@ -473,6 +516,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
   final Value<double> rateKgPerWeek;
   final Value<String?> name;
   final Value<String?> photoBase64;
+  final Value<double?> goalWeightKg;
   const ProfilesCompanion({
     this.id = const Value.absent(),
     this.sex = const Value.absent(),
@@ -484,6 +528,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     this.rateKgPerWeek = const Value.absent(),
     this.name = const Value.absent(),
     this.photoBase64 = const Value.absent(),
+    this.goalWeightKg = const Value.absent(),
   });
   ProfilesCompanion.insert({
     this.id = const Value.absent(),
@@ -496,6 +541,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     required double rateKgPerWeek,
     this.name = const Value.absent(),
     this.photoBase64 = const Value.absent(),
+    this.goalWeightKg = const Value.absent(),
   }) : sex = Value(sex),
        ageYears = Value(ageYears),
        heightCm = Value(heightCm),
@@ -514,6 +560,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     Expression<double>? rateKgPerWeek,
     Expression<String>? name,
     Expression<String>? photoBase64,
+    Expression<double>? goalWeightKg,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -526,6 +573,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
       if (rateKgPerWeek != null) 'rate_kg_per_week': rateKgPerWeek,
       if (name != null) 'name': name,
       if (photoBase64 != null) 'photo_base64': photoBase64,
+      if (goalWeightKg != null) 'goal_weight_kg': goalWeightKg,
     });
   }
 
@@ -540,6 +588,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     Value<double>? rateKgPerWeek,
     Value<String?>? name,
     Value<String?>? photoBase64,
+    Value<double?>? goalWeightKg,
   }) {
     return ProfilesCompanion(
       id: id ?? this.id,
@@ -552,6 +601,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
       rateKgPerWeek: rateKgPerWeek ?? this.rateKgPerWeek,
       name: name ?? this.name,
       photoBase64: photoBase64 ?? this.photoBase64,
+      goalWeightKg: goalWeightKg ?? this.goalWeightKg,
     );
   }
 
@@ -592,6 +642,9 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     if (photoBase64.present) {
       map['photo_base64'] = Variable<String>(photoBase64.value);
     }
+    if (goalWeightKg.present) {
+      map['goal_weight_kg'] = Variable<double>(goalWeightKg.value);
+    }
     return map;
   }
 
@@ -607,7 +660,8 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
           ..write('goal: $goal, ')
           ..write('rateKgPerWeek: $rateKgPerWeek, ')
           ..write('name: $name, ')
-          ..write('photoBase64: $photoBase64')
+          ..write('photoBase64: $photoBase64, ')
+          ..write('goalWeightKg: $goalWeightKg')
           ..write(')'))
         .toString();
   }
@@ -10664,6 +10718,7 @@ typedef $$ProfilesTableCreateCompanionBuilder = ProfilesCompanion Function({
   required double rateKgPerWeek,
   Value<String?> name,
   Value<String?> photoBase64,
+  Value<double?> goalWeightKg,
 });
 typedef $$ProfilesTableUpdateCompanionBuilder = ProfilesCompanion Function({
   Value<int> id,
@@ -10676,6 +10731,7 @@ typedef $$ProfilesTableUpdateCompanionBuilder = ProfilesCompanion Function({
   Value<double> rateKgPerWeek,
   Value<String?> name,
   Value<String?> photoBase64,
+  Value<double?> goalWeightKg,
 });
 
 class $$ProfilesTableFilterComposer
@@ -10738,6 +10794,11 @@ class $$ProfilesTableFilterComposer
     column: $table.photoBase64,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<double> get goalWeightKg => $composableBuilder(
+    column: $table.goalWeightKg,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$ProfilesTableOrderingComposer
@@ -10798,6 +10859,11 @@ class $$ProfilesTableOrderingComposer
     column: $table.photoBase64,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<double> get goalWeightKg => $composableBuilder(
+    column: $table.goalWeightKg,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ProfilesTableAnnotationComposer
@@ -10840,6 +10906,11 @@ class $$ProfilesTableAnnotationComposer
 
   GeneratedColumn<String> get photoBase64 => $composableBuilder(
     column: $table.photoBase64,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get goalWeightKg => $composableBuilder(
+    column: $table.goalWeightKg,
     builder: (column) => column,
   );
 }
@@ -10885,6 +10956,7 @@ class $$ProfilesTableTableManager
                 Value<double> rateKgPerWeek = const Value.absent(),
                 Value<String?> name = const Value.absent(),
                 Value<String?> photoBase64 = const Value.absent(),
+                Value<double?> goalWeightKg = const Value.absent(),
               }) => ProfilesCompanion(
                 id: id,
                 sex: sex,
@@ -10896,6 +10968,7 @@ class $$ProfilesTableTableManager
                 rateKgPerWeek: rateKgPerWeek,
                 name: name,
                 photoBase64: photoBase64,
+                goalWeightKg: goalWeightKg,
               ),
           createCompanionCallback:
               ({
@@ -10909,6 +10982,7 @@ class $$ProfilesTableTableManager
                 required double rateKgPerWeek,
                 Value<String?> name = const Value.absent(),
                 Value<String?> photoBase64 = const Value.absent(),
+                Value<double?> goalWeightKg = const Value.absent(),
               }) => ProfilesCompanion.insert(
                 id: id,
                 sex: sex,
@@ -10920,6 +10994,7 @@ class $$ProfilesTableTableManager
                 rateKgPerWeek: rateKgPerWeek,
                 name: name,
                 photoBase64: photoBase64,
+                goalWeightKg: goalWeightKg,
               ),
           withReferenceMapper: (p0) => p0
               .map(
