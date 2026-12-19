@@ -261,16 +261,8 @@ class _Check extends StatelessWidget {
 
 /// The confirm dialog: the user must type DELETE. True when confirmed.
 Future<bool> showDeleteConfirm(BuildContext context,
-    {required String title, required String body, required String confirm}) async {
-  final ok = await showGeneralDialog<bool>(
-    context: context,
-    barrierDismissible: true,
-    barrierLabel: 'Close',
-    barrierColor: AppColors.scrimStrong,
-    pageBuilder: (context, _, _) => _ConfirmDialog(title: title, body: body, confirm: confirm),
-  );
-  return ok == true;
-}
+        {required String title, required String body, required String confirm}) async =>
+    await showAppSheet<bool>(context, (_) => _ConfirmDialog(title: title, body: body, confirm: confirm)) == true;
 
 class _ConfirmDialog extends StatefulWidget {
   const _ConfirmDialog({required this.title, required this.body, required this.confirm});
@@ -295,62 +287,32 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
   @override
   Widget build(BuildContext context) {
     final enabled = _text.text.trim() == 'DELETE';
-    return Align(
-      alignment: Alignment.topCenter,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(20, 210, 20, MediaQuery.viewInsetsOf(context).bottom),
-        child: SingleChildScrollView(
-          child: Semantics(
-            scopesRoute: true,
-            explicitChildNodes: true,
-            namesRoute: true,
-            label: widget.title,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(20, 22, 20, 16),
-              decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppRadius.hero)),
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, spacing: 14, children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: const BoxDecoration(color: AppColors.destructiveTint, shape: BoxShape.circle),
-                  child: const Icon(LucideIcons.trash2, size: 24, color: AppColors.destructive),
-                ),
-                Text(widget.title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                Text(widget.body, style: AppText.bodySmall.copyWith(fontSize: 15, height: 22 / 15)),
-                Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
-                  const Text('Type DELETE to confirm', style: AppText.label),
-                  ShadInput(
-                    controller: _text,
-                    placeholder: const Text('DELETE'),
-                    autofocus: false,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ]),
-                GestureDetector(
-                  onTap: enabled ? () => Navigator.of(context).pop(true) : null,
-                  child: Container(
-                    height: 52,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                        color: enabled ? AppColors.destructive : AppColors.destructiveDisabled,
-                        borderRadius: BorderRadius.circular(AppRadius.button)),
-                    child: Text(widget.confirm, style: AppText.button.copyWith(color: AppColors.card)),
-                  ),
-                ),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => Navigator.of(context).pop(false),
-                  child: Container(
-                    height: 44,
-                    alignment: Alignment.center,
-                    child: Text('Cancel', style: AppText.body.copyWith(fontWeight: FontWeight.w600)),
-                  ),
-                ),
-              ]),
-            ),
-          ),
+    return Semantics(
+      scopesRoute: true,
+      explicitChildNodes: true,
+      namesRoute: true,
+      label: widget.title,
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Center(child: AppIconChip(LucideIcons.trash2, size: 48, destructive: true)),
+        const SizedBox(height: 12),
+        Text(widget.title, style: AppText.sectionTitle, textAlign: TextAlign.center),
+        const SizedBox(height: 4),
+        Text(widget.body, style: AppText.bodySmall, textAlign: TextAlign.center),
+        const SizedBox(height: 12),
+        const Text('Type DELETE to confirm', style: AppText.label),
+        const SizedBox(height: 6),
+        ShadInput(
+          controller: _text,
+          placeholder: const Text('DELETE'),
+          autofocus: false,
+          onChanged: (_) => setState(() {}),
         ),
-      ),
+        const SizedBox(height: 14),
+        AppButton(widget.confirm,
+            kind: AppButtonKind.destructive, onPressed: enabled ? () => Navigator.of(context).pop(true) : null),
+        const SizedBox(height: 8),
+        AppButton('Cancel', kind: AppButtonKind.text, onPressed: () => Navigator.of(context).pop(false)),
+      ]),
     );
   }
 }

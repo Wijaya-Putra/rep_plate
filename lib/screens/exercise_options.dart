@@ -6,6 +6,7 @@ import '../app_layer.dart';
 import '../design.dart';
 import '../format.dart';
 import 'format_home.dart' show capitalize;
+import 'sheets.dart';
 import 'ui.dart';
 
 /// The options of one Exercise of the Workout in progress.
@@ -90,28 +91,9 @@ class NoteLine extends StatelessWidget {
 
 /// Asks for the note of a logged Exercise. The note from last time is the placeholder.
 Future<void> editNote(BuildContext context, AppLayer app, LoggedExercise e) async {
-  final c = TextEditingController(text: e.note);
-  try {
-    final note = await showShadDialog<String>(
-      context: context,
-      builder: (context) => ShadDialog(
-        title: const Text('Note'),
-        actions: [
-          ShadButton.outline(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          ShadButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('Save')),
-        ],
-        child: ShadInput(
-          controller: c,
-          autofocus: true,
-          maxLines: 3,
-          placeholder: Text(e.noteHint ?? 'Add a note'),
-        ),
-      ),
-    );
-    if (note != null) await app.workoutLog.setNote(e.id, note);
-  } finally {
-    c.dispose();
-  }
+  final note = await showInputSheet(context,
+      title: 'Note', initial: e.note ?? '', placeholder: e.noteHint ?? 'Add a note', maxLines: 3, requireText: false);
+  if (note != null) await app.workoutLog.setNote(e.id, note);
 }
 
 /// Picks a rest time and saves nothing: the Routine editor saves it with the Routine.
