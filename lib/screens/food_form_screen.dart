@@ -480,6 +480,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
     for (final n in Nutrient.values)
       n: TextEditingController(text: plainNumber((widget.food ?? widget.draft)?.per100g[n])),
   };
+  late final _usual = TextEditingController(text: plainNumber((widget.food ?? widget.draft)?.usualGrams));
   late FoodSource _source = (widget.food ?? widget.draft)?.source ?? FoodSource.label;
   bool _applyToPastEntries = false;
   List<Serving> _servings = [];
@@ -518,6 +519,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _usual.dispose();
     for (final c in _values.values) {
       c.dispose();
     }
@@ -533,11 +535,12 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
     final old = widget.food;
     if (old != null) {
       await widget.app.foodLog
-          .editFood(old.id, _name.text.trim(), _source, values, applyToPastEntries: _applyToPastEntries);
+          .editFood(old.id, _name.text.trim(), _source, values,
+              applyToPastEntries: _applyToPastEntries, usualGrams: parseNumber(_usual.text));
       if (mounted) Navigator.of(context).pop();
       return;
     }
-    final food = await widget.app.nutrition.addFood(_name.text.trim(), _source, values);
+    final food = await widget.app.nutrition.addFood(_name.text.trim(), _source, values, usualGrams: parseNumber(_usual.text));
     if (mounted) Navigator.of(context).pop(food);
   }
 
@@ -608,6 +611,16 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
               const SizedBox(width: 8),
               Expanded(child: _field(Nutrient.fatG, unit: 'g', label: 'Fat')),
             ]),
+            appFormField('Usual portion', _usual,
+                unit: 'g',
+                placeholder: 'Optional',
+                keyboardType: decimalKeyboard,
+                validator: (s) {
+                  if (s.trim().isEmpty) return null;
+                  final v = parseNumber(s);
+                  return v == null || v <= 0 || v > 10000 ? 'Enter grams from 0 to 10000, or leave empty' : null;
+                }),
+            const SizedBox(height: 12),
             const Text('Where the numbers came from', style: AppText.label),
             const SizedBox(height: 6),
             AppSegmented<FoodSource>(

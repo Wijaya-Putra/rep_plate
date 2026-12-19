@@ -18,7 +18,7 @@ String _kcal(Iterable<SavedMealItem> items) {
 /// "150 g · 390 kcal".
 String _line(SavedMealItem i) => '${formatAmount(i.grams)} g · ${_kcal([i])}';
 
-Future<void> _openForm(BuildContext context, AppLayer app, SavedMeal? meal) =>
+Future<void> openSavedMealForm(BuildContext context, AppLayer app, SavedMeal? meal) =>
     pushScreen<void>(context, SavedMealForm(app: app, meal: meal));
 
 /// The entries of one logged Saved Meal: (entry id, Food id) each.
@@ -40,7 +40,10 @@ Future<void> _logMeal(AppLayer app, SavedMeal meal,
 /// Logs on [day] (default today) into the Meal Slot [slot] (default from the time of day).
 /// With [onLogged], the caller shows what was logged; else this screen does.
 class SavedMealsScreen extends StatelessWidget {
-  const SavedMealsScreen({super.key, required this.app, this.day, this.slot, this.now, this.onLogged});
+  const SavedMealsScreen({super.key, required this.app, this.day, this.slot, this.now, this.onLogged, this.embedded = false});
+
+  /// True: only the list, for a tab of [FoodsScreen].
+  final bool embedded;
 
   final AppLayer app;
   final DateTime? day;
@@ -72,10 +75,17 @@ class SavedMealsScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => AppPage(
-    title: 'Saved Meals',
-    actions: [AppIconButton(icon: LucideIcons.plus, tooltip: 'New Saved Meal', onPressed: () => _openForm(context, app, null))],
-    body: ListenableBuilder(
+  Widget build(BuildContext context) {
+    final list = _list(context);
+    if (embedded) return list;
+    return AppPage(
+      title: 'Saved Meals',
+      actions: [AppIconButton(icon: LucideIcons.plus, tooltip: 'New Saved Meal', onPressed: () => openSavedMealForm(context, app, null))],
+      body: list,
+    );
+  }
+
+  Widget _list(BuildContext context) => ListenableBuilder(
       listenable: app,
       builder: (_, _) => FutureBuilder(
         future: app.savedMeals.all(),
@@ -119,8 +129,7 @@ class SavedMealsScreen extends StatelessWidget {
           ],
         ),
       ),
-    ),
-  );
+    );
 }
 
 /// Log, edit Foods, rename or delete [meal]. [log] replaces the plain "Log this meal".
@@ -145,7 +154,7 @@ Future<void> showSavedMealOptions(BuildContext context, AppLayer app, SavedMeal 
           const SizedBox(height: 8),
           AppGroup(children: [
             option('Log this meal', LucideIcons.plus, log ?? () => showLogSavedMeal(context, app, meal)),
-            option('Edit foods', LucideIcons.pencil, () => _openForm(context, app, meal)),
+            option('Edit foods', LucideIcons.pencil, () => openSavedMealForm(context, app, meal)),
             option('Rename', LucideIcons.textCursorInput, () async {
               final name = await showInputSheet(context, title: 'Rename Saved Meal', label: 'Name', initial: meal.name);
               if (name != null) await app.savedMeals.rename(meal.id, name);

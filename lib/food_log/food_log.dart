@@ -205,13 +205,13 @@ class FoodLog {
     _changed();
   }
 
-  /// Changes a Food. With [applyToPastEntries], its logged entries take the new name and values;
+  /// Changes a Food. [usualGrams] replaces the Usual portion (null clears it). With [applyToPastEntries], its logged entries take the new name and values;
   /// without it, they keep the copy from log time.
   Future<void> editFood(int foodId, String name, FoodSource source, Nutrients per100g,
-      {required bool applyToPastEntries}) async {
+      {required bool applyToPastEntries, double? usualGrams}) async {
     await _db.transaction(() async {
       await (_db.update(_db.foods)..where((f) => f.id.equals(foodId))).write(RawValuesInsertable({
-        ...FoodsCompanion(name: Value(name), source: Value(source)).toColumns(true),
+        ...FoodsCompanion(name: Value(name), source: Value(source), usualGrams: Value(usualGrams)).toColumns(true),
         ...nutrientColumns(per100g),
       }));
       if (applyToPastEntries) {
@@ -255,7 +255,7 @@ class FoodLog {
     return [
       for (final f in foods)
         () {
-          final food = Food(f.id, f.name, f.source, nutrientsOf(f));
+          final food = Food(f.id, f.name, f.source, nutrientsOf(f), usualGrams: f.usualGrams);
           final own = servings.where((s) => s.foodId == f.id).map((s) => Serving(s.id, s.name, s.grams, s.weighed));
           final last = lastOf[f.id];
           if (last == null) return FoodPick(food, own.firstOrNull);

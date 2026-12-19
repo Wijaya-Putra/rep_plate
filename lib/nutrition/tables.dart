@@ -34,6 +34,9 @@ class Foods extends Table with NutrientColumns {
   TextColumn get name => text()();
   IntColumn get source => intEnum<FoodSource>()();
   TextColumn get barcode => text().nullable()();
+
+  /// The Usual portion in grams: the default Serving of a Saved Food. NULL: none set.
+  RealColumn get usualGrams => real().nullable()();
 }
 
 /// A named amount of a Food, such as "1 potong = 25 g".

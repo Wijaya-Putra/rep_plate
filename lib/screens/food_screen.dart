@@ -16,8 +16,7 @@ import 'format_home.dart';
 import 'scan_label_screen.dart';
 import 'meal_slots_screen.dart';
 import 'quick_add_screen.dart';
-import 'saved_foods_screen.dart';
-import 'saved_meals_screen.dart';
+import 'foods_screen.dart';
 import 'ui.dart';
 
 /// Food tab: white header with Saved Meals and Meal Slots, a Diary / Stats toggle, then the view.
@@ -66,12 +65,8 @@ class _FoodTabState extends State<FoodTab> {
                           onPressed: () => _diary.currentState?.pickDay()),
                     AppIconButton(
                         icon: LucideIcons.apple,
-                        tooltip: 'Saved Foods',
-                        onPressed: () => _push(SavedFoodsScreen(app: widget.app))),
-                    AppIconButton(
-                        icon: LucideIcons.bookmark,
-                        tooltip: 'Saved Meals',
-                        onPressed: () => _push(SavedMealsScreen(app: widget.app))),
+                        tooltip: 'Foods',
+                        onPressed: () => _push(FoodsScreen(app: widget.app))),
                     AppIconButton(
                         icon: LucideIcons.slidersVertical,
                         tooltip: 'Meal Slots settings',
