@@ -211,6 +211,26 @@ void main() {
     expect(await stored(), ['Chest', 180, [12, 5]]);
   });
 
+  testWidgets('a Routine shows the dumbbell by default; the picked icon is saved and shows in the list', (t) async {
+    tallScreen(t);
+    final app = await open(t, (a) => WorkoutTab(app: a), routine: true);
+    expect(find.byIcon(LucideIcons.dumbbell), findsNWidgets(2));
+
+    await choose(t, 'Edit Routine');
+    await t.tap(find.byKey(const ValueKey('routine-icon-button')));
+    await settle(t);
+    for (final i in RoutineIcon.values) {
+      expect(find.byKey(ValueKey('routine-icon-${i.name}')), findsOneWidget);
+    }
+    await t.tap(find.byKey(const ValueKey('routine-icon-flame')));
+    await settle(t);
+    await t.tap(find.text('Save'));
+    await settle(t);
+
+    expect(find.byIcon(LucideIcons.flame), findsOneWidget);
+    expect((await routines(t, app)).single.icon, RoutineIcon.flame);
+  });
+
   testWidgets('Reps start as a single number; Range adds Min and Max, and a Max below Min blocks Save', (t) async {
     tallScreen(t);
     final app = await open(t, (a) => WorkoutTab(app: a), routine: true);

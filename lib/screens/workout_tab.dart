@@ -144,17 +144,22 @@ class _WorkoutTabState extends State<WorkoutTab> {
                   ),
                   child: SizedBox(
                     height: 44,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        r.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+                    child: Row(
+                      spacing: 10,
+                      children: [
+                        AppIconChip(r.icon.icon),
+                        Expanded(
+                          child: Text(
+                            r.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
                 ),

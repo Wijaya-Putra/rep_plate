@@ -8202,8 +8202,18 @@ class $RoutinesTable extends Routines
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
   @override
-  List<GeneratedColumn> get $columns => [id, name, position];
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+    'icon',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('dumbbell'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, position, icon];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -8235,6 +8245,12 @@ class $RoutinesTable extends Routines
     } else if (isInserting) {
       context.missing(_positionMeta);
     }
+    if (data.containsKey('icon')) {
+      context.handle(
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
+      );
+    }
     return context;
   }
 
@@ -8256,6 +8272,10 @@ class $RoutinesTable extends Routines
         DriftSqlType.int,
         data['${effectivePrefix}position'],
       )!,
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon'],
+      )!,
     );
   }
 
@@ -8269,10 +8289,14 @@ class RoutineRow extends DataClass implements Insertable<RoutineRow> {
   final int id;
   final String name;
   final int position;
+
+  /// The name of a [RoutineIcon]. Routines from before icons have the default.
+  final String icon;
   const RoutineRow({
     required this.id,
     required this.name,
     required this.position,
+    required this.icon,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -8280,6 +8304,7 @@ class RoutineRow extends DataClass implements Insertable<RoutineRow> {
     map['id'] = Variable<int>(id);
     map['name'] = Variable<String>(name);
     map['position'] = Variable<int>(position);
+    map['icon'] = Variable<String>(icon);
     return map;
   }
 
@@ -8288,6 +8313,7 @@ class RoutineRow extends DataClass implements Insertable<RoutineRow> {
       id: Value(id),
       name: Value(name),
       position: Value(position),
+      icon: Value(icon),
     );
   }
 
@@ -8300,6 +8326,7 @@ class RoutineRow extends DataClass implements Insertable<RoutineRow> {
       id: serializer.fromJson<int>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       position: serializer.fromJson<int>(json['position']),
+      icon: serializer.fromJson<String>(json['icon']),
     );
   }
   @override
@@ -8309,19 +8336,23 @@ class RoutineRow extends DataClass implements Insertable<RoutineRow> {
       'id': serializer.toJson<int>(id),
       'name': serializer.toJson<String>(name),
       'position': serializer.toJson<int>(position),
+      'icon': serializer.toJson<String>(icon),
     };
   }
 
-  RoutineRow copyWith({int? id, String? name, int? position}) => RoutineRow(
-    id: id ?? this.id,
-    name: name ?? this.name,
-    position: position ?? this.position,
-  );
+  RoutineRow copyWith({int? id, String? name, int? position, String? icon}) =>
+      RoutineRow(
+        id: id ?? this.id,
+        name: name ?? this.name,
+        position: position ?? this.position,
+        icon: icon ?? this.icon,
+      );
   RoutineRow copyWithCompanion(RoutinesCompanion data) {
     return RoutineRow(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       position: data.position.present ? data.position.value : this.position,
+      icon: data.icon.present ? data.icon.value : this.icon,
     );
   }
 
@@ -8330,46 +8361,53 @@ class RoutineRow extends DataClass implements Insertable<RoutineRow> {
     return (StringBuffer('RoutineRow(')
           ..write('id: $id, ')
           ..write('name: $name, ')
-          ..write('position: $position')
+          ..write('position: $position, ')
+          ..write('icon: $icon')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, position);
+  int get hashCode => Object.hash(id, name, position, icon);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is RoutineRow &&
           other.id == this.id &&
           other.name == this.name &&
-          other.position == this.position);
+          other.position == this.position &&
+          other.icon == this.icon);
 }
 
 class RoutinesCompanion extends UpdateCompanion<RoutineRow> {
   final Value<int> id;
   final Value<String> name;
   final Value<int> position;
+  final Value<String> icon;
   const RoutinesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.position = const Value.absent(),
+    this.icon = const Value.absent(),
   });
   RoutinesCompanion.insert({
     this.id = const Value.absent(),
     required String name,
     required int position,
+    this.icon = const Value.absent(),
   }) : name = Value(name),
        position = Value(position);
   static Insertable<RoutineRow> custom({
     Expression<int>? id,
     Expression<String>? name,
     Expression<int>? position,
+    Expression<String>? icon,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (position != null) 'position': position,
+      if (icon != null) 'icon': icon,
     });
   }
 
@@ -8377,11 +8415,13 @@ class RoutinesCompanion extends UpdateCompanion<RoutineRow> {
     Value<int>? id,
     Value<String>? name,
     Value<int>? position,
+    Value<String>? icon,
   }) {
     return RoutinesCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       position: position ?? this.position,
+      icon: icon ?? this.icon,
     );
   }
 
@@ -8397,6 +8437,9 @@ class RoutinesCompanion extends UpdateCompanion<RoutineRow> {
     if (position.present) {
       map['position'] = Variable<int>(position.value);
     }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
     return map;
   }
 
@@ -8405,7 +8448,8 @@ class RoutinesCompanion extends UpdateCompanion<RoutineRow> {
     return (StringBuffer('RoutinesCompanion(')
           ..write('id: $id, ')
           ..write('name: $name, ')
-          ..write('position: $position')
+          ..write('position: $position, ')
+          ..write('icon: $icon')
           ..write(')'))
         .toString();
   }
@@ -17256,11 +17300,13 @@ typedef $$RoutinesTableCreateCompanionBuilder = RoutinesCompanion Function({
   Value<int> id,
   required String name,
   required int position,
+  Value<String> icon,
 });
 typedef $$RoutinesTableUpdateCompanionBuilder = RoutinesCompanion Function({
   Value<int> id,
   Value<String> name,
   Value<int> position,
+  Value<String> icon,
 });
 
 final class $$RoutinesTableReferences
@@ -17309,6 +17355,11 @@ class $$RoutinesTableFilterComposer
 
   ColumnFilters<int> get position => $composableBuilder(
     column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get icon => $composableBuilder(
+    column: $table.icon,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -17361,6 +17412,11 @@ class $$RoutinesTableOrderingComposer
     column: $table.position,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$RoutinesTableAnnotationComposer
@@ -17380,6 +17436,9 @@ class $$RoutinesTableAnnotationComposer
 
   GeneratedColumn<int> get position =>
       $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
 
   Expression<T> routineExercisesRefs<T extends Object>(
     Expression<T> Function($$RoutineExercisesTableAnnotationComposer a) f,
@@ -17433,20 +17492,29 @@ class $$RoutinesTableTableManager
               $$RoutinesTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$RoutinesTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String> name = const Value.absent(),
-            Value<int> position = const Value.absent(),
-          }) => RoutinesCompanion(id: id, name: name, position: position),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<String> icon = const Value.absent(),
+              }) => RoutinesCompanion(
+                id: id,
+                name: name,
+                position: position,
+                icon: icon,
+              ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 required String name,
                 required int position,
+                Value<String> icon = const Value.absent(),
               }) => RoutinesCompanion.insert(
                 id: id,
                 name: name,
                 position: position,
+                icon: icon,
               ),
           withReferenceMapper: (p0) => p0
               .map(
