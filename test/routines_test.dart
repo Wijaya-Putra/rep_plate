@@ -140,4 +140,43 @@ void main() {
     expect(await plan(app, copy), ['Barbell Bench Press - Medium Grip null: [Warm-up 40.0 10]']);
     expect((await plan(app, id)).length, 1);
   });
+
+  test('a Rep Range saves and loads; empty Max is a fixed number; Max below Min is refused', () async {
+    final app = AppLayer(AppDatabase(NativeDatabase.memory()));
+    final id = await app.routines.create('Push');
+    final bench = await exerciseId(app, 'Barbell Bench Press - Medium Grip');
+    Future<List<(int?, int?)>> saved() async => [
+          for (final s in (await app.routines.routine(id)).exercises.single.sets) (s.reps, s.maxReps)
+        ];
+    await app.routines.save(id, name: 'Push', exercises: [
+      RoutineExerciseDraft((await app.training.exercises(query: 'Barbell Bench Press')).firstWhere((e) => e.id == bench), [
+        RoutineSetDraft(reps: 8, maxReps: 12),
+        RoutineSetDraft(reps: 5),
+      ]),
+    ]);
+    expect(await saved(), [(8, 12), (5, null)]);
+    final ex = (await app.routines.routine(id)).exercises.single.exercise;
+    expect(
+        () => app.routines.save(id, name: 'Push', exercises: [
+              RoutineExerciseDraft(ex, [RoutineSetDraft(reps: 10, maxReps: 8)])
+            ]),
+        throwsArgumentError);
+    expect(await saved(), [(8, 12), (5, null)]);
+    await app.close();
+  });
+
+  test('a Set of a Workout started from a ranged Routine has an empty reps field, the range as target, and saves one integer',
+      () async {
+    final app = AppLayer(AppDatabase(NativeDatabase.memory()));
+    final id = await app.routines.create('Push');
+    final item = await app.routines.addExercise(id, await exerciseId(app, 'Barbell Bench Press - Medium Grip'));
+    await app.routines.addSet(item, reps: 8, maxReps: 12);
+    await app.routines.addSet(item, reps: 5);
+    final w = await app.workoutLog.startWorkout(routineId: id);
+    final sets = (await app.workoutLog.workout(w)).exercises.single.sets;
+    expect([for (final s in sets) (s.reps, s.targetMinReps, s.targetMaxReps)], [(null, 8, 12), (5, null, null)]);
+    await app.workoutLog.updateSet(sets.first.id, type: SetType.normal, reps: 10);
+    expect((await app.workoutLog.workout(w)).exercises.single.sets.first.reps, 10);
+    await app.close();
+  });
 }
