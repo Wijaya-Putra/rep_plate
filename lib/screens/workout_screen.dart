@@ -698,7 +698,8 @@ class _SetRowState extends State<_SetRow> {
     final p = widget.previous;
     final fields = [
       if (widget.type.hasWeight) (_weight, p?.weightKg, 'Weight', true),
-      if (widget.type.hasReps) (_reps, p?.reps, 'Reps', false),
+      if (widget.type.hasReps)
+        (_reps, s.targetMaxReps == null ? p?.reps : null, 'Reps', false),
       if (widget.type.hasDuration)
         (
           _minutes,
@@ -769,7 +770,9 @@ class _SetRowState extends State<_SetRow> {
                 child: NumInput(
                   controller: f.$1,
                   label: '${f.$3}, set $_mark',
-                  placeholder: plainNumber(f.$2),
+                  placeholder: f.$1 == _reps && s.targetMaxReps != null
+                      ? '${s.targetMinReps}-${s.targetMaxReps}'
+                      : plainNumber(f.$2),
                   width: widget.columns[i].width,
                   decimal: f.$4,
                   filled: !s.done,

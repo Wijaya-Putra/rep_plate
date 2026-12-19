@@ -116,4 +116,19 @@ void main() {
     expect((s.defaultRest.inSeconds, s.eatingWindowOn, s.eatingWindow.start, s.eatingWindow.length), (120, false, 720, 480));
     await app.close();
   });
+
+  test('v14 Routines keep working: the old rep number is Min reps with no Max', () async {
+    final file = await _oldDatabase(dir, 14, [
+      'ALTER TABLE routine_sets DROP COLUMN max_reps',
+      'ALTER TABLE workout_sets DROP COLUMN target_min_reps',
+      'ALTER TABLE workout_sets DROP COLUMN target_max_reps',
+      "INSERT INTO routines (id, name, position) VALUES (1, 'Push', 0)",
+      'INSERT INTO routine_exercises (id, routine_id, exercise_id, position) VALUES (1, 1, 1, 0)',
+      'INSERT INTO routine_sets (id, routine_exercise_id, type, reps) VALUES (1, 1, 0, 8)',
+    ]);
+    final db = AppDatabase(NativeDatabase(file));
+    final set = await db.select(db.routineSets).getSingle();
+    expect((set.reps, set.maxReps), (8, null));
+    await db.close();
+  });
 }

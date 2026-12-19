@@ -6455,6 +6455,28 @@ class $WorkoutSetsTable extends WorkoutSets
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _targetMinRepsMeta = const VerificationMeta(
+    'targetMinReps',
+  );
+  @override
+  late final GeneratedColumn<int> targetMinReps = GeneratedColumn<int>(
+    'target_min_reps',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _targetMaxRepsMeta = const VerificationMeta(
+    'targetMaxReps',
+  );
+  @override
+  late final GeneratedColumn<int> targetMaxReps = GeneratedColumn<int>(
+    'target_max_reps',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _doneMeta = const VerificationMeta('done');
   @override
   late final GeneratedColumn<bool> done = GeneratedColumn<bool>(
@@ -6477,6 +6499,8 @@ class $WorkoutSetsTable extends WorkoutSets
     reps,
     durationSeconds,
     distanceKm,
+    targetMinReps,
+    targetMaxReps,
     done,
   ];
   @override
@@ -6532,6 +6556,24 @@ class $WorkoutSetsTable extends WorkoutSets
         distanceKm.isAcceptableOrUnknown(data['distance_km']!, _distanceKmMeta),
       );
     }
+    if (data.containsKey('target_min_reps')) {
+      context.handle(
+        _targetMinRepsMeta,
+        targetMinReps.isAcceptableOrUnknown(
+          data['target_min_reps']!,
+          _targetMinRepsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('target_max_reps')) {
+      context.handle(
+        _targetMaxRepsMeta,
+        targetMaxReps.isAcceptableOrUnknown(
+          data['target_max_reps']!,
+          _targetMaxRepsMeta,
+        ),
+      );
+    }
     if (data.containsKey('done')) {
       context.handle(
         _doneMeta,
@@ -6577,6 +6619,14 @@ class $WorkoutSetsTable extends WorkoutSets
         DriftSqlType.double,
         data['${effectivePrefix}distance_km'],
       ),
+      targetMinReps: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target_min_reps'],
+      ),
+      targetMaxReps: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target_max_reps'],
+      ),
       done: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}done'],
@@ -6601,6 +6651,10 @@ class WorkoutSet extends DataClass implements Insertable<WorkoutSet> {
   final int? reps;
   final int? durationSeconds;
   final double? distanceKm;
+
+  /// The Rep Range of the Routine, shown as a hint while [reps] is empty. Null for a fixed number.
+  final int? targetMinReps;
+  final int? targetMaxReps;
   final bool done;
   const WorkoutSet({
     required this.id,
@@ -6610,6 +6664,8 @@ class WorkoutSet extends DataClass implements Insertable<WorkoutSet> {
     this.reps,
     this.durationSeconds,
     this.distanceKm,
+    this.targetMinReps,
+    this.targetMaxReps,
     required this.done,
   });
   @override
@@ -6632,6 +6688,12 @@ class WorkoutSet extends DataClass implements Insertable<WorkoutSet> {
     if (!nullToAbsent || distanceKm != null) {
       map['distance_km'] = Variable<double>(distanceKm);
     }
+    if (!nullToAbsent || targetMinReps != null) {
+      map['target_min_reps'] = Variable<int>(targetMinReps);
+    }
+    if (!nullToAbsent || targetMaxReps != null) {
+      map['target_max_reps'] = Variable<int>(targetMaxReps);
+    }
     map['done'] = Variable<bool>(done);
     return map;
   }
@@ -6651,6 +6713,12 @@ class WorkoutSet extends DataClass implements Insertable<WorkoutSet> {
       distanceKm: distanceKm == null && nullToAbsent
           ? const Value.absent()
           : Value(distanceKm),
+      targetMinReps: targetMinReps == null && nullToAbsent
+          ? const Value.absent()
+          : Value(targetMinReps),
+      targetMaxReps: targetMaxReps == null && nullToAbsent
+          ? const Value.absent()
+          : Value(targetMaxReps),
       done: Value(done),
     );
   }
@@ -6670,6 +6738,8 @@ class WorkoutSet extends DataClass implements Insertable<WorkoutSet> {
       reps: serializer.fromJson<int?>(json['reps']),
       durationSeconds: serializer.fromJson<int?>(json['durationSeconds']),
       distanceKm: serializer.fromJson<double?>(json['distanceKm']),
+      targetMinReps: serializer.fromJson<int?>(json['targetMinReps']),
+      targetMaxReps: serializer.fromJson<int?>(json['targetMaxReps']),
       done: serializer.fromJson<bool>(json['done']),
     );
   }
@@ -6686,6 +6756,8 @@ class WorkoutSet extends DataClass implements Insertable<WorkoutSet> {
       'reps': serializer.toJson<int?>(reps),
       'durationSeconds': serializer.toJson<int?>(durationSeconds),
       'distanceKm': serializer.toJson<double?>(distanceKm),
+      'targetMinReps': serializer.toJson<int?>(targetMinReps),
+      'targetMaxReps': serializer.toJson<int?>(targetMaxReps),
       'done': serializer.toJson<bool>(done),
     };
   }
@@ -6698,6 +6770,8 @@ class WorkoutSet extends DataClass implements Insertable<WorkoutSet> {
     Value<int?> reps = const Value.absent(),
     Value<int?> durationSeconds = const Value.absent(),
     Value<double?> distanceKm = const Value.absent(),
+    Value<int?> targetMinReps = const Value.absent(),
+    Value<int?> targetMaxReps = const Value.absent(),
     bool? done,
   }) => WorkoutSet(
     id: id ?? this.id,
@@ -6709,6 +6783,12 @@ class WorkoutSet extends DataClass implements Insertable<WorkoutSet> {
         ? durationSeconds.value
         : this.durationSeconds,
     distanceKm: distanceKm.present ? distanceKm.value : this.distanceKm,
+    targetMinReps: targetMinReps.present
+        ? targetMinReps.value
+        : this.targetMinReps,
+    targetMaxReps: targetMaxReps.present
+        ? targetMaxReps.value
+        : this.targetMaxReps,
     done: done ?? this.done,
   );
   WorkoutSet copyWithCompanion(WorkoutSetsCompanion data) {
@@ -6726,6 +6806,12 @@ class WorkoutSet extends DataClass implements Insertable<WorkoutSet> {
       distanceKm: data.distanceKm.present
           ? data.distanceKm.value
           : this.distanceKm,
+      targetMinReps: data.targetMinReps.present
+          ? data.targetMinReps.value
+          : this.targetMinReps,
+      targetMaxReps: data.targetMaxReps.present
+          ? data.targetMaxReps.value
+          : this.targetMaxReps,
       done: data.done.present ? data.done.value : this.done,
     );
   }
@@ -6740,6 +6826,8 @@ class WorkoutSet extends DataClass implements Insertable<WorkoutSet> {
           ..write('reps: $reps, ')
           ..write('durationSeconds: $durationSeconds, ')
           ..write('distanceKm: $distanceKm, ')
+          ..write('targetMinReps: $targetMinReps, ')
+          ..write('targetMaxReps: $targetMaxReps, ')
           ..write('done: $done')
           ..write(')'))
         .toString();
@@ -6754,6 +6842,8 @@ class WorkoutSet extends DataClass implements Insertable<WorkoutSet> {
     reps,
     durationSeconds,
     distanceKm,
+    targetMinReps,
+    targetMaxReps,
     done,
   );
   @override
@@ -6767,6 +6857,8 @@ class WorkoutSet extends DataClass implements Insertable<WorkoutSet> {
           other.reps == this.reps &&
           other.durationSeconds == this.durationSeconds &&
           other.distanceKm == this.distanceKm &&
+          other.targetMinReps == this.targetMinReps &&
+          other.targetMaxReps == this.targetMaxReps &&
           other.done == this.done);
 }
 
@@ -6778,6 +6870,8 @@ class WorkoutSetsCompanion extends UpdateCompanion<WorkoutSet> {
   final Value<int?> reps;
   final Value<int?> durationSeconds;
   final Value<double?> distanceKm;
+  final Value<int?> targetMinReps;
+  final Value<int?> targetMaxReps;
   final Value<bool> done;
   const WorkoutSetsCompanion({
     this.id = const Value.absent(),
@@ -6787,6 +6881,8 @@ class WorkoutSetsCompanion extends UpdateCompanion<WorkoutSet> {
     this.reps = const Value.absent(),
     this.durationSeconds = const Value.absent(),
     this.distanceKm = const Value.absent(),
+    this.targetMinReps = const Value.absent(),
+    this.targetMaxReps = const Value.absent(),
     this.done = const Value.absent(),
   });
   WorkoutSetsCompanion.insert({
@@ -6797,6 +6893,8 @@ class WorkoutSetsCompanion extends UpdateCompanion<WorkoutSet> {
     this.reps = const Value.absent(),
     this.durationSeconds = const Value.absent(),
     this.distanceKm = const Value.absent(),
+    this.targetMinReps = const Value.absent(),
+    this.targetMaxReps = const Value.absent(),
     this.done = const Value.absent(),
   }) : workoutExerciseId = Value(workoutExerciseId),
        type = Value(type);
@@ -6808,6 +6906,8 @@ class WorkoutSetsCompanion extends UpdateCompanion<WorkoutSet> {
     Expression<int>? reps,
     Expression<int>? durationSeconds,
     Expression<double>? distanceKm,
+    Expression<int>? targetMinReps,
+    Expression<int>? targetMaxReps,
     Expression<bool>? done,
   }) {
     return RawValuesInsertable({
@@ -6818,6 +6918,8 @@ class WorkoutSetsCompanion extends UpdateCompanion<WorkoutSet> {
       if (reps != null) 'reps': reps,
       if (durationSeconds != null) 'duration_seconds': durationSeconds,
       if (distanceKm != null) 'distance_km': distanceKm,
+      if (targetMinReps != null) 'target_min_reps': targetMinReps,
+      if (targetMaxReps != null) 'target_max_reps': targetMaxReps,
       if (done != null) 'done': done,
     });
   }
@@ -6830,6 +6932,8 @@ class WorkoutSetsCompanion extends UpdateCompanion<WorkoutSet> {
     Value<int?>? reps,
     Value<int?>? durationSeconds,
     Value<double?>? distanceKm,
+    Value<int?>? targetMinReps,
+    Value<int?>? targetMaxReps,
     Value<bool>? done,
   }) {
     return WorkoutSetsCompanion(
@@ -6840,6 +6944,8 @@ class WorkoutSetsCompanion extends UpdateCompanion<WorkoutSet> {
       reps: reps ?? this.reps,
       durationSeconds: durationSeconds ?? this.durationSeconds,
       distanceKm: distanceKm ?? this.distanceKm,
+      targetMinReps: targetMinReps ?? this.targetMinReps,
+      targetMaxReps: targetMaxReps ?? this.targetMaxReps,
       done: done ?? this.done,
     );
   }
@@ -6870,6 +6976,12 @@ class WorkoutSetsCompanion extends UpdateCompanion<WorkoutSet> {
     if (distanceKm.present) {
       map['distance_km'] = Variable<double>(distanceKm.value);
     }
+    if (targetMinReps.present) {
+      map['target_min_reps'] = Variable<int>(targetMinReps.value);
+    }
+    if (targetMaxReps.present) {
+      map['target_max_reps'] = Variable<int>(targetMaxReps.value);
+    }
     if (done.present) {
       map['done'] = Variable<bool>(done.value);
     }
@@ -6886,6 +6998,8 @@ class WorkoutSetsCompanion extends UpdateCompanion<WorkoutSet> {
           ..write('reps: $reps, ')
           ..write('durationSeconds: $durationSeconds, ')
           ..write('distanceKm: $distanceKm, ')
+          ..write('targetMinReps: $targetMinReps, ')
+          ..write('targetMaxReps: $targetMaxReps, ')
           ..write('done: $done')
           ..write(')'))
         .toString();
@@ -8514,6 +8628,17 @@ class $RoutineSetsTable extends RoutineSets
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _maxRepsMeta = const VerificationMeta(
+    'maxReps',
+  );
+  @override
+  late final GeneratedColumn<int> maxReps = GeneratedColumn<int>(
+    'max_reps',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _durationSecondsMeta = const VerificationMeta(
     'durationSeconds',
   );
@@ -8543,6 +8668,7 @@ class $RoutineSetsTable extends RoutineSets
     type,
     weightKg,
     reps,
+    maxReps,
     durationSeconds,
     distanceKm,
   ];
@@ -8582,6 +8708,12 @@ class $RoutineSetsTable extends RoutineSets
       context.handle(
         _repsMeta,
         reps.isAcceptableOrUnknown(data['reps']!, _repsMeta),
+      );
+    }
+    if (data.containsKey('max_reps')) {
+      context.handle(
+        _maxRepsMeta,
+        maxReps.isAcceptableOrUnknown(data['max_reps']!, _maxRepsMeta),
       );
     }
     if (data.containsKey('duration_seconds')) {
@@ -8630,6 +8762,10 @@ class $RoutineSetsTable extends RoutineSets
         DriftSqlType.int,
         data['${effectivePrefix}reps'],
       ),
+      maxReps: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}max_reps'],
+      ),
       durationSeconds: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}duration_seconds'],
@@ -8655,7 +8791,12 @@ class RoutineSet extends DataClass implements Insertable<RoutineSet> {
   final int routineExerciseId;
   final SetType type;
   final double? weightKg;
+
+  /// Min reps.
   final int? reps;
+
+  /// Max reps of a Rep Range. Null means [reps] is a fixed number.
+  final int? maxReps;
   final int? durationSeconds;
   final double? distanceKm;
   const RoutineSet({
@@ -8664,6 +8805,7 @@ class RoutineSet extends DataClass implements Insertable<RoutineSet> {
     required this.type,
     this.weightKg,
     this.reps,
+    this.maxReps,
     this.durationSeconds,
     this.distanceKm,
   });
@@ -8680,6 +8822,9 @@ class RoutineSet extends DataClass implements Insertable<RoutineSet> {
     }
     if (!nullToAbsent || reps != null) {
       map['reps'] = Variable<int>(reps);
+    }
+    if (!nullToAbsent || maxReps != null) {
+      map['max_reps'] = Variable<int>(maxReps);
     }
     if (!nullToAbsent || durationSeconds != null) {
       map['duration_seconds'] = Variable<int>(durationSeconds);
@@ -8699,6 +8844,9 @@ class RoutineSet extends DataClass implements Insertable<RoutineSet> {
           ? const Value.absent()
           : Value(weightKg),
       reps: reps == null && nullToAbsent ? const Value.absent() : Value(reps),
+      maxReps: maxReps == null && nullToAbsent
+          ? const Value.absent()
+          : Value(maxReps),
       durationSeconds: durationSeconds == null && nullToAbsent
           ? const Value.absent()
           : Value(durationSeconds),
@@ -8721,6 +8869,7 @@ class RoutineSet extends DataClass implements Insertable<RoutineSet> {
       ),
       weightKg: serializer.fromJson<double?>(json['weightKg']),
       reps: serializer.fromJson<int?>(json['reps']),
+      maxReps: serializer.fromJson<int?>(json['maxReps']),
       durationSeconds: serializer.fromJson<int?>(json['durationSeconds']),
       distanceKm: serializer.fromJson<double?>(json['distanceKm']),
     );
@@ -8736,6 +8885,7 @@ class RoutineSet extends DataClass implements Insertable<RoutineSet> {
       ),
       'weightKg': serializer.toJson<double?>(weightKg),
       'reps': serializer.toJson<int?>(reps),
+      'maxReps': serializer.toJson<int?>(maxReps),
       'durationSeconds': serializer.toJson<int?>(durationSeconds),
       'distanceKm': serializer.toJson<double?>(distanceKm),
     };
@@ -8747,6 +8897,7 @@ class RoutineSet extends DataClass implements Insertable<RoutineSet> {
     SetType? type,
     Value<double?> weightKg = const Value.absent(),
     Value<int?> reps = const Value.absent(),
+    Value<int?> maxReps = const Value.absent(),
     Value<int?> durationSeconds = const Value.absent(),
     Value<double?> distanceKm = const Value.absent(),
   }) => RoutineSet(
@@ -8755,6 +8906,7 @@ class RoutineSet extends DataClass implements Insertable<RoutineSet> {
     type: type ?? this.type,
     weightKg: weightKg.present ? weightKg.value : this.weightKg,
     reps: reps.present ? reps.value : this.reps,
+    maxReps: maxReps.present ? maxReps.value : this.maxReps,
     durationSeconds: durationSeconds.present
         ? durationSeconds.value
         : this.durationSeconds,
@@ -8769,6 +8921,7 @@ class RoutineSet extends DataClass implements Insertable<RoutineSet> {
       type: data.type.present ? data.type.value : this.type,
       weightKg: data.weightKg.present ? data.weightKg.value : this.weightKg,
       reps: data.reps.present ? data.reps.value : this.reps,
+      maxReps: data.maxReps.present ? data.maxReps.value : this.maxReps,
       durationSeconds: data.durationSeconds.present
           ? data.durationSeconds.value
           : this.durationSeconds,
@@ -8786,6 +8939,7 @@ class RoutineSet extends DataClass implements Insertable<RoutineSet> {
           ..write('type: $type, ')
           ..write('weightKg: $weightKg, ')
           ..write('reps: $reps, ')
+          ..write('maxReps: $maxReps, ')
           ..write('durationSeconds: $durationSeconds, ')
           ..write('distanceKm: $distanceKm')
           ..write(')'))
@@ -8799,6 +8953,7 @@ class RoutineSet extends DataClass implements Insertable<RoutineSet> {
     type,
     weightKg,
     reps,
+    maxReps,
     durationSeconds,
     distanceKm,
   );
@@ -8811,6 +8966,7 @@ class RoutineSet extends DataClass implements Insertable<RoutineSet> {
           other.type == this.type &&
           other.weightKg == this.weightKg &&
           other.reps == this.reps &&
+          other.maxReps == this.maxReps &&
           other.durationSeconds == this.durationSeconds &&
           other.distanceKm == this.distanceKm);
 }
@@ -8821,6 +8977,7 @@ class RoutineSetsCompanion extends UpdateCompanion<RoutineSet> {
   final Value<SetType> type;
   final Value<double?> weightKg;
   final Value<int?> reps;
+  final Value<int?> maxReps;
   final Value<int?> durationSeconds;
   final Value<double?> distanceKm;
   const RoutineSetsCompanion({
@@ -8829,6 +8986,7 @@ class RoutineSetsCompanion extends UpdateCompanion<RoutineSet> {
     this.type = const Value.absent(),
     this.weightKg = const Value.absent(),
     this.reps = const Value.absent(),
+    this.maxReps = const Value.absent(),
     this.durationSeconds = const Value.absent(),
     this.distanceKm = const Value.absent(),
   });
@@ -8838,6 +8996,7 @@ class RoutineSetsCompanion extends UpdateCompanion<RoutineSet> {
     required SetType type,
     this.weightKg = const Value.absent(),
     this.reps = const Value.absent(),
+    this.maxReps = const Value.absent(),
     this.durationSeconds = const Value.absent(),
     this.distanceKm = const Value.absent(),
   }) : routineExerciseId = Value(routineExerciseId),
@@ -8848,6 +9007,7 @@ class RoutineSetsCompanion extends UpdateCompanion<RoutineSet> {
     Expression<int>? type,
     Expression<double>? weightKg,
     Expression<int>? reps,
+    Expression<int>? maxReps,
     Expression<int>? durationSeconds,
     Expression<double>? distanceKm,
   }) {
@@ -8857,6 +9017,7 @@ class RoutineSetsCompanion extends UpdateCompanion<RoutineSet> {
       if (type != null) 'type': type,
       if (weightKg != null) 'weight_kg': weightKg,
       if (reps != null) 'reps': reps,
+      if (maxReps != null) 'max_reps': maxReps,
       if (durationSeconds != null) 'duration_seconds': durationSeconds,
       if (distanceKm != null) 'distance_km': distanceKm,
     });
@@ -8868,6 +9029,7 @@ class RoutineSetsCompanion extends UpdateCompanion<RoutineSet> {
     Value<SetType>? type,
     Value<double?>? weightKg,
     Value<int?>? reps,
+    Value<int?>? maxReps,
     Value<int?>? durationSeconds,
     Value<double?>? distanceKm,
   }) {
@@ -8877,6 +9039,7 @@ class RoutineSetsCompanion extends UpdateCompanion<RoutineSet> {
       type: type ?? this.type,
       weightKg: weightKg ?? this.weightKg,
       reps: reps ?? this.reps,
+      maxReps: maxReps ?? this.maxReps,
       durationSeconds: durationSeconds ?? this.durationSeconds,
       distanceKm: distanceKm ?? this.distanceKm,
     );
@@ -8902,6 +9065,9 @@ class RoutineSetsCompanion extends UpdateCompanion<RoutineSet> {
     if (reps.present) {
       map['reps'] = Variable<int>(reps.value);
     }
+    if (maxReps.present) {
+      map['max_reps'] = Variable<int>(maxReps.value);
+    }
     if (durationSeconds.present) {
       map['duration_seconds'] = Variable<int>(durationSeconds.value);
     }
@@ -8919,6 +9085,7 @@ class RoutineSetsCompanion extends UpdateCompanion<RoutineSet> {
           ..write('type: $type, ')
           ..write('weightKg: $weightKg, ')
           ..write('reps: $reps, ')
+          ..write('maxReps: $maxReps, ')
           ..write('durationSeconds: $durationSeconds, ')
           ..write('distanceKm: $distanceKm')
           ..write(')'))
@@ -15216,6 +15383,8 @@ typedef $$WorkoutSetsTableCreateCompanionBuilder =
       Value<int?> reps,
       Value<int?> durationSeconds,
       Value<double?> distanceKm,
+      Value<int?> targetMinReps,
+      Value<int?> targetMaxReps,
       Value<bool> done,
     });
 typedef $$WorkoutSetsTableUpdateCompanionBuilder =
@@ -15227,6 +15396,8 @@ typedef $$WorkoutSetsTableUpdateCompanionBuilder =
       Value<int?> reps,
       Value<int?> durationSeconds,
       Value<double?> distanceKm,
+      Value<int?> targetMinReps,
+      Value<int?> targetMaxReps,
       Value<bool> done,
     });
 
@@ -15290,6 +15461,16 @@ class $$WorkoutSetsTableFilterComposer
 
   ColumnFilters<double> get distanceKm => $composableBuilder(
     column: $table.distanceKm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get targetMinReps => $composableBuilder(
+    column: $table.targetMinReps,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get targetMaxReps => $composableBuilder(
+    column: $table.targetMaxReps,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -15361,6 +15542,16 @@ class $$WorkoutSetsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get targetMinReps => $composableBuilder(
+    column: $table.targetMinReps,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get targetMaxReps => $composableBuilder(
+    column: $table.targetMaxReps,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get done => $composableBuilder(
     column: $table.done,
     builder: (column) => ColumnOrderings(column),
@@ -15418,6 +15609,16 @@ class $$WorkoutSetsTableAnnotationComposer
 
   GeneratedColumn<double> get distanceKm => $composableBuilder(
     column: $table.distanceKm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get targetMinReps => $composableBuilder(
+    column: $table.targetMinReps,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get targetMaxReps => $composableBuilder(
+    column: $table.targetMaxReps,
     builder: (column) => column,
   );
 
@@ -15483,6 +15684,8 @@ class $$WorkoutSetsTableTableManager
                 Value<int?> reps = const Value.absent(),
                 Value<int?> durationSeconds = const Value.absent(),
                 Value<double?> distanceKm = const Value.absent(),
+                Value<int?> targetMinReps = const Value.absent(),
+                Value<int?> targetMaxReps = const Value.absent(),
                 Value<bool> done = const Value.absent(),
               }) => WorkoutSetsCompanion(
                 id: id,
@@ -15492,6 +15695,8 @@ class $$WorkoutSetsTableTableManager
                 reps: reps,
                 durationSeconds: durationSeconds,
                 distanceKm: distanceKm,
+                targetMinReps: targetMinReps,
+                targetMaxReps: targetMaxReps,
                 done: done,
               ),
           createCompanionCallback:
@@ -15503,6 +15708,8 @@ class $$WorkoutSetsTableTableManager
                 Value<int?> reps = const Value.absent(),
                 Value<int?> durationSeconds = const Value.absent(),
                 Value<double?> distanceKm = const Value.absent(),
+                Value<int?> targetMinReps = const Value.absent(),
+                Value<int?> targetMaxReps = const Value.absent(),
                 Value<bool> done = const Value.absent(),
               }) => WorkoutSetsCompanion.insert(
                 id: id,
@@ -15512,6 +15719,8 @@ class $$WorkoutSetsTableTableManager
                 reps: reps,
                 durationSeconds: durationSeconds,
                 distanceKm: distanceKm,
+                targetMinReps: targetMinReps,
+                targetMaxReps: targetMaxReps,
                 done: done,
               ),
           withReferenceMapper: (p0) => p0
@@ -17580,6 +17789,7 @@ typedef $$RoutineSetsTableCreateCompanionBuilder =
       required SetType type,
       Value<double?> weightKg,
       Value<int?> reps,
+      Value<int?> maxReps,
       Value<int?> durationSeconds,
       Value<double?> distanceKm,
     });
@@ -17590,6 +17800,7 @@ typedef $$RoutineSetsTableUpdateCompanionBuilder =
       Value<SetType> type,
       Value<double?> weightKg,
       Value<int?> reps,
+      Value<int?> maxReps,
       Value<int?> durationSeconds,
       Value<double?> distanceKm,
     });
@@ -17644,6 +17855,11 @@ class $$RoutineSetsTableFilterComposer
 
   ColumnFilters<int> get reps => $composableBuilder(
     column: $table.reps,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get maxReps => $composableBuilder(
+    column: $table.maxReps,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -17710,6 +17926,11 @@ class $$RoutineSetsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get maxReps => $composableBuilder(
+    column: $table.maxReps,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get durationSeconds => $composableBuilder(
     column: $table.durationSeconds,
     builder: (column) => ColumnOrderings(column),
@@ -17764,6 +17985,9 @@ class $$RoutineSetsTableAnnotationComposer
 
   GeneratedColumn<int> get reps =>
       $composableBuilder(column: $table.reps, builder: (column) => column);
+
+  GeneratedColumn<int> get maxReps =>
+      $composableBuilder(column: $table.maxReps, builder: (column) => column);
 
   GeneratedColumn<int> get durationSeconds => $composableBuilder(
     column: $table.durationSeconds,
@@ -17832,6 +18056,7 @@ class $$RoutineSetsTableTableManager
                 Value<SetType> type = const Value.absent(),
                 Value<double?> weightKg = const Value.absent(),
                 Value<int?> reps = const Value.absent(),
+                Value<int?> maxReps = const Value.absent(),
                 Value<int?> durationSeconds = const Value.absent(),
                 Value<double?> distanceKm = const Value.absent(),
               }) => RoutineSetsCompanion(
@@ -17840,6 +18065,7 @@ class $$RoutineSetsTableTableManager
                 type: type,
                 weightKg: weightKg,
                 reps: reps,
+                maxReps: maxReps,
                 durationSeconds: durationSeconds,
                 distanceKm: distanceKm,
               ),
@@ -17850,6 +18076,7 @@ class $$RoutineSetsTableTableManager
                 required SetType type,
                 Value<double?> weightKg = const Value.absent(),
                 Value<int?> reps = const Value.absent(),
+                Value<int?> maxReps = const Value.absent(),
                 Value<int?> durationSeconds = const Value.absent(),
                 Value<double?> distanceKm = const Value.absent(),
               }) => RoutineSetsCompanion.insert(
@@ -17858,6 +18085,7 @@ class $$RoutineSetsTableTableManager
                 type: type,
                 weightKg: weightKg,
                 reps: reps,
+                maxReps: maxReps,
                 durationSeconds: durationSeconds,
                 distanceKm: distanceKm,
               ),

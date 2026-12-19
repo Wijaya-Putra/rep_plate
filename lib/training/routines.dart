@@ -23,12 +23,18 @@ class RoutineExerciseItem {
 
 /// A target Set as the Routine editor holds it, before Save.
 class RoutineSetDraft {
-  RoutineSetDraft({this.type = SetType.normal, this.weightKg, this.reps, this.durationSeconds, this.distanceKm});
+  RoutineSetDraft({this.type = SetType.normal, this.weightKg, this.reps, this.maxReps, this.durationSeconds, this.distanceKm});
   SetType type;
   double? weightKg;
+  /// Min reps.
   int? reps;
+  /// Null means [reps] is a fixed number.
+  int? maxReps;
   int? durationSeconds;
   double? distanceKm;
+
+  /// A Max reps needs a Min reps that is not above it.
+  bool get rangeIsValid => maxReps == null || (reps != null && maxReps! >= reps!);
 }
 
 /// An Exercise of a Routine as the editor holds it. [rest] is a newly picked rest time (zero is off);
@@ -43,6 +49,7 @@ class RoutineExerciseDraft {
                 type: s.type,
                 weightKg: s.weightKg,
                 reps: s.reps,
+                maxReps: s.maxReps,
                 durationSeconds: s.durationSeconds,
                 distanceKm: s.distanceKm),
         ]);
@@ -74,6 +81,9 @@ class Routines {
 
   /// Replaces the name, Exercises and target Sets of a Routine, and remembers the picked rest times.
   Future<void> save(int id, {required String name, required List<RoutineExerciseDraft> exercises}) async {
+    if (exercises.any((e) => e.sets.any((s) => !s.rangeIsValid))) {
+      throw ArgumentError('Max reps must be at least Min reps');
+    }
     await _db.transaction(() async {
       await (_db.update(_db.routines)..where((r) => r.id.equals(id))).write(RoutinesCompanion(name: Value(name)));
       await _deleteExercises(id);
@@ -106,6 +116,7 @@ class Routines {
             type: s.type,
             weightKg: s.weightKg,
             reps: s.reps,
+            maxReps: s.maxReps,
             durationSeconds: s.durationSeconds,
             distanceKm: s.distanceKm);
       }
@@ -212,20 +223,21 @@ class Routines {
 
   /// Adds a target Set at the end of the Exercise. Returns the Set id.
   Future<int> addSet(int itemId,
-      {SetType type = SetType.normal, double? weightKg, int? reps, int? durationSeconds, double? distanceKm}) async {
+      {SetType type = SetType.normal, double? weightKg, int? reps, int? maxReps, int? durationSeconds, double? distanceKm}) async {
     final id = await _insertSet(itemId,
-        type: type, weightKg: weightKg, reps: reps, durationSeconds: durationSeconds, distanceKm: distanceKm);
+        type: type, weightKg: weightKg, reps: reps, maxReps: maxReps, durationSeconds: durationSeconds, distanceKm: distanceKm);
     _changed();
     return id;
   }
 
   Future<int> _insertSet(int itemId,
-          {required SetType type, double? weightKg, int? reps, int? durationSeconds, double? distanceKm}) =>
+          {required SetType type, double? weightKg, int? reps, int? maxReps, int? durationSeconds, double? distanceKm}) =>
       _db.into(_db.routineSets).insert(RoutineSetsCompanion.insert(
             routineExerciseId: itemId,
             type: type,
             weightKg: Value(weightKg),
             reps: Value(reps),
+            maxReps: Value(maxReps),
             durationSeconds: Value(durationSeconds),
             distanceKm: Value(distanceKm),
           ));
