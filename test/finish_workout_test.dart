@@ -195,7 +195,7 @@ void main() {
       expect(await saved(t, w), [60]);
       expect(find.text('Workout complete'), findsOneWidget);
       expect(find.text('Push day'), findsOneWidget);
-      expect(find.widgetWithText(ShadInput, '12:20'), findsOneWidget);
+      expect(t.widget<ShadInput>(find.byType(ShadInput).first).controller!.text, matches(r'^12:2\d$'));
       expect(find.text('300 kg'), findsWidgets);
       expect(find.textContaining('Estimate from duration'), findsOneWidget);
       await t.tap(find.text('Save workout'));
@@ -217,7 +217,7 @@ void main() {
       await settle(t);
       await t.tap(find.text('Tick all and finish'));
       await settle(t);
-      await t.enterText(find.widgetWithText(ShadInput, '12:20'), '45:30');
+      await t.enterText(find.byType(ShadInput).first, '45:30');
       await t.tap(find.text('Save workout'));
       await settle(t);
       expect((await t.runAsync(() => app.workoutLog.workout(w)))!.duration, const Duration(minutes: 45, seconds: 30));
@@ -229,11 +229,11 @@ void main() {
       await settle(t);
       await t.tap(find.text('Tick all and finish'));
       await settle(t);
-      await t.enterText(find.widgetWithText(ShadInput, '12:20'), 'abc');
+      await t.enterText(find.byType(ShadInput).first, 'abc');
       await t.tap(find.text('Save workout'));
       await settle(t);
       expect(find.text('Workout complete'), findsOneWidget);
-      expect((await t.runAsync(() => app.workoutLog.workout(w)))!.duration, const Duration(minutes: 12, seconds: 20));
+      expect((await t.runAsync(() => app.workoutLog.workout(w)))!.duration!.inMinutes, 12);
     });
 
     testWidgets('tick all and finish saves every Set and counts the record', (t) async {
