@@ -9664,6 +9664,44 @@ class $AppSettingsRowsTable extends AppSettingsRows
     requiredDuringInsert: false,
     defaultValue: const Constant(7 * 60),
   );
+  static const VerificationMeta _eatingWindowOnMeta = const VerificationMeta(
+    'eatingWindowOn',
+  );
+  @override
+  late final GeneratedColumn<bool> eatingWindowOn = GeneratedColumn<bool>(
+    'eating_window_on',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("eating_window_on" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _eatingWindowStartMeta = const VerificationMeta(
+    'eatingWindowStart',
+  );
+  @override
+  late final GeneratedColumn<int> eatingWindowStart = GeneratedColumn<int>(
+    'eating_window_start',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(12 * 60),
+  );
+  static const VerificationMeta _eatingWindowLengthMeta =
+      const VerificationMeta('eatingWindowLength');
+  @override
+  late final GeneratedColumn<int> eatingWindowLength = GeneratedColumn<int>(
+    'eating_window_length',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(8 * 60),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -9677,6 +9715,9 @@ class $AppSettingsRowsTable extends AppSettingsRows
     weightReminderOn,
     weightReminderDay,
     weightReminderMinute,
+    eatingWindowOn,
+    eatingWindowStart,
+    eatingWindowLength,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -9783,6 +9824,33 @@ class $AppSettingsRowsTable extends AppSettingsRows
         ),
       );
     }
+    if (data.containsKey('eating_window_on')) {
+      context.handle(
+        _eatingWindowOnMeta,
+        eatingWindowOn.isAcceptableOrUnknown(
+          data['eating_window_on']!,
+          _eatingWindowOnMeta,
+        ),
+      );
+    }
+    if (data.containsKey('eating_window_start')) {
+      context.handle(
+        _eatingWindowStartMeta,
+        eatingWindowStart.isAcceptableOrUnknown(
+          data['eating_window_start']!,
+          _eatingWindowStartMeta,
+        ),
+      );
+    }
+    if (data.containsKey('eating_window_length')) {
+      context.handle(
+        _eatingWindowLengthMeta,
+        eatingWindowLength.isAcceptableOrUnknown(
+          data['eating_window_length']!,
+          _eatingWindowLengthMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -9836,6 +9904,18 @@ class $AppSettingsRowsTable extends AppSettingsRows
         DriftSqlType.int,
         data['${effectivePrefix}weight_reminder_minute'],
       )!,
+      eatingWindowOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}eating_window_on'],
+      )!,
+      eatingWindowStart: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}eating_window_start'],
+      )!,
+      eatingWindowLength: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}eating_window_length'],
+      )!,
     );
   }
 
@@ -9861,6 +9941,11 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
   final bool weightReminderOn;
   final int weightReminderDay;
   final int weightReminderMinute;
+  final bool eatingWindowOn;
+
+  /// Minutes after midnight, and the eating minutes.
+  final int eatingWindowStart;
+  final int eatingWindowLength;
   const AppSettingsRow({
     required this.id,
     required this.defaultRestSeconds,
@@ -9873,6 +9958,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     required this.weightReminderOn,
     required this.weightReminderDay,
     required this.weightReminderMinute,
+    required this.eatingWindowOn,
+    required this.eatingWindowStart,
+    required this.eatingWindowLength,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -9888,6 +9976,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     map['weight_reminder_on'] = Variable<bool>(weightReminderOn);
     map['weight_reminder_day'] = Variable<int>(weightReminderDay);
     map['weight_reminder_minute'] = Variable<int>(weightReminderMinute);
+    map['eating_window_on'] = Variable<bool>(eatingWindowOn);
+    map['eating_window_start'] = Variable<int>(eatingWindowStart);
+    map['eating_window_length'] = Variable<int>(eatingWindowLength);
     return map;
   }
 
@@ -9904,6 +9995,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       weightReminderOn: Value(weightReminderOn),
       weightReminderDay: Value(weightReminderDay),
       weightReminderMinute: Value(weightReminderMinute),
+      eatingWindowOn: Value(eatingWindowOn),
+      eatingWindowStart: Value(eatingWindowStart),
+      eatingWindowLength: Value(eatingWindowLength),
     );
   }
 
@@ -9930,6 +10024,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       weightReminderMinute: serializer.fromJson<int>(
         json['weightReminderMinute'],
       ),
+      eatingWindowOn: serializer.fromJson<bool>(json['eatingWindowOn']),
+      eatingWindowStart: serializer.fromJson<int>(json['eatingWindowStart']),
+      eatingWindowLength: serializer.fromJson<int>(json['eatingWindowLength']),
     );
   }
   @override
@@ -9947,6 +10044,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       'weightReminderOn': serializer.toJson<bool>(weightReminderOn),
       'weightReminderDay': serializer.toJson<int>(weightReminderDay),
       'weightReminderMinute': serializer.toJson<int>(weightReminderMinute),
+      'eatingWindowOn': serializer.toJson<bool>(eatingWindowOn),
+      'eatingWindowStart': serializer.toJson<int>(eatingWindowStart),
+      'eatingWindowLength': serializer.toJson<int>(eatingWindowLength),
     };
   }
 
@@ -9962,6 +10062,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     bool? weightReminderOn,
     int? weightReminderDay,
     int? weightReminderMinute,
+    bool? eatingWindowOn,
+    int? eatingWindowStart,
+    int? eatingWindowLength,
   }) => AppSettingsRow(
     id: id ?? this.id,
     defaultRestSeconds: defaultRestSeconds ?? this.defaultRestSeconds,
@@ -9974,6 +10077,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     weightReminderOn: weightReminderOn ?? this.weightReminderOn,
     weightReminderDay: weightReminderDay ?? this.weightReminderDay,
     weightReminderMinute: weightReminderMinute ?? this.weightReminderMinute,
+    eatingWindowOn: eatingWindowOn ?? this.eatingWindowOn,
+    eatingWindowStart: eatingWindowStart ?? this.eatingWindowStart,
+    eatingWindowLength: eatingWindowLength ?? this.eatingWindowLength,
   );
   AppSettingsRow copyWithCompanion(AppSettingsRowsCompanion data) {
     return AppSettingsRow(
@@ -10008,6 +10114,15 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       weightReminderMinute: data.weightReminderMinute.present
           ? data.weightReminderMinute.value
           : this.weightReminderMinute,
+      eatingWindowOn: data.eatingWindowOn.present
+          ? data.eatingWindowOn.value
+          : this.eatingWindowOn,
+      eatingWindowStart: data.eatingWindowStart.present
+          ? data.eatingWindowStart.value
+          : this.eatingWindowStart,
+      eatingWindowLength: data.eatingWindowLength.present
+          ? data.eatingWindowLength.value
+          : this.eatingWindowLength,
     );
   }
 
@@ -10024,7 +10139,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           ..write('foodReminderMinute2: $foodReminderMinute2, ')
           ..write('weightReminderOn: $weightReminderOn, ')
           ..write('weightReminderDay: $weightReminderDay, ')
-          ..write('weightReminderMinute: $weightReminderMinute')
+          ..write('weightReminderMinute: $weightReminderMinute, ')
+          ..write('eatingWindowOn: $eatingWindowOn, ')
+          ..write('eatingWindowStart: $eatingWindowStart, ')
+          ..write('eatingWindowLength: $eatingWindowLength')
           ..write(')'))
         .toString();
   }
@@ -10042,6 +10160,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     weightReminderOn,
     weightReminderDay,
     weightReminderMinute,
+    eatingWindowOn,
+    eatingWindowStart,
+    eatingWindowLength,
   );
   @override
   bool operator ==(Object other) =>
@@ -10057,7 +10178,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           other.foodReminderMinute2 == this.foodReminderMinute2 &&
           other.weightReminderOn == this.weightReminderOn &&
           other.weightReminderDay == this.weightReminderDay &&
-          other.weightReminderMinute == this.weightReminderMinute);
+          other.weightReminderMinute == this.weightReminderMinute &&
+          other.eatingWindowOn == this.eatingWindowOn &&
+          other.eatingWindowStart == this.eatingWindowStart &&
+          other.eatingWindowLength == this.eatingWindowLength);
 }
 
 class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
@@ -10072,6 +10196,9 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
   final Value<bool> weightReminderOn;
   final Value<int> weightReminderDay;
   final Value<int> weightReminderMinute;
+  final Value<bool> eatingWindowOn;
+  final Value<int> eatingWindowStart;
+  final Value<int> eatingWindowLength;
   const AppSettingsRowsCompanion({
     this.id = const Value.absent(),
     this.defaultRestSeconds = const Value.absent(),
@@ -10084,6 +10211,9 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     this.weightReminderOn = const Value.absent(),
     this.weightReminderDay = const Value.absent(),
     this.weightReminderMinute = const Value.absent(),
+    this.eatingWindowOn = const Value.absent(),
+    this.eatingWindowStart = const Value.absent(),
+    this.eatingWindowLength = const Value.absent(),
   });
   AppSettingsRowsCompanion.insert({
     this.id = const Value.absent(),
@@ -10097,6 +10227,9 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     this.weightReminderOn = const Value.absent(),
     this.weightReminderDay = const Value.absent(),
     this.weightReminderMinute = const Value.absent(),
+    this.eatingWindowOn = const Value.absent(),
+    this.eatingWindowStart = const Value.absent(),
+    this.eatingWindowLength = const Value.absent(),
   });
   static Insertable<AppSettingsRow> custom({
     Expression<int>? id,
@@ -10110,6 +10243,9 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     Expression<bool>? weightReminderOn,
     Expression<int>? weightReminderDay,
     Expression<int>? weightReminderMinute,
+    Expression<bool>? eatingWindowOn,
+    Expression<int>? eatingWindowStart,
+    Expression<int>? eatingWindowLength,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -10127,6 +10263,10 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
       if (weightReminderDay != null) 'weight_reminder_day': weightReminderDay,
       if (weightReminderMinute != null)
         'weight_reminder_minute': weightReminderMinute,
+      if (eatingWindowOn != null) 'eating_window_on': eatingWindowOn,
+      if (eatingWindowStart != null) 'eating_window_start': eatingWindowStart,
+      if (eatingWindowLength != null)
+        'eating_window_length': eatingWindowLength,
     });
   }
 
@@ -10142,6 +10282,9 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     Value<bool>? weightReminderOn,
     Value<int>? weightReminderDay,
     Value<int>? weightReminderMinute,
+    Value<bool>? eatingWindowOn,
+    Value<int>? eatingWindowStart,
+    Value<int>? eatingWindowLength,
   }) {
     return AppSettingsRowsCompanion(
       id: id ?? this.id,
@@ -10155,6 +10298,9 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
       weightReminderOn: weightReminderOn ?? this.weightReminderOn,
       weightReminderDay: weightReminderDay ?? this.weightReminderDay,
       weightReminderMinute: weightReminderMinute ?? this.weightReminderMinute,
+      eatingWindowOn: eatingWindowOn ?? this.eatingWindowOn,
+      eatingWindowStart: eatingWindowStart ?? this.eatingWindowStart,
+      eatingWindowLength: eatingWindowLength ?? this.eatingWindowLength,
     );
   }
 
@@ -10194,6 +10340,15 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     if (weightReminderMinute.present) {
       map['weight_reminder_minute'] = Variable<int>(weightReminderMinute.value);
     }
+    if (eatingWindowOn.present) {
+      map['eating_window_on'] = Variable<bool>(eatingWindowOn.value);
+    }
+    if (eatingWindowStart.present) {
+      map['eating_window_start'] = Variable<int>(eatingWindowStart.value);
+    }
+    if (eatingWindowLength.present) {
+      map['eating_window_length'] = Variable<int>(eatingWindowLength.value);
+    }
     return map;
   }
 
@@ -10210,7 +10365,10 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
           ..write('foodReminderMinute2: $foodReminderMinute2, ')
           ..write('weightReminderOn: $weightReminderOn, ')
           ..write('weightReminderDay: $weightReminderDay, ')
-          ..write('weightReminderMinute: $weightReminderMinute')
+          ..write('weightReminderMinute: $weightReminderMinute, ')
+          ..write('eatingWindowOn: $eatingWindowOn, ')
+          ..write('eatingWindowStart: $eatingWindowStart, ')
+          ..write('eatingWindowLength: $eatingWindowLength')
           ..write(')'))
         .toString();
   }
@@ -18170,6 +18328,9 @@ typedef $$AppSettingsRowsTableCreateCompanionBuilder =
       Value<bool> weightReminderOn,
       Value<int> weightReminderDay,
       Value<int> weightReminderMinute,
+      Value<bool> eatingWindowOn,
+      Value<int> eatingWindowStart,
+      Value<int> eatingWindowLength,
     });
 typedef $$AppSettingsRowsTableUpdateCompanionBuilder =
     AppSettingsRowsCompanion Function({
@@ -18184,6 +18345,9 @@ typedef $$AppSettingsRowsTableUpdateCompanionBuilder =
       Value<bool> weightReminderOn,
       Value<int> weightReminderDay,
       Value<int> weightReminderMinute,
+      Value<bool> eatingWindowOn,
+      Value<int> eatingWindowStart,
+      Value<int> eatingWindowLength,
     });
 
 class $$AppSettingsRowsTableFilterComposer
@@ -18247,6 +18411,21 @@ class $$AppSettingsRowsTableFilterComposer
 
   ColumnFilters<int> get weightReminderMinute => $composableBuilder(
     column: $table.weightReminderMinute,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get eatingWindowOn => $composableBuilder(
+    column: $table.eatingWindowOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get eatingWindowStart => $composableBuilder(
+    column: $table.eatingWindowStart,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get eatingWindowLength => $composableBuilder(
+    column: $table.eatingWindowLength,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -18314,6 +18493,21 @@ class $$AppSettingsRowsTableOrderingComposer
     column: $table.weightReminderMinute,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get eatingWindowOn => $composableBuilder(
+    column: $table.eatingWindowOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get eatingWindowStart => $composableBuilder(
+    column: $table.eatingWindowStart,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get eatingWindowLength => $composableBuilder(
+    column: $table.eatingWindowLength,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AppSettingsRowsTableAnnotationComposer
@@ -18377,6 +18571,21 @@ class $$AppSettingsRowsTableAnnotationComposer
     column: $table.weightReminderMinute,
     builder: (column) => column,
   );
+
+  GeneratedColumn<bool> get eatingWindowOn => $composableBuilder(
+    column: $table.eatingWindowOn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get eatingWindowStart => $composableBuilder(
+    column: $table.eatingWindowStart,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get eatingWindowLength => $composableBuilder(
+    column: $table.eatingWindowLength,
+    builder: (column) => column,
+  );
 }
 
 class $$AppSettingsRowsTableTableManager
@@ -18427,6 +18636,9 @@ class $$AppSettingsRowsTableTableManager
                 Value<bool> weightReminderOn = const Value.absent(),
                 Value<int> weightReminderDay = const Value.absent(),
                 Value<int> weightReminderMinute = const Value.absent(),
+                Value<bool> eatingWindowOn = const Value.absent(),
+                Value<int> eatingWindowStart = const Value.absent(),
+                Value<int> eatingWindowLength = const Value.absent(),
               }) => AppSettingsRowsCompanion(
                 id: id,
                 defaultRestSeconds: defaultRestSeconds,
@@ -18439,6 +18651,9 @@ class $$AppSettingsRowsTableTableManager
                 weightReminderOn: weightReminderOn,
                 weightReminderDay: weightReminderDay,
                 weightReminderMinute: weightReminderMinute,
+                eatingWindowOn: eatingWindowOn,
+                eatingWindowStart: eatingWindowStart,
+                eatingWindowLength: eatingWindowLength,
               ),
           createCompanionCallback:
               ({
@@ -18453,6 +18668,9 @@ class $$AppSettingsRowsTableTableManager
                 Value<bool> weightReminderOn = const Value.absent(),
                 Value<int> weightReminderDay = const Value.absent(),
                 Value<int> weightReminderMinute = const Value.absent(),
+                Value<bool> eatingWindowOn = const Value.absent(),
+                Value<int> eatingWindowStart = const Value.absent(),
+                Value<int> eatingWindowLength = const Value.absent(),
               }) => AppSettingsRowsCompanion.insert(
                 id: id,
                 defaultRestSeconds: defaultRestSeconds,
@@ -18465,6 +18683,9 @@ class $$AppSettingsRowsTableTableManager
                 weightReminderOn: weightReminderOn,
                 weightReminderDay: weightReminderDay,
                 weightReminderMinute: weightReminderMinute,
+                eatingWindowOn: eatingWindowOn,
+                eatingWindowStart: eatingWindowStart,
+                eatingWindowLength: eatingWindowLength,
               ),
           withReferenceMapper: (p0) => p0
               .map(

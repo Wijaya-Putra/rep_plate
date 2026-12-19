@@ -3,7 +3,9 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../format.dart';
+import '../eating_window/fasting.dart';
 import 'about_screen.dart';
+import 'eating_window_screen.dart';
 import 'exercise_options.dart';
 import 'format_home.dart';
 import 'sheets.dart';
@@ -99,6 +101,16 @@ class SettingsScreen extends StatelessWidget {
                 _switch('Keep screen on during workouts', s.keepScreenOn, (v) => app.settings.save(keepScreenOn: v)),
                 AppTile(
                     title: 'Rest end alert', subtitle: s.restEndAlert.label, onTap: () => _pickAlert(context, s.restEndAlert)),
+              ]),
+              const SizedBox(height: 6),
+              const AppSectionLabel('Food'),
+              AppGroup(children: [
+                AppTile(
+                    title: 'Eating Window',
+                    subtitle: s.eatingWindowOn
+                        ? '${clockText(s.eatingWindow.start)} – ${clockText(s.eatingWindow.end)} (${s.eatingWindow.preset.label})'
+                        : 'Off',
+                    onTap: () => pushScreen<void>(context, EatingWindowScreen(app: app))),
               ]),
               const SizedBox(height: 6),
               const AppSectionLabel('Calendar'),
