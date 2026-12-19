@@ -119,6 +119,13 @@ void main() {
       expect(await tick(warm, warmSets.single), isNull);
     });
 
+    test('setDuration replaces the saved duration', () async {
+      final (w, _) = await start([60]);
+      await app.workoutLog.finishWorkout(w, tickAll: true);
+      await app.workoutLog.setDuration(w, const Duration(minutes: 45, seconds: 30));
+      expect((await app.workoutLog.workout(w)).duration, const Duration(minutes: 45, seconds: 30));
+    });
+
     test('discarding the Workout in progress stops its rest timer', () async {
       final (w, sets) = await start([60]);
       await app.workoutLog.tickSet(sets.single);
@@ -188,12 +195,45 @@ void main() {
       expect(await saved(t, w), [60]);
       expect(find.text('Workout complete'), findsOneWidget);
       expect(find.text('Push day'), findsOneWidget);
-      expect(find.text('12 min'), findsOneWidget);
+      expect(t.widget<ShadInput>(find.byType(ShadInput).first).controller!.text, matches(r'^12:2\d$'));
       expect(find.text('300 kg'), findsWidgets);
       expect(find.textContaining('Estimate from duration'), findsOneWidget);
       await t.tap(find.text('Save workout'));
       await settle(t);
       expect(find.text('Open'), findsOneWidget);
+    });
+
+    testWidgets('the summary stays at the top while the Workout scrolls', (t) async {
+      await open(t);
+      final before = t.getTopLeft(find.text('Volume')).dy;
+      await t.drag(find.byType(ListView), const Offset(0, -300));
+      await t.pump();
+      expect(t.getTopLeft(find.text('Volume')).dy, before);
+    });
+
+    testWidgets('the edited duration in the finish sheet is the saved duration', (t) async {
+      final w = await open(t);
+      await t.tap(find.text('Finish'));
+      await settle(t);
+      await t.tap(find.text('Tick all and finish'));
+      await settle(t);
+      await t.enterText(find.byType(ShadInput).first, '45:30');
+      await t.tap(find.text('Save workout'));
+      await settle(t);
+      expect((await t.runAsync(() => app.workoutLog.workout(w)))!.duration, const Duration(minutes: 45, seconds: 30));
+    });
+
+    testWidgets('a bad duration is not saved', (t) async {
+      final w = await open(t);
+      await t.tap(find.text('Finish'));
+      await settle(t);
+      await t.tap(find.text('Tick all and finish'));
+      await settle(t);
+      await t.enterText(find.byType(ShadInput).first, 'abc');
+      await t.tap(find.text('Save workout'));
+      await settle(t);
+      expect(find.text('Workout complete'), findsOneWidget);
+      expect((await t.runAsync(() => app.workoutLog.workout(w)))!.duration!.inMinutes, 12);
     });
 
     testWidgets('tick all and finish saves every Set and counts the record', (t) async {
