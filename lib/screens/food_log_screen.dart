@@ -462,6 +462,8 @@ class _EntryScreenState extends State<EntryScreen> {
                   unit: 'g',
                   step: 10,
                   validator: (s) => positive(s, 10000, 'Enter grams from 0 to 10000')),
+              const SizedBox(height: 10),
+              _PortionChips(usual: _food?.usualGrams, onPick: (g) => _grams.text = plainNumber(g)),
               _link('+ Save as a serving size', _newServing),
             ],
             const SizedBox(height: 14),
@@ -549,6 +551,39 @@ class _Stepper extends StatelessWidget {
       const Text('Amount', style: AppText.label),
       const SizedBox(height: 6),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [less, gap, Expanded(child: input), gap, more]),
+    ]);
+  }
+}
+
+/// Tap-to-fill amounts for Log food: the Food's Usual portion first, then common grams.
+class _PortionChips extends StatelessWidget {
+  const _PortionChips({required this.usual, required this.onPick});
+
+  final double? usual;
+  final ValueChanged<double> onPick;
+
+  static const _common = [50.0, 100.0, 150.0, 200.0];
+
+  @override
+  Widget build(BuildContext context) {
+    Widget chip(String label, double g) => Semantics(
+          button: true,
+          child: GestureDetector(
+            onTap: () => onPick(g),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 40),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                  color: AppColors.primaryTint, borderRadius: BorderRadius.circular(AppRadius.input)),
+              child: Text(label,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.primaryInk)),
+            ),
+          ),
+        );
+    return Wrap(spacing: 8, runSpacing: 8, children: [
+      if (usual != null) chip('Usual ${plainNumber(usual)} g', usual!),
+      for (final g in _common) chip('${plainNumber(g)} g', g),
     ]);
   }
 }

@@ -10,8 +10,7 @@ import 'package:rep_plate/screens/delete_data_screen.dart';
 import 'package:rep_plate/screens/meal_slots_screen.dart';
 import 'package:rep_plate/screens/profile_shortcuts.dart';
 import 'package:rep_plate/screens/weight_screen.dart';
-import 'package:rep_plate/screens/saved_foods_screen.dart';
-import 'package:rep_plate/screens/saved_meals_screen.dart';
+import 'package:rep_plate/screens/foods_screen.dart';
 import 'package:rep_plate/screens/targets_screen.dart';
 import 'package:drift/native.dart';
 
@@ -43,7 +42,7 @@ void main() {
     for (final t in ['Statistics', 'Measures', 'Calendar']) {
       expect(find.text(t), findsOneWidget);
     }
-    for (final t in ['Profile and Goal', 'Calorie Target', 'Meal Slots', 'Saved Foods', 'Saved Meals', 'Backup', 'Delete data']) {
+    for (final t in ['Profile and Goal', 'Calorie Target', 'Meal Slots', 'Foods', 'Backup', 'Delete data']) {
       expect(find.text(t), findsOneWidget);
     }
   });
@@ -53,8 +52,7 @@ void main() {
     final screens = {
       'Calorie Target': TargetsScreen,
       'Meal Slots': MealSlotsScreen,
-      'Saved Foods': SavedFoodsScreen,
-      'Saved Meals': SavedMealsScreen,
+      'Foods': FoodsScreen,
       'Backup': BackupScreen,
       'Delete data': DeleteDataScreen,
     };

@@ -510,7 +510,9 @@ class AppUnderlineTabs<T> extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.border))),
-        child: Row(children: [
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
           for (final (v, label) in options)
             GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -526,6 +528,7 @@ class AppUnderlineTabs<T> extends StatelessWidget {
               ),
             ),
         ]),
+        ),
       );
 }
 

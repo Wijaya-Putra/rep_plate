@@ -9,11 +9,14 @@ import 'nutrients.dart';
 export 'nutrients.dart';
 
 class Food {
-  const Food(this.id, this.name, this.source, this.per100g);
+  const Food(this.id, this.name, this.source, this.per100g, {this.usualGrams});
   final int id;
   final String name;
   final FoodSource source;
   final Nutrients per100g;
+
+  /// The Usual portion in grams, if set.
+  final double? usualGrams;
 }
 
 class Serving {
@@ -39,25 +42,25 @@ class Nutrition {
   final void Function() _changed;
 
   /// Creates a Food. A nutrient absent from [per100g] is stored as N/A.
-  Future<Food> addFood(String name, FoodSource source, Nutrients per100g) async {
-    final food = await insertFood(name, source, per100g);
+  Future<Food> addFood(String name, FoodSource source, Nutrients per100g, {double? usualGrams}) async {
+    final food = await insertFood(name, source, per100g, usualGrams: usualGrams);
     _changed();
     return food;
   }
 
   /// [addFood] without the change notice, for use inside a transaction: a listener's query would
   /// run on the closed transaction.
-  Future<Food> insertFood(String name, FoodSource source, Nutrients per100g) async {
+  Future<Food> insertFood(String name, FoodSource source, Nutrients per100g, {double? usualGrams}) async {
     final id = await _db.into(_db.foods).insert(RawValuesInsertable({
-      ...FoodsCompanion.insert(name: name, source: source).toColumns(true),
+      ...FoodsCompanion.insert(name: name, source: source, usualGrams: Value(usualGrams)).toColumns(true),
       ...nutrientColumns(per100g),
     }));
-    return Food(id, name, source, Map.of(per100g));
+    return Food(id, name, source, Map.of(per100g), usualGrams: usualGrams);
   }
 
   Future<List<Food>> foods() async {
     final rows = await (_db.select(_db.foods)..orderBy([(f) => OrderingTerm.asc(f.name)])).get();
-    return [for (final r in rows) Food(r.id, r.name, r.source, nutrientsOf(r))];
+    return [for (final r in rows) Food(r.id, r.name, r.source, nutrientsOf(r), usualGrams: r.usualGrams)];
   }
 
   /// Adds a Serving such as "1 potong = 25 g". [weighed] is false when the grams are a guess.
