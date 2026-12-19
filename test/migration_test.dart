@@ -103,4 +103,17 @@ void main() {
       await file.delete();
     }
   });
+
+  test('v14 settings survive the upgrade to v15; the Eating Window starts off', () async {
+    final file = await _oldDatabase(dir, 14, [
+      'ALTER TABLE app_settings_rows DROP COLUMN eating_window_on',
+      'ALTER TABLE app_settings_rows DROP COLUMN eating_window_start',
+      'ALTER TABLE app_settings_rows DROP COLUMN eating_window_length',
+      'INSERT INTO app_settings_rows (id, default_rest_seconds) VALUES (1, 120)',
+    ]);
+    final app = AppLayer(AppDatabase(NativeDatabase(file)));
+    final s = await app.settings.read();
+    expect((s.defaultRest.inSeconds, s.eatingWindowOn, s.eatingWindow.start, s.eatingWindow.length), (120, false, 720, 480));
+    await app.close();
+  });
 }

@@ -283,6 +283,15 @@ class FoodLog {
   Future<List<FoodLogEntry>> entries(DateTime day) =>
       _entriesIn(DateTime(day.year, day.month, day.day), DateTime(day.year, day.month, day.day + 1));
 
+  /// When the last entry before [t] was eaten; null with none.
+  Future<DateTime?> lastEatenBefore(DateTime t) async {
+    final q = _db.select(_db.foodLogEntries)
+      ..where((e) => e.eatenAt.isSmallerThanValue(t))
+      ..orderBy([(e) => OrderingTerm.desc(e.eatenAt)])
+      ..limit(1);
+    return (await q.getSingleOrNull())?.eatenAt;
+  }
+
   /// Days of [month] that have entries, newest first.
   Future<List<FoodDay>> month(DateTime month) async =>
       _days(await _entriesIn(DateTime(month.year, month.month), DateTime(month.year, month.month + 1)));
