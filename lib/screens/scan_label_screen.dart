@@ -83,11 +83,11 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
       final scan = parseLabelText(text);
       final nothing = scan.toPer100g().isEmpty;
       setState(() => _busy = false);
-      if (nothing) return _showFailure();
+      if (nothing) return await _showFailure();
       // Retake comes back with 'retake'; the back arrow comes back with null and leaves the flow.
       final result = await pushScreen<Object>(context, ScanReviewScreen(app: widget.app, scan: scan));
       if (!mounted) return;
-      if (result == 'retake') return _scan(ImageSource.camera);
+      if (result == 'retake') return await _scan(ImageSource.camera);
       Navigator.of(context).pop(result is Food ? result : null);
     } catch (_) {
       if (mounted) {

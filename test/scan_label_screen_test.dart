@@ -1,5 +1,4 @@
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart' show MaterialPageRoute, TextButton;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +8,7 @@ import 'package:rep_plate/screens/food_form_screen.dart';
 import 'package:rep_plate/screens/label_prompt_screen.dart';
 import 'package:rep_plate/screens/scan_label_screen.dart';
 import 'package:rep_plate/screens/scan_review_screen.dart';
+import 'package:rep_plate/screens/ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 void main() {
@@ -109,7 +109,7 @@ void main() {
 
   testWidgets('Back on Check label leaves the scan flow', (t) async {
     labelText = 'Energy 90 kcal';
-    await t.pumpWidget(ShadApp(home: Builder(builder: (c) => TextButton(onPressed: () => Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => ScanLabelScreen(app: app))), child: const Text('Food form')))));
+    await t.pumpWidget(ShadApp(home: Builder(builder: (c) => GestureDetector(onTap: () => pushScreen<Object>(c, ScanLabelScreen(app: app)), child: const Text('Food form')))));
     await tap(t, find.text('Food form'));
     expect(find.byType(ScanReviewScreen), findsOneWidget);
     await tap(t, find.bySemanticsLabel('Back'));
