@@ -86,35 +86,44 @@ class WorkoutHistoryScreen extends StatelessWidget {
   final DateTime? now;
 
   @override
-  Widget build(BuildContext context) => AppPage(
-        title: 'Workout history',
-        body: LiveQuery<List<RecentWorkout>>(
-          listenable: app,
-          load: () => app.trainingStats.recent(limit: null),
-          builder: (context, snapshot) {
-            final all = snapshot.data;
-            if (all == null) return const AppLoading();
-            if (all.isEmpty) return const Center(child: Text('No finished Workouts yet'));
-            final today = now ?? DateTime.now();
-            final months = <DateTime, List<RecentWorkout>>{};
-            for (final r in all) {
-              (months[DateTime(r.workout.startedAt.year, r.workout.startedAt.month)] ??= []).add(r);
-            }
-            final month = months[DateTime(today.year, today.month)] ?? const <RecentWorkout>[];
-            return ListView(padding: const EdgeInsets.all(16), children: [
-              _totals([
-                ('Workouts', '${month.length}'),
-                ('Time', _hours(month.fold(Duration.zero, (t, r) => t + (r.workout.duration ?? Duration.zero)))),
-                ('Volume, kg', thousands(month.fold(0.0, (t, r) => t + r.summary.volumeKg))),
-              ]),
-              for (final MapEntry(key: first, value: rows) in months.entries) ...[
-                const SizedBox(height: 8),
-                AppSectionLabel('${monthNames[first.month - 1]} ${first.year}'),
-                AppGroup(children: [for (final r in rows) WorkoutRow(app: app, r: r)]),
-              ],
-            ]);
-          },
-        ),
+  Widget build(BuildContext context) =>
+      AppPage(title: 'Workout history', body: WorkoutHistoryList(app: app, now: now));
+}
+
+/// The body of the Workout history: the History tab and [WorkoutHistoryScreen] share it.
+class WorkoutHistoryList extends StatelessWidget {
+  const WorkoutHistoryList({super.key, required this.app, this.now});
+
+  final AppLayer app;
+  final DateTime? now;
+
+  @override
+  Widget build(BuildContext context) => LiveQuery<List<RecentWorkout>>(
+        listenable: app,
+        load: () => app.trainingStats.recent(limit: null),
+        builder: (context, snapshot) {
+          final all = snapshot.data;
+          if (all == null) return const AppLoading();
+          if (all.isEmpty) return const Center(child: Text('No finished Workouts yet'));
+          final today = now ?? DateTime.now();
+          final months = <DateTime, List<RecentWorkout>>{};
+          for (final r in all) {
+            (months[DateTime(r.workout.startedAt.year, r.workout.startedAt.month)] ??= []).add(r);
+          }
+          final month = months[DateTime(today.year, today.month)] ?? const <RecentWorkout>[];
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            _totals([
+              ('Workouts', '${month.length}'),
+              ('Time', _hours(month.fold(Duration.zero, (t, r) => t + (r.workout.duration ?? Duration.zero)))),
+              ('Volume, kg', thousands(month.fold(0.0, (t, r) => t + r.summary.volumeKg))),
+            ]),
+            for (final MapEntry(key: first, value: rows) in months.entries) ...[
+              const SizedBox(height: 8),
+              AppSectionLabel('${monthNames[first.month - 1]} ${first.year}'),
+              AppGroup(children: [for (final r in rows) WorkoutRow(app: app, r: r)]),
+            ],
+          ]);
+        },
       );
 }
 

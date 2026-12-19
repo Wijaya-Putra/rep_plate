@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'app_layer.dart';
 import 'database.dart';
+import 'format.dart';
 import 'design.dart';
 import 'reminders/android_reminder_notifier.dart';
 import 'screens/backup_screen.dart';
@@ -13,8 +14,8 @@ import 'screens/meal_slots_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/profile_fields.dart';
 import 'screens/profile_shortcuts.dart';
-import 'screens/saved_foods_screen.dart';
-import 'screens/saved_meals_screen.dart';
+import 'screens/foods_screen.dart';
+import 'screens/eating_window_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/targets_screen.dart' show TargetsScreen, thousands;
 import 'screens/ui.dart';
@@ -283,8 +284,8 @@ class ProfileTab extends StatelessWidget {
                   ('Profile and Goal', LucideIcons.user, () => _ProfileLoader(app: app), false),
                   ('Calorie Target', LucideIcons.target, () => TargetsScreen(app: app), false),
                   ('Meal Slots', LucideIcons.slidersVertical, () => MealSlotsScreen(app: app), false),
-                  ('Saved Foods', LucideIcons.apple, () => SavedFoodsScreen(app: app), false),
-                  ('Saved Meals', LucideIcons.bookmark, () => SavedMealsScreen(app: app), false),
+                  ('Eating Window', LucideIcons.clock, () => EatingWindowScreen(app: app), false),
+                  ('Foods', LucideIcons.apple, () => FoodsScreen(app: app), false),
                   ('Weekly Review', LucideIcons.calendarCheck, () => WeeklyReviewScreen(app: app), false),
                 ]),
                 const Text('Your data', style: AppText.label),
@@ -335,7 +336,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
-    for (final c in [_draft.age, _draft.height, _draft.weight, _draft.rate]) {
+    widget.app.currentWeightKg().then((kg) {
+      if (mounted) setState(() => _draft.currentKg = kg);
+    });
+    for (final c in [_draft.age, _draft.height, _draft.weight, _draft.rate, _draft.goalWeight]) {
       c.addListener(_refresh);
     }
   }
@@ -355,6 +359,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final draft = _draft.profile();
+    final finish = draft == null || _draft.goalWeightProblem() != null ? null : finishDate(draft, DateTime.now(), fromKg: _draft.currentKg);
     return AppPage(
       title: 'Profile and Goal',
       footer: AppButton('Save', onPressed: _save),
@@ -379,6 +384,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
               if (_draft.goal != Goal.maintain) ...[
                 const SizedBox(height: 12),
                 unitField(_draft.rate, 'Rate', 'kg per week', 0.05, 1.5),
+                const SizedBox(height: 12),
+                ShadInputFormField(
+                  controller: _draft.goalWeight,
+                  label: const Text('Goal Weight (optional)', style: AppText.label),
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  validator: (_) => _draft.goalWeightProblem(),
+                  trailing: Text('kg', style: AppText.bodySmall.copyWith(fontSize: 14)),
+                ),
+                if (finish != null) ...[
+                  const SizedBox(height: 6),
+                  Text('Estimated finish ${longDate(finish)}', style: AppText.bodySmall),
+                ],
               ],
               const SizedBox(height: 12),
               Container(

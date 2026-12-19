@@ -95,10 +95,14 @@ class WorkoutLog {
                 ..orderBy([(s) => OrderingTerm(expression: s.id)]))
               .get();
           for (final s in sets) {
+            // A Rep Range leaves the reps empty and shows the range as a hint.
+            final ranged = s.maxReps != null;
             await _insertSet(logged,
                 type: s.type,
                 weightKg: s.weightKg,
-                reps: s.reps,
+                reps: ranged ? null : s.reps,
+                targetMinReps: ranged ? s.reps : null,
+                targetMaxReps: s.maxReps,
                 durationSeconds: s.durationSeconds,
                 distanceKm: s.distanceKm);
           }
@@ -473,12 +477,20 @@ class WorkoutLog {
   }
 
   Future<int> _insertSet(int loggedExerciseId,
-      {required SetType type, double? weightKg, int? reps, int? durationSeconds, double? distanceKm}) {
+      {required SetType type,
+      double? weightKg,
+      int? reps,
+      int? targetMinReps,
+      int? targetMaxReps,
+      int? durationSeconds,
+      double? distanceKm}) {
     return _db.into(_db.workoutSets).insert(WorkoutSetsCompanion.insert(
           workoutExerciseId: loggedExerciseId,
           type: type,
           weightKg: Value(weightKg),
           reps: Value(reps),
+          targetMinReps: Value(targetMinReps),
+          targetMaxReps: Value(targetMaxReps),
           durationSeconds: Value(durationSeconds),
           distanceKm: Value(distanceKm),
         ));
@@ -513,6 +525,13 @@ class WorkoutLog {
   Future<void> setCaloriesBurnt(int id, double? kcal) async {
     await (_db.update(_db.workouts)..where((w) => w.id.equals(id)))
         .write(WorkoutsCompanion(caloriesBurntOverride: Value(kcal)));
+    _changed();
+  }
+
+  /// Replaces the stored duration of a finished Workout.
+  Future<void> setDuration(int id, Duration duration) async {
+    await (_db.update(_db.workouts)..where((w) => w.id.equals(id)))
+        .write(WorkoutsCompanion(durationSeconds: Value(duration.inSeconds)));
     _changed();
   }
 

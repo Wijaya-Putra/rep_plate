@@ -6,6 +6,9 @@ import '../dates.dart';
 import '../design.dart';
 import 'copy_meal_sheet.dart';
 import 'day_picker_sheet.dart';
+import '../eating_window/eating_window.dart';
+import '../eating_window/fasting.dart';
+import 'eating_window_screen.dart';
 import 'food_form_screen.dart';
 import 'food_log_screen.dart';
 import 'food_stats_cards.dart';
@@ -13,8 +16,7 @@ import 'format_home.dart';
 import 'scan_label_screen.dart';
 import 'meal_slots_screen.dart';
 import 'quick_add_screen.dart';
-import 'saved_foods_screen.dart';
-import 'saved_meals_screen.dart';
+import 'foods_screen.dart';
 import 'ui.dart';
 
 /// Food tab: white header with Saved Meals and Meal Slots, a Diary / Stats toggle, then the view.
@@ -63,12 +65,8 @@ class _FoodTabState extends State<FoodTab> {
                           onPressed: () => _diary.currentState?.pickDay()),
                     AppIconButton(
                         icon: LucideIcons.apple,
-                        tooltip: 'Saved Foods',
-                        onPressed: () => _push(SavedFoodsScreen(app: widget.app))),
-                    AppIconButton(
-                        icon: LucideIcons.bookmark,
-                        tooltip: 'Saved Meals',
-                        onPressed: () => _push(SavedMealsScreen(app: widget.app))),
+                        tooltip: 'Foods',
+                        onPressed: () => _push(FoodsScreen(app: widget.app))),
                     AppIconButton(
                         icon: LucideIcons.slidersVertical,
                         tooltip: 'Meal Slots settings',
@@ -111,6 +109,9 @@ class FoodDailyState extends State<FoodDaily> {
 
   AppLayer get app => widget.app;
 
+  /// The Eating Window when on; entries outside it get a soft marker.
+  EatingWindow? _window;
+
   @override
   void initState() {
     super.initState();
@@ -129,6 +130,8 @@ class FoodDailyState extends State<FoodDaily> {
         app.targets.today(),
         app.trainingStats.caloriesBurntOn(_day),
         app.foodLog.recentDays(_day),
+        app.settings.read(),
+        app.foodLog.lastEatenBefore(widget.now ?? DateTime.now()),
       ]);
 
   void _reload() => setState(() {
@@ -199,7 +202,7 @@ class FoodDailyState extends State<FoodDaily> {
     );
   }
 
-  Widget _summary(double eaten, double burnt, int? target) {
+  Widget _summary(double eaten, double burnt, int? target, AppSettings? settings, DateTime? lastEaten) {
     final available = target == null ? null : target + burnt;
     final left = available == null ? null : available - eaten;
     return Container(
@@ -223,9 +226,30 @@ class FoodDailyState extends State<FoodDaily> {
             padding: const EdgeInsets.only(top: 8),
             child: AppProgressBar(eaten / available, track: AppColors.border),
           ),
+        if (settings != null && settings.eatingWindowOn) _windowLine(settings.eatingWindow, lastEaten),
       ]),
     );
   }
+
+  /// "Eating Window 12:00 - 20:00 - fasting 14:20"; the fast only shows for today.
+  Widget _windowLine(EatingWindow w, DateTime? lastEaten) {
+    final now = widget.now ?? DateTime.now();
+    final fast = _day == _today && lastEaten != null ? ' · fasting ${fastingText(now.difference(lastEaten))}' : '';
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _push(EatingWindowScreen(app: app, now: widget.now)),
+      child: Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(children: [
+          const Icon(LucideIcons.clock, size: 15, color: AppColors.primaryDark),
+          const SizedBox(width: 8),
+          Expanded(child: Text('Eating Window ${clockText(w.start)} – ${clockText(w.end)}$fast', style: AppText.bodySmall)),
+        ]),
+      ),
+    );
+  }
+
+  void _push(Widget screen) => pushScreen<void>(context, screen);
 
   void _add(int? slot) =>
       pushScreen<void>(context, FoodPickerScreen(app: app, day: _day, slot: slot, now: widget.now));
@@ -297,6 +321,12 @@ class FoodDailyState extends State<FoodDaily> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          if (_window != null && !_window!.contains(e.at))
+            Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Semantics(
+                    label: 'Outside Eating Window',
+                    child: const Icon(LucideIcons.clock, size: 14, color: AppColors.placeholder))),
           const SizedBox(width: 8),
           Text(kcal == null ? 'N/A' : formatAmount(kcal), style: AppText.bodySmall.copyWith(fontSize: 14)),
         ]),
@@ -345,10 +375,13 @@ class FoodDailyState extends State<FoodDaily> {
           final slots = d == null ? <MealSlot>[] : d[1] as List<MealSlot>;
           final target = d == null ? null : (d[2] as DailyTargets?)?.kcal;
           final burnt = d == null ? 0.0 : d[3] as double;
+          final settings = d == null ? null : d[5] as AppSettings;
+          final lastEaten = d == null ? null : d[6] as DateTime?;
+          _window = settings != null && settings.eatingWindowOn ? settings.eatingWindow : null;
           double kcalOf(Iterable<FoodLogEntry> es) => es.fold(0.0, (t, e) => t + (e.amount(Nutrient.energyKcal) ?? 0));
           final empty = entries.isEmpty;
           final canCopy = d != null && (d[4] as List<FoodDay>).isNotEmpty;
-          final summary = d != null ? _summary(kcalOf(entries), burnt, target) : const SizedBox(height: 70);
+          final summary = d != null ? _summary(kcalOf(entries), burnt, target, settings, lastEaten) : const SizedBox(height: 70);
           // With very large text the pinned summary leaves no room for the list, so it scrolls with it.
           final scrollSummary = MediaQuery.textScalerOf(context).scale(1) > 1.5;
           return Column(children: [

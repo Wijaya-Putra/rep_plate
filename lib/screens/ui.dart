@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../design.dart';
 import 'format_home.dart';
+import 'sheets.dart';
 
 /// A page route without Material. Replaces MaterialPageRoute.
 Route<T> appRoute<T>(Widget screen) => PageRouteBuilder<T>(
@@ -190,22 +191,13 @@ void showToast(BuildContext context, String message) =>
 
 /// Asks for confirmation; true when the user taps [confirm].
 Future<bool> confirmDialog(BuildContext context,
-    {required String title, required String body, required String confirm, bool destructive = false}) async {
-  final ok = await showShadDialog<bool>(
-    context: context,
-    builder: (context) => ShadDialog.alert(
-      title: Text(title),
-      description: Text(body),
-      actions: [
-        ShadButton.outline(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-        destructive
-            ? ShadButton.destructive(onPressed: () => Navigator.pop(context, true), child: Text(confirm))
-            : ShadButton(onPressed: () => Navigator.pop(context, true), child: Text(confirm)),
-      ],
-    ),
-  );
-  return ok == true;
-}
+        {required String title, required String body, required String confirm, bool destructive = false}) =>
+    showConfirmSheet(context,
+        icon: destructive ? LucideIcons.trash2 : LucideIcons.circleHelp,
+        title: title,
+        subtitle: body,
+        confirmLabel: confirm,
+        destructive: destructive);
 
 /// A list row, 48 high (56 with [subtitle]). Put rows in an [AppGroup].
 /// A row with [onTap] and no [trailing] shows a chevron. [icon] shows an icon chip.
@@ -510,7 +502,9 @@ class AppUnderlineTabs<T> extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.border))),
-        child: Row(children: [
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
           for (final (v, label) in options)
             GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -526,6 +520,7 @@ class AppUnderlineTabs<T> extends StatelessWidget {
               ),
             ),
         ]),
+        ),
       );
 }
 
@@ -619,67 +614,47 @@ String formatDayMonth(DateTime d) {
 /// The user's first day of the week (DateTime.monday..sunday). It comes with the theme, so it is there on the first frame.
 int weekStartDay(BuildContext context) => ShadTheme.of(context).calendarTheme.weekStartsOn ?? DateTime.monday;
 
-/// Picks a date in a dialog; null when dismissed.
+/// Picks a date in a sheet; null when dismissed.
 Future<DateTime?> pickDate(BuildContext context,
     {required String title, required DateTime initial, required DateTime first, required DateTime last}) {
-  return showShadDialog<DateTime>(
-    context: context,
-    builder: (context) => ShadDialog(
-      title: Text(title),
-      child: ShadCalendar(
-        selected: initial,
-        fromMonth: first,
-        toMonth: last,
-        selectableDayPredicate: (d) => !d.isBefore(first) && !d.isAfter(last),
-        onChanged: (d) => Navigator.pop(context, d),
+  return showAppSheet<DateTime>(
+    context,
+    (context) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(title, style: AppText.sectionTitle),
+      const SizedBox(height: 12),
+      Center(
+        child: ShadCalendar(
+          selected: initial,
+          fromMonth: first,
+          toMonth: last,
+          selectableDayPredicate: (d) => !d.isBefore(first) && !d.isAfter(last),
+          onChanged: (d) => Navigator.pop(context, d),
+        ),
       ),
-    ),
+    ]),
   );
 }
 
-/// Picks a time of day in a dialog; null when dismissed.
+/// Picks a time of day in a sheet; null when dismissed.
 Future<({int hour, int minute})?> pickTime(BuildContext context, DateTime initial) {
   var value = ShadTimeOfDay.fromDateTime(initial);
-  return showShadDialog<({int hour, int minute})>(
-    context: context,
-    builder: (context) => ShadDialog(
-      title: const Text('Time'),
-      actions: [
-        ShadButton.outline(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        ShadButton(
-            onPressed: () => Navigator.pop(context, (hour: value.hour, minute: value.minute)),
-            child: const Text('OK')),
-      ],
-      child: ShadTimePicker(
-        showSeconds: false,
-        initialValue: value,
-        onChanged: (v) => value = v,
-      ),
-    ),
+  return showAppSheet<({int hour, int minute})>(
+    context,
+    (context) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Text('Time', style: AppText.sectionTitle),
+      const SizedBox(height: 12),
+      Center(child: ShadTimePicker(showSeconds: false, initialValue: value, onChanged: (v) => value = v)),
+      const SizedBox(height: 14),
+      AppButton('OK', onPressed: () => Navigator.pop(context, (hour: value.hour, minute: value.minute))),
+      const SizedBox(height: 8),
+      AppButton('Cancel', kind: AppButtonKind.text, onPressed: () => Navigator.pop(context)),
+    ]),
   );
 }
 
 /// Asks the user to pick one of [options]; null when dismissed.
-Future<T?> pickOne<T>(BuildContext context, String title, List<(T, String)> options) => showShadDialog<T>(
-      context: context,
-      builder: (context) => ShadDialog(
-        title: Text(title),
-        child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            for (final (value, label) in options)
-              ShadButton.ghost(
-                width: double.infinity,
-                height: 48,
-                mainAxisAlignment: MainAxisAlignment.start,
-                foregroundColor:
-                    const ['Remove', 'Delete', 'Discard'].any(label.startsWith) ? AppColors.destructive : AppColors.ink,
-                onPressed: () => Navigator.pop(context, value),
-                child: fitLabel(Text(label)),
-              ),
-          ]),
-        ),
-      ),
-    );
+Future<T?> pickOne<T>(BuildContext context, String title, List<(T, String)> options) =>
+    showOptionSheet<T>(context, title: title, options: options);
 
 /// 1.5 px dashed line across its width.
 class DashedLine extends StatelessWidget {

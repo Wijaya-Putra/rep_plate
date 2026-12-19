@@ -3,11 +3,11 @@ import 'dart:math';
 import '../database.dart';
 import '../dates.dart';
 import '../settings.dart';
+import 'met.dart';
 import 'tables.dart';
 import 'workout_log.dart';
 
-/// MET of general weight training (Compendium of Physical Activities, "resistance training, general").
-const weightTrainingMet = 5.0;
+export 'met.dart' show weightTrainingMet;
 
 /// Totals of one Workout. Warm-up Sets are left out.
 class WorkoutSummary {
@@ -98,6 +98,12 @@ class TrainingStats {
   Future<WorkoutSummary> summary(int workoutId) async =>
       _summarize(await _workoutLog.workout(workoutId), await _weightKg());
 
+  /// The estimate in kcal if the Workout had lasted [duration], or null without a body weight.
+  Future<int?> estimateFor(int workoutId, Duration duration) async {
+    final kg = await _weightKg();
+    return kg == null ? null : _estimate(await _workoutLog.workout(workoutId), kg, duration).round();
+  }
+
   WorkoutSummary _summarize(Workout w, double? kg) {
     var volume = 0.0;
     var reps = 0;
@@ -109,14 +115,26 @@ class TrainingStats {
         }
       }
     }
-    final hours = w.duration == null ? null : w.duration!.inSeconds / 3600;
     return WorkoutSummary(
       volume,
       reps,
-      w.caloriesBurntOverride ??
-          (kg == null || hours == null ? null : weightTrainingMet * kg * hours),
+      w.caloriesBurntOverride ?? (kg == null || w.duration == null ? null : _estimate(w, kg)),
       w.caloriesBurntOverride == null,
     );
+  }
+
+  /// MET x hours x kg: each Set with its own time at the MET of its Exercise, the rest of the
+  /// Workout clock (never below zero) at the strength MET.
+  double _estimate(Workout w, double kg, [Duration? duration]) {
+    var metSeconds = 0.0;
+    var setSeconds = 0;
+    for (final e in w.exercises) {
+      final seconds = e.sets.fold(0, (sum, s) => sum + (s.durationSeconds ?? 0));
+      setSeconds += seconds;
+      metSeconds += (e.exercise.met ?? weightTrainingMet) * seconds;
+    }
+    final leftover = max(0, (duration ?? w.duration!).inSeconds - setSeconds);
+    return (metSeconds + weightTrainingMet * leftover) * kg / 3600;
   }
 
   /// Per-week totals of finished Workouts, oldest first, ending with the week of [now].

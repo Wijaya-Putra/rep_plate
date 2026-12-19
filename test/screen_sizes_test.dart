@@ -28,12 +28,14 @@ import 'package:rep_plate/screens/meal_prompt_screen.dart';
 import 'package:rep_plate/screens/meal_review_screen.dart';
 import 'package:rep_plate/screens/meal_slot_sheet.dart';
 import 'package:rep_plate/screens/meal_slots_screen.dart';
+import 'package:rep_plate/screens/sheets.dart';
 import 'package:rep_plate/screens/onboarding_screen.dart';
 import 'package:rep_plate/screens/profile_fields.dart';
 import 'package:rep_plate/screens/profile_shortcuts.dart';
 import 'package:rep_plate/screens/quick_add_screen.dart';
 import 'package:rep_plate/screens/routines_screen.dart';
 import 'package:rep_plate/screens/scan_label_screen.dart';
+import 'package:rep_plate/screens/foods_screen.dart';
 import 'package:rep_plate/screens/saved_foods_screen.dart';
 import 'package:rep_plate/screens/saved_meals_screen.dart';
 import 'package:rep_plate/screens/scan_review_screen.dart';
@@ -162,7 +164,7 @@ void main() {
       'Popup import confirm': () => _Open((c) => showAlertPopup(c, icon: popupWarning, title: 'Replace all data?', bold: 'rep_plate_backup_2026-12-01.json', body: " (saved 1 Dec 2026) will replace everything on this phone. Export a backup first if you want to keep today's data.", confirm: 'Replace with backup')),
       'Popup export done': () => _Open((c) => showExportDone(c, 'rep-plate-2026-12-11 (1).json', Uint8List(1200000), inDownloads: true)),
       'Popup remove slot': () => _Open((c) => confirmRemoveSlot(c, const MealSlot(id: 9, name: 'Afternoon snack', position: 9), 12, others: [for (var i = 0; i < 6; i++) MealSlot(id: i, name: 'Second breakfast $i', position: i)], initial: 2)),
-      'Popup slot name': () => _Open((c) => showShadDialog<String>(context: c, builder: (_) => const MealSlotNameDialog(title: 'Rename Meal Slot', initial: 'Afternoon snack'))),
+      'Popup slot name': () => _Open((c) => showInputSheet(c, title: 'Rename Meal Slot', label: 'Name', initial: 'Afternoon snack')),
       'Popup unticked Sets': () => _Open((c) => askUnticked(c, 12)),
       'Popup discard Workout': () => _Open((c) => confirmDiscard(c, live)),
       'Popup exercise options': () => _Open((c) => showExerciseOptions(c, app, live, live.exercises.first)),
@@ -198,10 +200,9 @@ void main() {
             MealItem('Nasi goreng spesial dengan telur ceplok dan ayam suwir', 1250, {Nutrient.energyKcal: 1680}),
             MealItem('Bumbu kacang', 30, {}),
           ]),
-      'ScanLabel': () => ScanLabelScreen(app: app),
       'CameraPermission': () => ScanLabelScreen(app: app),
-      'ScanFailed': () => ScanLabelScreen(app: app),
       'ScanReview': () => ScanReviewScreen(app: app, scan: parseLabelText('Energi total 250 kkal\nProtein 5 g')),
+      'Foods': () => FoodsScreen(app: app),
       'SavedFoods': () => SavedFoodsScreen(app: app),
       'SavedMeals': () => SavedMealsScreen(app: app),
       'SavedMealForm': () => SavedMealForm(app: app, meal: savedMeal),

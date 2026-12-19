@@ -142,7 +142,6 @@ class WorkoutScreen extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.only(bottom: 16),
             children: [
-              _Stats(workout: w),
               for (final (i, e) in w.exercises.indexed)
                 ExerciseSection(
                   app: app,
@@ -213,6 +212,7 @@ class WorkoutScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+                _Stats(workout: w),
                 Expanded(
                   child: Padding(
                     padding: EdgeInsets.only(
@@ -698,7 +698,8 @@ class _SetRowState extends State<_SetRow> {
     final p = widget.previous;
     final fields = [
       if (widget.type.hasWeight) (_weight, p?.weightKg, 'Weight', true),
-      if (widget.type.hasReps) (_reps, p?.reps, 'Reps', false),
+      if (widget.type.hasReps)
+        (_reps, s.targetMaxReps == null ? p?.reps : null, 'Reps', false),
       if (widget.type.hasDuration)
         (
           _minutes,
@@ -769,7 +770,9 @@ class _SetRowState extends State<_SetRow> {
                 child: NumInput(
                   controller: f.$1,
                   label: '${f.$3}, set $_mark',
-                  placeholder: plainNumber(f.$2),
+                  placeholder: f.$1 == _reps && s.targetMaxReps != null
+                      ? '${s.targetMinReps}-${s.targetMaxReps}'
+                      : plainNumber(f.$2),
                   width: widget.columns[i].width,
                   decimal: f.$4,
                   filled: !s.done,
@@ -931,19 +934,53 @@ class WorkoutCompleteSheet extends StatefulWidget {
 
 class _CompleteSheetState extends State<WorkoutCompleteSheet> {
   final _kcal = TextEditingController();
+  final _duration = TextEditingController();
+
+  /// The estimate for the typed duration; null when the kcal were typed by hand earlier.
+  int? _estimate;
   late final Future<(WorkoutSummary, Workout, int)> _data = () async {
     final app = widget.app;
     final w = await app.workoutLog.workout(widget.workoutId);
     final s = await app.trainingStats.summary(widget.workoutId);
     final prs = (await app.trainingStats.recent(limit: 50))
         .where((r) => r.workout.id == widget.workoutId);
+    _duration.text = formatMmss(w.duration!);
     if (s.caloriesBurnt != null) _kcal.text = '${s.caloriesBurnt!.round()}';
+    if (s.caloriesBurntIsEstimate) _estimate = s.caloriesBurnt?.round();
     return (s, w, prs.isEmpty ? 0 : prs.first.personalRecords);
   }();
 
   @override
+  void initState() {
+    super.initState();
+    _duration.addListener(_durationChanged);
+  }
+
+  /// A valid new duration moves the estimate. The kcal field follows it unless the user typed their own.
+  Future<void> _durationChanged() async {
+    final time = parseMmss(_duration.text), old = _estimate;
+    if (time == null || old == null) return;
+    final fresh = await widget.app.trainingStats.estimateFor(widget.workoutId, time);
+    if (!mounted || fresh == null || fresh == _estimate) return;
+    setState(() {
+      final typed = _kcal.text.trim();
+      if (typed.isEmpty || typed == '$old') _kcal.text = '$fresh';
+      _estimate = fresh;
+    });
+  }
+
+  /// Saves the typed duration when it is valid and new. False when the text is not a duration.
+  Future<bool> _saveDuration(Workout w) async {
+    final time = parseMmss(_duration.text);
+    if (time == null) return false;
+    if (time != w.duration) await widget.app.workoutLog.setDuration(widget.workoutId, time);
+    return true;
+  }
+
+  @override
   void dispose() {
     _kcal.dispose();
+    _duration.dispose();
     super.dispose();
   }
 
@@ -968,9 +1005,7 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
       final d = snapshot.data;
       if (d == null) return const SizedBox(height: 120, child: AppLoading());
       final (s, w, prs) = d;
-      final estimate = s.caloriesBurntIsEstimate
-          ? s.caloriesBurnt?.round()
-          : null;
+      final estimate = _estimate;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -1015,13 +1050,20 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
           const SizedBox(height: 14),
           Row(
             children: [
-              _stat('Duration', '${w.duration!.inMinutes} min'),
               _stat('Volume', '${thousands(s.volumeKg)} kg'),
               _stat('Personal Records', '$prs'),
             ],
           ),
           const SizedBox(height: 14),
           const ColoredBox(color: AppColors.border, child: SizedBox(height: 1)),
+          const SizedBox(height: 14),
+          AppField(
+            label: 'Duration',
+            controller: _duration,
+            unit: 'm:ss',
+            placeholder: '0:00',
+            keyboardType: TextInputType.datetime,
+          ),
           const SizedBox(height: 14),
           AppField(
             label: 'Calories Burnt',
@@ -1041,7 +1083,7 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Estimate from duration and your weight: ~$estimate kcal',
+                    'Estimate from the MET of each Exercise, its time and your weight: ~$estimate kcal',
                     style: AppText.bodySmall,
                   ),
                 ),
@@ -1062,6 +1104,7 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
               if (_kcal.text.trim().isNotEmpty && (typed == null || typed < 0)) {
                 return;
               }
+              if (!await _saveDuration(w)) return;
               // An unchanged estimate stays an estimate; a typed value replaces it.
               if (typed != null && typed != estimate) {
                 await widget.app.workoutLog.setCaloriesBurnt(
@@ -1076,7 +1119,11 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
           AppButton(
             'Skip calories',
             kind: AppButtonKind.text,
-            onPressed: () => Navigator.pop(context),
+            onPressed: () async {
+              // Skipping leaves the kcal alone; a valid duration edit is still kept.
+              await _saveDuration(w);
+              if (context.mounted) Navigator.pop(context);
+            },
           ),
         ],
       );

@@ -30,7 +30,7 @@ void main() {
   late AppLayer app;
   late int workoutId;
 
-  Future<void> open(WidgetTester t, {bool previous = false}) async {
+  Future<void> open(WidgetTester t, {bool previous = false, bool ranged = false}) async {
     t.view.physicalSize = const Size(
       390 * 3,
       844 * 3,
@@ -49,9 +49,16 @@ void main() {
         await app.workoutLog.addSet(e, weightKg: 60, reps: 8);
         await app.workoutLog.finishWorkout(old, tickAll: true);
       }
-      workoutId = await app.workoutLog.startWorkout();
-      final e = await app.workoutLog.addExercise(workoutId, bench.id);
-      await app.workoutLog.addSet(e);
+      if (ranged) {
+        final r = await app.routines.create('Push');
+        final item = await app.routines.addExercise(r, bench.id);
+        await app.routines.addSet(item, reps: 8, maxReps: 12);
+        workoutId = await app.workoutLog.startWorkout(routineId: r);
+      } else {
+        workoutId = await app.workoutLog.startWorkout();
+        final e = await app.workoutLog.addExercise(workoutId, bench.id);
+        await app.workoutLog.addSet(e);
+      }
     });
     await t.pumpWidget(
       ShadApp(
@@ -180,4 +187,12 @@ void main() {
       );
     },
   );
+
+  phoneTest('an unchecked Set from a Rep Range shows the range as a hint and saves one integer', (t) async {
+    await open(t, ranged: true);
+    expect(find.text('8-12'), findsOneWidget);
+    await t.enterText(field('Reps, set 1'), '10');
+    await settle(t);
+    expect((await only(t)).reps, 10);
+  });
 }

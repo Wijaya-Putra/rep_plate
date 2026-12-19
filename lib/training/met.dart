@@ -1,0 +1,38 @@
+/// MET of general weight training (Compendium of Physical Activities, "resistance training, general").
+/// Used for Workout time that no Set with its own time covers, and for an Exercise without a MET.
+const weightTrainingMet = 5.0;
+
+// Compendium of Physical Activities values, rounded. By library category, except cardio by name.
+const _categoryMet = {
+  'strength': weightTrainingMet,
+  'stretching': 2.3,
+  'plyometrics': 8.0,
+  'powerlifting': 6.0,
+  'olympic weightlifting': 6.0,
+  'strongman': 6.0,
+};
+
+const _cardioMet = {
+  'Bicycling': 8.0,
+  'Bicycling, Stationary': 7.0,
+  'Burpees': 8.0,
+  'Elliptical Trainer': 5.0,
+  'Fan Bike': 7.0,
+  'Jogging, Treadmill': 7.0,
+  'Jumping Jacks': 8.0,
+  'Prowler Sprint': 8.0,
+  'Recumbent Bike': 5.0,
+  'Rope Jumping': 11.0,
+  'Rowing, Stationary': 7.0,
+  'Running, Treadmill': 9.8,
+  'Shadow Boxing': 5.5,
+  'Skating': 7.0,
+  'Stairmaster': 9.0,
+  'Step Mill': 9.0,
+  'Trail Running/Walking': 7.5,
+  'Walking, Treadmill': 3.5,
+};
+
+/// The hidden MET of a built-in library Exercise.
+double builtInMet(String name, String? category) =>
+    _cardioMet[name] ?? _categoryMet[category] ?? weightTrainingMet;

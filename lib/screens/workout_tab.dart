@@ -5,6 +5,7 @@ import '../app_layer.dart';
 import '../design.dart';
 import '../format.dart';
 import 'exercises_screen.dart';
+import 'history_screens.dart';
 import 'routines_screen.dart';
 import 'ui.dart';
 import 'workout_screen.dart';
@@ -49,10 +50,12 @@ class _WhiteButton extends StatelessWidget {
           spacing: 8,
           children: [
             Icon(icon, size: 20, color: AppColors.ink),
-            fitLabel(Text(
-              label,
-              style: AppText.body.copyWith(fontWeight: FontWeight.w600),
-            )),
+            fitLabel(
+              Text(
+                label,
+                style: AppText.body.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ),
           ],
         ),
       ),
@@ -61,10 +64,18 @@ class _WhiteButton extends StatelessWidget {
 }
 
 /// Start a Workout, or open a Routine.
-class WorkoutTab extends StatelessWidget {
+class WorkoutTab extends StatefulWidget {
   const WorkoutTab({super.key, required this.app});
 
   final AppLayer app;
+
+  @override
+  State<WorkoutTab> createState() => _WorkoutTabState();
+}
+
+class _WorkoutTabState extends State<WorkoutTab> {
+  AppLayer get app => widget.app;
+  bool _history = false;
 
   Future<void> _create(BuildContext context) => createRoutine(context, app);
 
@@ -173,64 +184,88 @@ class WorkoutTab extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ColoredBox(
+    color: AppColors.page,
+    child: Column(
+      children: [
+        ColoredBox(
+          color: AppColors.card,
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Container(
+                  height: 56,
+                  padding: const EdgeInsets.only(left: 16, right: 6),
+                  alignment: Alignment.centerLeft,
+                  child: const Text('Workout', style: AppText.pageTitle),
+                ),
+                AppUnderlineTabs<bool>(
+                  value: _history,
+                  options: const [(false, 'Routines'), (true, 'History')],
+                  onChanged: (v) => setState(() => _history = v),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: _history ? WorkoutHistoryList(app: app) : _routines(context),
+        ),
+      ],
+    ),
+  );
+
+  Widget _routines(BuildContext context) {
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) => FutureBuilder<List<Routine>>(
         future: app.routines.all(),
         builder: (context, snapshot) {
           final routines = snapshot.data;
-          return AppPage(
-            title: 'Workout',
-            body: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              children: [
-                _WhiteButton(
-                  'Start Empty Workout',
-                  LucideIcons.plus,
-                  () => _start(context, app),
-                ),
-                const SizedBox(height: 20),
-                const Text('Routines', style: AppText.sectionTitle),
-                const SizedBox(height: 12),
-                if (routines == null)
-                  const AppLoading()
-                else if (routines.isEmpty)
-                  _empty(context)
-                else ...[
-                  Row(
-                    spacing: 10,
-                    children: [
-                      Expanded(
-                        child: _WhiteButton(
-                          'New Routine',
-                          LucideIcons.plus,
-                          () => _create(context),
-                        ),
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            children: [
+              _WhiteButton(
+                'Start Empty Workout',
+                LucideIcons.plus,
+                () => _start(context, app),
+              ),
+              const SizedBox(height: 12),
+              if (routines == null)
+                const AppLoading()
+              else if (routines.isEmpty)
+                _empty(context)
+              else ...[
+                Row(
+                  spacing: 10,
+                  children: [
+                    Expanded(
+                      child: _WhiteButton(
+                        'New Routine',
+                        LucideIcons.plus,
+                        () => _create(context),
                       ),
-                      Expanded(
-                        child: _WhiteButton(
-                          'Exercises',
-                          LucideIcons.dumbbell,
-                          () => _push(context, ExercisesScreen(app: app)),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'My Routines (${routines.length})',
-                    style: AppText.label,
-                  ),
-                  const SizedBox(height: 12),
-                  for (final r in routines)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _card(context, r),
                     ),
-                ],
+                    Expanded(
+                      child: _WhiteButton(
+                        'Exercises',
+                        LucideIcons.dumbbell,
+                        () => _push(context, ExercisesScreen(app: app)),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text('My Routines (${routines.length})', style: AppText.label),
+                const SizedBox(height: 12),
+                for (final r in routines)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _card(context, r),
+                  ),
               ],
-            ),
+            ],
           );
         },
       ),
@@ -380,7 +415,9 @@ class RoutineDetailScreen extends StatelessWidget {
                       ? '-'
                       : '${plainNumber(s.durationSeconds! / 60)} min',
                 if (t.hasDistance)
-                  s.distanceKm == null ? '-' : '${plainNumber(s.distanceKm)} km',
+                  s.distanceKm == null
+                      ? '-'
+                      : '${plainNumber(s.distanceKm)} km',
               ],
               height: 34,
               style: const TextStyle(fontSize: 14),
@@ -447,4 +484,3 @@ class RoutineDetailScreen extends StatelessWidget {
     ),
   );
 }
-

@@ -33,6 +33,10 @@ class AppSettingsRows extends Table {
   BoolColumn get weightReminderOn => boolean().withDefault(const Constant(false))();
   IntColumn get weightReminderDay => integer().withDefault(const Constant(DateTime.monday))();
   IntColumn get weightReminderMinute => integer().withDefault(const Constant(7 * 60))();
+  BoolColumn get eatingWindowOn => boolean().withDefault(const Constant(false))();
+  /// Minutes after midnight, and the eating minutes.
+  IntColumn get eatingWindowStart => integer().withDefault(const Constant(12 * 60))();
+  IntColumn get eatingWindowLength => integer().withDefault(const Constant(8 * 60))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -55,6 +59,8 @@ class Profiles extends Table {
   /// Small JPEG as base64 text, so that the JSON backup includes it.
   TextColumn get photoBase64 => text().nullable()();
 
+  RealColumn get goalWeightKg => real().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -66,7 +72,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'rep_plate'));
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

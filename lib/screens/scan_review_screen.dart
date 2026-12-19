@@ -109,7 +109,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     return AppPage(
       title: 'Check label',
       actions: [
-        AppButton('Retake', kind: AppButtonKind.text, expand: false, onPressed: () => Navigator.of(context).pop()),
+        AppButton('Retake', kind: AppButtonKind.text, expand: false, onPressed: () => Navigator.of(context).pop('retake')),
       ],
       footer: AppButton('Use these numbers', onPressed: _use),
       body: ListView(padding: const EdgeInsets.all(16), children: [

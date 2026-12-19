@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../app_layer.dart';
 import '../design.dart';
 import '../format.dart';
+import 'sheets.dart';
 import 'ui.dart';
 
 /// A popup with a round icon, a title, a text and full-width buttons below each other.
@@ -15,49 +16,7 @@ Future<T?> _ask<T>(
   required String title,
   required String body,
   required List<(T, String, AppButtonKind)> choices,
-}) => showShadDialog<T>(
-  context: context,
-  builder: (context) => ShadDialog.alert(
-    constraints: const BoxConstraints(maxWidth: 350),
-    gap: 12,
-    padding: const EdgeInsets.fromLTRB(20, 22, 20, 14),
-    title: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 12,
-      children: [
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
-          child: Icon(icon, size: 24, color: color),
-        ),
-        Text(
-          title,
-          style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
-        ),
-      ],
-    ),
-    description: Text(
-      body,
-      style: const TextStyle(fontSize: 15, height: 22 / 15),
-    ),
-    // Not in `actions`: the buttons must scroll too on a low screen with large text.
-    child: Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Column(
-        spacing: 6,
-        children: [
-          for (final (value, label, kind) in choices)
-            AppButton(
-              label,
-              kind: kind,
-              onPressed: () => Navigator.pop(context, value),
-            ),
-        ],
-      ),
-    ),
-  ),
-);
+}) => showActionSheet<T>(context, icon: (icon, tint, color), title: title, body: body, actions: choices);
 
 /// Asks what to do with [count] unticked Sets: true ticks them all, false finishes without them,
 /// null goes back to the Workout.

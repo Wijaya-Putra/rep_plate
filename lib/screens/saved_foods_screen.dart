@@ -6,11 +6,18 @@ import '../design.dart';
 import 'food_form_screen.dart';
 import 'ui.dart';
 
+/// Opens the form for a new Food, or to edit [food].
+Future<void> openFoodForm(BuildContext context, AppLayer app, [Food? food]) =>
+    pushScreen<void>(context, FoodFormScreen(app: app, food: food, save: 'Save food'));
+
 /// The user's Foods: search, add, edit and delete. Delete is on the edit form.
 class SavedFoodsScreen extends StatefulWidget {
-  const SavedFoodsScreen({super.key, required this.app});
+  const SavedFoodsScreen({super.key, required this.app, this.embedded = false});
 
   final AppLayer app;
+
+  /// True: only the list, for a tab of [FoodsScreen].
+  final bool embedded;
 
   @override
   State<SavedFoodsScreen> createState() => _SavedFoodsScreenState();
@@ -19,8 +26,7 @@ class SavedFoodsScreen extends StatefulWidget {
 class _SavedFoodsScreenState extends State<SavedFoodsScreen> {
   String _query = '';
 
-  void _open([Food? food]) =>
-      pushScreen<void>(context, FoodFormScreen(app: widget.app, food: food, save: 'Save food'));
+  void _open([Food? food]) => openFoodForm(context, widget.app, food);
 
   String _line(Food f) {
     final kcal = f.per100g[Nutrient.energyKcal];
@@ -28,10 +34,17 @@ class _SavedFoodsScreenState extends State<SavedFoodsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => AppPage(
-        title: 'Saved Foods',
-        actions: [AppIconButton(icon: LucideIcons.plus, tooltip: 'New food', onPressed: _open)],
-        body: LiveQuery(
+  Widget build(BuildContext context) {
+    final list = _list();
+    if (widget.embedded) return list;
+    return AppPage(
+      title: 'Saved Foods',
+      actions: [AppIconButton(icon: LucideIcons.plus, tooltip: 'New food', onPressed: _open)],
+      body: list,
+    );
+  }
+
+  Widget _list() => LiveQuery(
           listenable: widget.app,
           load: widget.app.nutrition.foods,
           builder: (context, snapshot) {
@@ -54,6 +67,5 @@ class _SavedFoodsScreenState extends State<SavedFoodsScreen> {
                 ]),
             ]);
           },
-        ),
-      );
+        );
 }
