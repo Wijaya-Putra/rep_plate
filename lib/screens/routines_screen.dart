@@ -7,6 +7,7 @@ import '../format.dart';
 import 'alert_popup.dart';
 import 'exercise_options.dart';
 import 'exercises_screen.dart';
+import 'sheets.dart';
 import 'ui.dart';
 import 'workout_screen.dart';
 
@@ -434,23 +435,6 @@ Future<void> createRoutine(BuildContext context, AppLayer app) async {
 
 /// Asks for a Routine name in a dialog. Returns null if cancelled or empty.
 Future<String?> askRoutineName(BuildContext context, String title, String initial) async {
-  final c = TextEditingController(text: initial);
-  try {
-    return await showShadDialog<String>(
-      context: context,
-      builder: (context) => ShadDialog(
-        title: Text(title),
-        actions: [
-          ShadButton.outline(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          ShadButton(
-            onPressed: () => Navigator.pop(context, c.text.trim().isEmpty ? null : c.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
-        child: ShadInput(controller: c, autofocus: true, placeholder: const Text('Name')),
-      ),
-    );
-  } finally {
-    c.dispose();
-  }
+  final name = await showInputSheet(context, title: title, initial: initial, placeholder: 'Name', requireText: false);
+  return name == null || name.trim().isEmpty ? null : name.trim();
 }

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rep_plate/design.dart';
 import 'package:rep_plate/screens/sheets.dart';
+import 'package:rep_plate/screens/ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 Future<void> _open(WidgetTester tester, void Function(BuildContext) open) async {
@@ -50,5 +51,35 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(result, false);
+  });
+
+  testWidgets('input sheet shares the frame; Save returns the text, Cancel returns null', (tester) async {
+    String? result = 'unset';
+    await _open(tester, (c) async => result = await showInputSheet(c, title: 'Rename', initial: 'Lunch'));
+    expect(find.byKey(const ValueKey('sheet-handle')), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), ' Brunch ');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(result, 'Brunch');
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(result, isNull);
+  });
+
+  testWidgets('the old dialog helpers open the shared sheet', (tester) async {
+    await _open(tester, (c) => pickOne<int>(c, 'Pick', [(1, 'One')]));
+    expect(find.byKey(const ValueKey('sheet-handle')), findsOneWidget);
+    await tester.tap(find.text('One'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('confirmDialog uses the shared sheet', (tester) async {
+    await _open(tester, (c) => confirmDialog(c, title: 'Sure?', body: 'Body', confirm: 'Yes'));
+    expect(find.byKey(const ValueKey('sheet-handle')), findsOneWidget);
+    await tester.tap(find.text('Yes'));
+    await tester.pumpAndSettle();
   });
 }
