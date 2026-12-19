@@ -1,5 +1,5 @@
 # Builds a signed APK and publishes it as a GitHub Release.
-# Usage: pwsh tool/release.ps1 [-Notes "text"]   (run from the repo root)
+# Usage: powershell -ExecutionPolicy Bypass -File tool/release.ps1 [-Notes "text"]   (run from the repo root)
 param([string]$Notes = "")
 $ErrorActionPreference = "Stop"
 
@@ -11,7 +11,8 @@ $pub = Get-Content pubspec.yaml -Raw
 if ($pub -notmatch '(?m)^version:\s*(\d+\.\d+\.\d+)\+(\d+)\s*$') { throw "Cannot read version in pubspec.yaml." }
 $name = $Matches[1]; $build = [int]$Matches[2] + 1
 $pub = $pub -replace '(?m)^version:.*$', "version: $name+$build"
-Set-Content pubspec.yaml $pub -NoNewline -Encoding utf8
+# No BOM: Windows PowerShell 5.1 Set-Content would add one.
+[IO.File]::WriteAllText("$PWD/pubspec.yaml", $pub, (New-Object Text.UTF8Encoding $false))
 
 flutter build apk --release
 if ($LASTEXITCODE) { git checkout pubspec.yaml; throw "Build failed. Version change undone." }
