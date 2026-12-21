@@ -208,9 +208,10 @@ class FoodLog {
   }
 
   /// Changes a Food. [usualGrams] replaces the Usual portion (null clears it). With [applyToPastEntries], its logged entries take the new name and values;
-  /// without it, they keep the copy from log time.
+  /// without it, they keep the copy from log time. With [addSugarOn], its entries of that day that have no sugar
+  /// value take the new one; the rest of their copy stays.
   Future<void> editFood(int foodId, String name, FoodSource source, Nutrients per100g,
-      {required bool applyToPastEntries, double? usualGrams}) async {
+      {required bool applyToPastEntries, double? usualGrams, DateTime? addSugarOn}) async {
     await _db.transaction(() async {
       await (_db.update(_db.foods)..where((f) => f.id.equals(foodId))).write(RawValuesInsertable({
         ...FoodsCompanion(name: Value(name), source: Value(source), usualGrams: Value(usualGrams)).toColumns(true),
@@ -223,9 +224,29 @@ class FoodLog {
           ...nutrientColumns(per100g),
         }));
       }
+      final sugar = per100g[Nutrient.sugarG];
+      if (addSugarOn != null && sugar != null) await _fillSugar(addSugarOn, sugar, (e) => e.foodId.equals(foodId));
     });
     _changed();
   }
+
+  /// Gives [per100g] grams of sugar to the entries of a deleted Food: those on the day of [entry] with its logged
+  /// name and source, and no sugar value.
+  Future<void> addSugarToEntries(FoodLogEntry entry, double per100g) async {
+    await _fillSugar(entry.at, per100g,
+        (e) => e.foodId.isNull() & e.foodName.equals(entry.foodName) & e.source.equalsValue(entry.source));
+    _changed();
+  }
+
+  /// Only an N/A sugar value is filled, so no logged value changes.
+  Future<void> _fillSugar(DateTime day, double sugarG, Expression<bool> Function($FoodLogEntriesTable e) of) =>
+      (_db.update(_db.foodLogEntries)
+            ..where((e) =>
+                e.eatenAt.isBiggerOrEqualValue(DateTime(day.year, day.month, day.day)) &
+                e.eatenAt.isSmallerThanValue(DateTime(day.year, day.month, day.day + 1)) &
+                e.sugarG.isNull() &
+                of(e)))
+          .write(FoodLogEntriesCompanion(sugarG: Value(sugarG)));
 
   /// Deletes a Food with its Servings and takes it out of Saved Meals and Recipes.
   /// Past entries keep their copy of its name and values.
