@@ -457,11 +457,11 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
 
 /// Creates a Food by hand, or edits [food]. An empty nutrient field is N/A. Pops with the new Food.
 class FoodFormScreen extends StatefulWidget {
-  const FoodFormScreen({super.key, required this.app, this.food, this.draft, this.save = 'Save and log it', this.addSugarOn});
+  const FoodFormScreen({super.key, required this.app, this.food, this.draft, this.save = 'Save and log it', this.addingSugar = false});
 
-  /// Opened by an "Add sugar" link for this day: the Sugar field shows below the macros and has the focus. On save,
-  /// the entries of [food] on this day that have no sugar value take it.
-  final DateTime? addSugarOn;
+  /// Opened by an "Add sugar" link: the Sugar field shows below the macros and has the focus. On save, the entries
+  /// of [food] of every day that have no sugar value take it.
+  final bool addingSugar;
 
   /// The label of the button that makes a new Food.
   final String save;
@@ -539,7 +539,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
     if (old != null) {
       await widget.app.foodLog
           .editFood(old.id, _name.text.trim(), _source, values,
-              applyToPastEntries: _applyToPastEntries, usualGrams: parseNumber(_usual.text), addSugarOn: widget.addSugarOn);
+              applyToPastEntries: _applyToPastEntries, usualGrams: parseNumber(_usual.text), fillMissingSugar: widget.addingSugar);
       if (mounted) Navigator.of(context).pop();
       return;
     }
@@ -548,7 +548,6 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
   }
 
   bool _optionalOpen = false;
-  bool get _addingSugar => widget.addSugarOn != null;
 
   static const _main = [Nutrient.energyKcal, Nutrient.proteinG, Nutrient.carbohydrateG, Nutrient.fatG];
 
@@ -616,7 +615,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
               const SizedBox(width: 8),
               Expanded(child: _field(Nutrient.fatG, unit: 'g', label: 'Fat')),
             ]),
-            if (_addingSugar) _field(Nutrient.sugarG, unit: 'g per 100 g', label: 'Sugar', autofocus: true),
+            if (widget.addingSugar) _field(Nutrient.sugarG, unit: 'g per 100 g', label: 'Sugar', autofocus: true),
             appFormField('Usual portion', _usual,
                 unit: 'g',
                 placeholder: 'Optional',
@@ -666,7 +665,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(children: [
-                    for (final n in Nutrient.values.where((n) => !_main.contains(n) && !(_addingSugar && n == Nutrient.sugarG)))
+                    for (final n in Nutrient.values.where((n) => !_main.contains(n) && !(widget.addingSugar && n == Nutrient.sugarG)))
                       _field(n, unit: n.unit, label: n.label),
                   ]),
                 ),

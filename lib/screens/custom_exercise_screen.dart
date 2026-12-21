@@ -175,22 +175,24 @@ class _CustomExerciseScreenState extends State<CustomExerciseScreen> {
                     },
                   ),
                 ),
-                _labelled(
-                  'Effort (sets the MET)',
-                  Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
-                    AppSegmented<Effort>(
-                      value: _effort,
-                      options: [for (final e in Effort.values) (e, e.label)],
-                      onChanged: (e) => setState(() => _effort = e),
-                      semanticLabel: 'Effort',
-                    ),
-                    Text(
-                      'MET ${_effort.met}. The app uses it to estimate Calories Burnt. You choose it once, here. '
-                      'Built-in exercises already have theirs.',
-                      style: AppText.bodySmall,
-                    ),
-                  ]),
-                ),
+                // Only timed Sets use the Exercise's MET; the rest of a Workout counts at the strength MET.
+                if (_type.hasDuration)
+                  _labelled(
+                    'Effort (sets the MET)',
+                    Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+                      AppSegmented<Effort>(
+                        value: _effort,
+                        options: [for (final e in Effort.values) (e, e.label)],
+                        onChanged: (e) => setState(() => _effort = e),
+                        semanticLabel: 'Effort',
+                      ),
+                      Text(
+                        'MET ${_effort.met}. The app uses it to estimate Calories Burnt for the timed Sets. You choose it once, here. '
+                        'Built-in exercises already have theirs.',
+                        style: AppText.bodySmall,
+                      ),
+                    ]),
+                  ),
               ]),
             );
           },

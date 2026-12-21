@@ -49,6 +49,13 @@ void main() {
     }
   });
 
+  test('it holds the Goal Weight, or says it is not set', () async {
+    expect(await app.coachPrompt.text(await app.weeklyReview.current()), contains('Goal Weight: not set\n'));
+    await app.saveProfile(const Profile(sex: Sex.male, ageYears: 30, heightCm: 180, weightKg: 80,
+        activity: ActivityLevel.moderate, goal: Goal.lose, rateKgPerWeek: 0.5, goalWeightKg: 75));
+    expect(await app.coachPrompt.text(await app.weeklyReview.current()), contains('Goal Weight: 75.0 kg\n'));
+  });
+
   test('an empty week says N/A and still prompts', () async {
     final p = await app.coachPrompt.text(await app.weeklyReview.current());
     expect(p, contains('N/A'));
@@ -92,6 +99,10 @@ void main() {
     expect(find.text('Week of 2026-12-07'), findsOneWidget);
     expect(find.text('Copy prompt').hitTestable(), findsOneWidget);
     expect(copied, isEmpty);
+    // The card from the board: what the prompt is for, and the start of it.
+    await tester.scrollUntilVisible(find.text('Next steps from an AI'), 200);
+    expect(find.textContaining('Nothing leaves your phone until you paste it.'), findsOneWidget);
+    expect(find.textContaining('You are my fitness and nutrition coach.'), findsOneWidget);
 
     clock.time = DateTime(2026, 12, 20, 19); // the next review comes due while the screen stays open
     await tester.tap(find.text('Copy prompt'));

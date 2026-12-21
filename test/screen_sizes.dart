@@ -200,7 +200,7 @@ void testScreenSize(String name) {
       'ServingForm': () => ServingFormScreen(app: app, food: food),
       'ServingForm edit': () => ServingFormScreen(app: app, food: food, serving: serving),
       'FoodForm edit': () => FoodFormScreen(app: app, food: food),
-      'FoodForm add sugar': () => FoodFormScreen(app: app, food: food, addSugarOn: DateTime.now()),
+      'FoodForm add sugar': () => FoodFormScreen(app: app, food: food, addingSugar: true),
       'Popup sugar incomplete': () => _Open((c) => showSugarIncomplete(c, app, DateTime.now())),
       'Entry edit servings': () => EntryScreen(app: app, foodName: food.name, entry: entry),
       'LabelPrompt': () => LabelPromptScreen(app: app),

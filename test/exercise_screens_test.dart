@@ -126,7 +126,7 @@ void main() {
     expect(e.secondaryMuscles, ['hamstrings']);
   });
 
-  testWidgets('New exercise asks for Effort, Moderate by default; Edit shows it and can change it', (t) async {
+  testWidgets('New timed exercise asks for Effort, Moderate by default; Edit shows it and can change it; rep-only types hide it', (t) async {
     await t.runAsync(app.training.muscles);
     Future<void> tap(String text) async {
       await t.ensureVisible(find.text(text));
@@ -138,6 +138,8 @@ void main() {
     Future<Exercise> saved() async => (await t.runAsync(() => app.training.exercises(query: 'Battle ropes')))!.single;
 
     await show(t, CustomExerciseScreen(app: app));
+    expect(find.text('Effort (sets the MET)'), findsNothing, reason: 'Weight & Reps uses the strength MET');
+    await tap('Duration');
     expect(find.textContaining('MET 5.0.'), findsOneWidget);
     await t.enterText(find.byType(EditableText), 'Battle ropes');
     await tap('Vigorous');

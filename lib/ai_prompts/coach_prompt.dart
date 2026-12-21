@@ -16,12 +16,14 @@ class CoachPrompt {
     final goal = p == null
         ? 'not set'
         : p.goal == Goal.maintain ? 'maintain weight' : '${p.goal.name} weight, ${p.rateKgPerWeek} kg per week';
+    final goalWeight = p?.goalWeightKg == null ? 'not set' : n(p!.goalWeightKg, 'kg');
     final skipped = r.skipped.isEmpty
         ? ''
         : ' (on purpose, not forgotten)\n${r.skipped.map((s) => '- ${s.slot.name} × ${s.days.length}: ${s.days.map(isoDate).join(', ')}').join('\n')}';
     return '''
 You are my fitness and nutrition coach. Review my week below. Suggest my next steps for next week: 3 concrete changes, most important first, each with a short reason from my numbers.
 Goal: $goal
+Goal Weight: $goalWeight
 Week starting ${isoDate(d)} (7 days):
 Workouts: ${r.workouts}
 Training volume: ${r.volumeKg.round()} kg

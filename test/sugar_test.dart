@@ -54,7 +54,7 @@ void main() {
     expect(sugar.foods, isEmpty);
   });
 
-  test('"Add sugar" to a TKPI Food fills its entries of that day and takes it off the list', () async {
+  test('"Add sugar" to a TKPI Food fills its entries of every day that have none and takes it off the list', () async {
     final uduk = await food('Nasi uduk', null, source: FoodSource.tkpi);
     await app.foodLog.log(uduk, grams: 200, at: day, slot: 0);
     await app.foodLog.log(uduk, grams: 50, at: day, slot: 1);
@@ -63,15 +63,15 @@ void main() {
     await app.foodLog.log(uduk, grams: 100, at: before, slot: 0);
 
     await app.foodLog.editFood(uduk.id, 'Nasi uduk santan', FoodSource.tkpi,
-        {Nutrient.energyKcal: 300, Nutrient.sugarG: 4}, applyToPastEntries: false, addSugarOn: day);
+        {Nutrient.energyKcal: 300, Nutrient.sugarG: 4}, applyToPastEntries: false, fillMissingSugar: true);
 
     final sugar = await app.foodLog.sugarOn(day);
     expect(sugar.grams, 10); // 4 g per 100 g, 250 g eaten
     expect([for (final e in sugar.foods) e.foodName], ['Tempe']);
-    // The rest of each entry stays as logged, and so do other days.
+    // The rest of each entry stays as logged; past days get the sugar too.
     final e = (await app.foodLog.entries(day)).first;
     expect((e.foodName, e.source, e.amount(Nutrient.energyKcal)), ('Nasi uduk', FoodSource.tkpi, 200));
-    expect((await app.foodLog.sugarOn(before)).incomplete, isTrue);
+    expect((await app.foodLog.sugarOn(before)).grams, 4);
     expect((await app.nutrition.foods()).firstWhere((f) => f.id == uduk.id).per100g[Nutrient.sugarG], 4);
   });
 
@@ -82,16 +82,16 @@ void main() {
     await app.foodLog.log((await app.nutrition.foods()).single, grams: 100, at: day, slot: 1);
 
     await app.foodLog.editFood(tea.id, 'Teh', FoodSource.label, {Nutrient.energyKcal: 100},
-        applyToPastEntries: false, addSugarOn: day);
+        applyToPastEntries: false, fillMissingSugar: true);
     expect((await app.foodLog.sugarOn(day)).foods, hasLength(1));
 
     await app.foodLog.editFood(tea.id, 'Teh', FoodSource.label, {Nutrient.energyKcal: 100, Nutrient.sugarG: 0},
-        applyToPastEntries: false, addSugarOn: day);
+        applyToPastEntries: false, fillMissingSugar: true);
     final sugar = await app.foodLog.sugarOn(day);
     expect((sugar.grams, sugar.incomplete), (10, false));
   });
 
-  test('a deleted Food gets its sugar on the logged entries of that day', () async {
+  test('a deleted Food gets its sugar on its logged entries of every day', () async {
     final tempe = await food('Tempe goreng', null);
     await app.foodLog.log(tempe, grams: 100, at: day, slot: 0);
     await app.foodLog.log(tempe, grams: 50, at: day, slot: 1);
@@ -106,7 +106,7 @@ void main() {
     final sugar = await app.foodLog.sugarOn(day);
     expect(sugar.grams, 3);
     expect([for (final e in sugar.foods) (e.foodName, e.slotId)], [('Tahu', 1), ('Tempe goreng', 2)]);
-    expect((await app.foodLog.sugarOn(DateTime(2026, 12, 11))).incomplete, isTrue);
+    expect((await app.foodLog.sugarOn(DateTime(2026, 12, 11))).incomplete, isFalse);
   });
 
   test('a Quick Add with no sugar is listed until it gets a value', () async {

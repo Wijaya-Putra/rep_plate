@@ -45,7 +45,7 @@ class _SugarIncompleteState extends State<_SugarIncomplete> {
       if (food == null) {
         await _addToDeleted(e);
       } else {
-        await pushScreen<void>(context, FoodFormScreen(app: app, food: food, addSugarOn: widget.day));
+        await pushScreen<void>(context, FoodFormScreen(app: app, food: food, addingSugar: true));
       }
     }
     final sugar = await app.foodLog.sugarOn(widget.day);
@@ -54,11 +54,11 @@ class _SugarIncompleteState extends State<_SugarIncomplete> {
     setState(() => _sugar = sugar);
   }
 
-  /// A deleted Food has no form, so the value goes to its logged entries of this day.
+  /// A deleted Food has no form, so the value goes to its logged entries of every day.
   Future<void> _addToDeleted(FoodLogEntry e) async {
     final text = await showInputSheet(context,
         title: 'Sugar in ${e.foodName}',
-        label: 'Grams per 100 g. This Food was deleted, so only this day changes.',
+        label: 'Grams per 100 g. This Food was deleted, so its logged entries with this name get it.',
         keyboardType: decimalKeyboard,
         validator: (s) => (parseNumber(s) ?? -1) < 0 ? 'Enter a number of 0 or more' : null);
     if (text != null) await app.foodLog.addSugarToEntries(e, parseNumber(text)!);
