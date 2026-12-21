@@ -7,7 +7,7 @@ import 'met.dart';
 import 'tables.dart';
 import 'workout_log.dart';
 
-export 'met.dart' show weightTrainingMet;
+export 'met.dart' show Effort, weightTrainingMet;
 
 /// Totals of one Workout. Warm-up Sets are left out.
 class WorkoutSummary {
