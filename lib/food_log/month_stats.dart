@@ -1,4 +1,5 @@
 import '../dates.dart';
+import '../settings.dart';
 
 /// Food stats of one calendar month.
 class FoodMonth {
@@ -29,16 +30,16 @@ class FoodMonth {
 }
 
 /// [eaten] has one key for each day with an entry; its value is null when no entry of the day has calories.
-/// [burnt] is what each day adds to the calories left ('AppSettings.burntInLeft').
-/// A day is over when [target] + [burnt] - eaten is below zero.
+/// [burnt] is the Calories Burnt of each day with a Workout.
+/// A day is over when its 'AppSettings.caloriesLeft' are below zero.
 FoodMonth foodMonthOf(DateTime month, Map<DateTime, double?> eaten,
-    {required Map<DateTime, double> burnt, required int? target, required int weekStartDay, required DateTime today}) {
+    {required Map<DateTime, double> burnt, required int? target, required AppSettings settings, required DateTime today}) {
   final end = DateTime(month.year, month.month + 1);
   double? average(Iterable<double> kcal) => kcal.isEmpty ? null : kcal.reduce((a, b) => a + b) / kcal.length;
 
   final weeks = <(DateTime, double?)>[];
   for (var from = DateTime(month.year, month.month); from.isBefore(end);) {
-    final week = startOfWeek(from, weekStartDay);
+    final week = startOfWeek(from, settings.weekStartDay);
     final next = DateTime(week.year, week.month, week.day + 7);
     weeks.add((
       from,
@@ -52,7 +53,7 @@ FoodMonth foodMonthOf(DateTime month, Map<DateTime, double?> eaten,
 
   var under = 0, over = 0, streak = 0, best = 0;
   for (var d = DateTime(month.year, month.month); d.isBefore(end); d = DateTime(d.year, d.month, d.day + 1)) {
-    final isOver = target != null && target + (burnt[d] ?? 0) - (eaten[d] ?? 0) < 0;
+    final isOver = target != null && settings.caloriesLeft(target, burnt: burnt[d] ?? 0, eaten: eaten[d] ?? 0) < 0;
     if (!eaten.containsKey(d)) {
       streak = 0;
     } else if (isOver) {

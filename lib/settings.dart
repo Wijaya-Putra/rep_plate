@@ -44,14 +44,18 @@ class AppSettings {
   final bool eatingWindowOn;
   final EatingWindow eatingWindow;
 
-  /// "Add Calories Burnt to calories left". Use [burntInLeft], so every screen shows the same calories left.
+  /// "Add Calories Burnt to calories left". Use [caloriesLeft], so every screen shows the same calories left.
   final bool addBurntToLeft;
   /// Daily limit for sugar, in grams.
   final int sugarTargetG;
   final int foodReminderMinute1, foodReminderMinute2, weightReminderDay, weightReminderMinute;
 
-  /// The part of a day's [burnt] kcal that adds to the calories left.
-  double burntInLeft(double burnt) => addBurntToLeft ? burnt : 0;
+  /// The kcal of a day with the Calorie Target [target]: the target, plus the [burnt] kcal when they add to it.
+  double caloriesAvailable(int target, {required double burnt}) => target + (addBurntToLeft ? burnt : 0);
+
+  /// The calories left of a day; below zero when the day is over.
+  double caloriesLeft(int target, {required double burnt, required double eaten}) =>
+      caloriesAvailable(target, burnt: burnt) - eaten;
 }
 
 /// Reads and saves the app options. Nothing saved means the default of each column.

@@ -66,10 +66,10 @@ class WeeklyReviewResult {
   /// Weight trend at the end of the week minus the trend before it; null without two trend points.
   final double? trendChangeKg;
 
-  /// The Skipped Meal Slots of the week: each Meal Slot in the user's order with the days it was skipped.
-  final List<(MealSlot, List<DateTime>)> skipped;
+  /// The Skipped Meal Slots of the week, in the user's order.
+  final List<SkippedMealSlot> skipped;
 
-  int get skippedCount => skipped.fold(0, (n, s) => n + s.$2.length);
+  int get skippedCount => skipped.fold(0, (n, s) => n + s.days.length);
 
   double? get avgKcal => averages[Nutrient.energyKcal];
   double? get avgProteinG => averages[Nutrient.proteinG];

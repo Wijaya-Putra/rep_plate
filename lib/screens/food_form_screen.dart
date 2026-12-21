@@ -174,9 +174,7 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
   /// The message can outlive this screen, so this also works after Done.
   Future<void> _undo(List<int> ids, ShadToasterState toaster) async {
     toaster.hide();
-    for (final id in ids) {
-      await app.foodLog.delete(id);
-    }
+    await app.foodLog.undoAdd(ids);
     if (mounted) setState(() => _added.removeWhere((a) => ids.contains(a.id)));
   }
 

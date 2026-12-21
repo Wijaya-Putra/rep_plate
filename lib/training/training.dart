@@ -19,20 +19,27 @@ class Training {
 
   static const _library = 'assets/exercises/exercises.json';
 
-  late final Future<void> _loaded = _loadLibrary();
+  Future<void>? _loading;
+  Future<void> get _loaded => _loading ??= _loadLibrary();
 
-  /// Copies the bundled library into the database once. No network.
-  /// shortcut: a newer free-exercise-db in a later app version is not merged in; add a version check then.
-  Future<void> _loadLibrary() async {
-    final existing = await (_db.select(_db.exercises)..where((e) => e.sourceId.isNotNull())
-          ..limit(1))
-        .get();
-    final raw = jsonDecode(await rootBundle.loadString(_library)) as List;
-    if (existing.isNotEmpty) {
-      // A library copied before MET existed: fill in the MET once.
-      final missing = await (_db.select(_db.exercises)..where((e) => e.sourceId.isNotNull() & e.met.isNull())).get();
-      if (missing.isEmpty) return;
-      final byId = {for (final e in raw.cast<Map<String, dynamic>>()) e['id'] as String: e};
+  /// Grows with every import. [_metsChecked] is the one whose METs are complete.
+  int _imports = 0;
+  int? _metsChecked;
+
+  /// Call after an import: it replaces the Exercises, so the library and its METs are checked again.
+  void libraryReplaced() {
+    _loading = null;
+    _imports++;
+  }
+
+  /// Gives a MET to the built-in Exercises that were stored before MET existed.
+  /// The bundled library is only read when a MET is missing.
+  Future<void> fillMets() async {
+    if (_metsChecked == _imports) return;
+    final import = _imports;
+    final missing = await (_db.select(_db.exercises)..where((e) => e.sourceId.isNotNull() & e.met.isNull())).get();
+    if (missing.isNotEmpty) {
+      final byId = {for (final e in await _bundled()) e['id'] as String: e};
       await _db.batch((b) {
         for (final m in missing) {
           final e = byId[m.sourceId];
@@ -41,10 +48,23 @@ class Training {
               where: (t) => t.id.equals(m.id));
         }
       });
-      return;
     }
+    _metsChecked = import;
+  }
+
+  Future<List<Map<String, dynamic>>> _bundled() async =>
+      (jsonDecode(await rootBundle.loadString(_library)) as List).cast<Map<String, dynamic>>();
+
+  /// Copies the bundled library into the database once. No network.
+  /// shortcut: a newer free-exercise-db in a later app version is not merged in; add a version check then.
+  Future<void> _loadLibrary() async {
+    final existing = await (_db.select(_db.exercises)..where((e) => e.sourceId.isNotNull())
+          ..limit(1))
+        .get();
+    if (existing.isNotEmpty) return fillMets();
+    final raw = await _bundled();
     await _db.batch((b) => b.insertAll(_db.exercises, [
-          for (final e in raw.cast<Map<String, dynamic>>())
+          for (final e in raw)
             ExercisesCompanion.insert(
               sourceId: Value(e['id'] as String),
               name: e['name'] as String,

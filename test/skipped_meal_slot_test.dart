@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
+import 'package:rep_plate/screens/food_form_screen.dart';
 import 'package:rep_plate/screens/food_screen.dart';
 import 'package:rep_plate/screens/weekly_review_screen.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -105,6 +106,58 @@ void main() {
     }
   });
 
+  group('Undo of an add', () {
+    Future<int> add([int slot = dinner]) => app.foodLog.log(rice, grams: 100, at: at(11), slot: slot);
+
+    test('brings the skip back and tells listeners once', () async {
+      await app.foodLog.skip(day, dinner);
+      final id = await add();
+      var notified = 0;
+      app.addListener(() => notified++);
+      await app.foodLog.undoAdd([id]);
+      expect(await app.foodLog.entries(day), isEmpty);
+      expect(await app.foodLog.skippedOn(day), {dinner});
+      expect(notified, 1);
+    });
+
+    test('of a whole Saved Meal brings the skip back', () async {
+      await app.foodLog.skip(day, dinner);
+      final ids = await app.foodLog.logAll([(rice, 100), (rice, 50)], at: at(11), slot: dinner);
+      await app.foodLog.undoAdd(ids);
+      expect(await app.foodLog.skippedOn(day), {dinner});
+    });
+
+    for (final reversed in [true, false]) {
+      test('of two adds, ${reversed ? 'last' : 'first'} one first: the skip is back when the Meal Slot is empty', () async {
+        await app.foodLog.skip(day, dinner);
+        final ids = [await add(), await add()];
+        final order = reversed ? ids.reversed.toList() : ids;
+        await app.foodLog.undoAdd([order.first]);
+        expect(await app.foodLog.skippedOn(day), isEmpty);
+        await app.foodLog.undoAdd([order.last]);
+        expect(await app.foodLog.skippedOn(day), {dinner});
+      });
+    }
+
+    test('makes no skip where there was none', () async {
+      await app.foodLog.undoAdd([await add()]);
+      expect(await app.foodLog.skippedOn(day), isEmpty);
+      // The skip ended with an entry that the user deleted later.
+      await app.foodLog.skip(day, dinner);
+      await app.foodLog.delete(await add());
+      await app.foodLog.undoAdd([await add()]);
+      expect(await app.foodLog.skippedOn(day), isEmpty);
+    });
+
+    test('makes no skip for a removed Meal Slot', () async {
+      await app.foodLog.skip(day, dinner);
+      final id = await add();
+      await app.foodLog.removeMealSlot(dinner, moveTo: lunch);
+      await app.foodLog.undoAdd([id]);
+      expect(await app.foodLog.skippedOn(day), isEmpty);
+    });
+  });
+
   test('removing a Meal Slot removes its skips; entries that move clear the skips of their new slot', () async {
     await app.foodLog.log(rice, grams: 100, at: at(11), slot: lunch);
     await app.foodLog.skip(at(10), lunch);
@@ -149,7 +202,7 @@ void main() {
     await app.foodLog.skip(at(9), lunch);
     await app.foodLog.log(rice, grams: 100, at: at(9), slot: lunch); // cleared: not counted
     final r = await app.weeklyReview.current();
-    expect([for (final (slot, days) in r.skipped) (slot.name, days.map((d) => d.day).join(' '))], [
+    expect([for (final (:slot, :days) in r.skipped) (slot.name, days.map((d) => d.day).join(' '))], [
       ('Breakfast', '8 13'),
       ('Dinner', '7'),
     ]);
@@ -209,6 +262,15 @@ void main() {
     await tester.runAsync(() => app.foodLog.log(rice, grams: 100, at: at(11), slot: dinner));
     await settle(tester);
     expect(find.text('Skipped'), findsNothing);
+  });
+
+  testWidgets('Add food: Undo brings the skip back', (tester) async {
+    await tester.runAsync(() => app.foodLog.skip(day, dinner));
+    await open(tester, FoodPickerScreen(app: app, day: day, slot: dinner, now: at(11, 20)));
+    await tap(tester, find.byIcon(LucideIcons.plus).first);
+    expect(await tester.runAsync(() => app.foodLog.skippedOn(day)), isEmpty);
+    await tap(tester, find.text('Undo'));
+    expect(await tester.runAsync(() => app.foodLog.skippedOn(day)), {dinner});
   });
 
   testWidgets('skip is off for a Meal Slot with food', (tester) async {

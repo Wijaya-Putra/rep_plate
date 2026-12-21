@@ -10,7 +10,7 @@ import 'ui.dart';
 // Warning banner colors from the mockup; not shared tokens.
 
 const _rows = [
-  (DeleteCategory.foodEntries, 'Food entries', 'Everything logged in the Food diary'),
+  (DeleteCategory.foodEntries, 'Food entries', 'Everything logged in the Food diary, and Skipped Meal Slots'),
   (DeleteCategory.workouts, 'Workouts', 'Logged workouts and their Sets'),
   (DeleteCategory.weightEntries, 'Weight Entries', 'Everything in Measures'),
   (DeleteCategory.routines, 'Routines', 'Your saved Routines'),
@@ -21,7 +21,7 @@ const _dated = {DeleteCategory.foodEntries, DeleteCategory.workouts, DeleteCateg
 
 /// For each category: one record, many records, and its name in the list of what stays.
 const _nouns = {
-  DeleteCategory.foodEntries: ('food entry', 'food entries', 'food entries'),
+  DeleteCategory.foodEntries: ('food entry or skip', 'food entries and skips', 'food entries and skips'),
   DeleteCategory.workouts: ('workout', 'workouts', 'workouts'),
   DeleteCategory.weightEntries: ('Weight Entry', 'Weight Entries', 'weight'),
   DeleteCategory.routines: ('Routine', 'Routines', 'Routines'),
@@ -52,7 +52,7 @@ Future<bool> showDeleteSelected(BuildContext context, Map<DeleteCategory, int> c
     body: '$what. ${stays.isEmpty ? '' : '${stays[0].toUpperCase()}${stays.substring(1)} stay. '}'
         "This can't be undone.",
     confirm: 'Delete ${switch (counts.keys.toList()) {
-      [DeleteCategory.foodEntries] => countOf(total, 'entry', 'entries'),
+      [DeleteCategory.foodEntries] => countOf(total, 'record', 'records'),
       _ => single == null ? countOf(total, 'record', 'records') : countOf(total, single.$1, single.$2),
     }}',
     destructive: true,
@@ -109,7 +109,7 @@ class _DeleteDataScreenState extends State<DeleteDataScreen> {
       final ok = await showDeleteConfirm(
         context,
         title: 'Delete all data?',
-        body: 'This removes every food entry, workout, Routine, Weight Entry, your own foods and Saved Meals '
+        body: 'This removes every food entry, Skipped Meal Slot, workout, Routine, Weight Entry, your own foods and Saved Meals '
             "from this phone. It can't be undone.",
         confirm: 'Delete everything',
       );

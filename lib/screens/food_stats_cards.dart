@@ -288,14 +288,11 @@ class SugarCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final single = stats.days.length == 1;
-    final over = stats.daysOver, incomplete = stats.daysIncomplete;
+    final overDays = stats.overDays;
+    final over = overDays.length, incomplete = stats.daysIncomplete;
     final overText = single
         ? (over == 0 ? '' : 'Over the limit')
         : '$over ${over == 1 ? 'day' : 'days'} over the limit';
-    final overDays = {
-      for (final (d, s) in stats.days)
-        if (s != null && s.isOver(stats.limit)) d,
-    };
     return AppCard(
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

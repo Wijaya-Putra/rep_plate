@@ -163,6 +163,22 @@ void main() {
     ]);
   });
 
+  test('a Food with a Usual portion is picked and logged as that portion, before its last amount and Servings', () async {
+    final soto = await app.nutrition.addFood('Soto', FoodSource.label, {Nutrient.energyKcal: 100}, usualGrams: 85);
+    await app.nutrition.addServing(soto, '1 mangkuk', 300, weighed: false);
+    Future<(String, double, double?, DateTime?)> pick() async {
+      final p = (await app.foodLog.foodPicks()).single;
+      return (p.amountText, p.grams, p.kcal, p.lastUsed);
+    }
+
+    expect(await pick(), ('85 g', 85.0, 85.0, null));
+    await app.foodLog.log(soto, grams: 250, at: lunchTime, slot: slot['Lunch']!);
+    expect(await pick(), ('85 g', 85.0, 85.0, lunchTime));
+
+    final id = await app.foodLog.logPick((await app.foodLog.foodPicks()).single, at: lunchTime, slot: slot['Dinner']!);
+    expect((await app.foodLog.entries(today)).singleWhere((e) => e.id == id).amountText, '85 g');
+  });
+
   test('logging a pick keeps its Serving; deleting the entry undoes the add', () async {
     final rice = await app.nutrition.addFood('Nasi', FoodSource.label, {Nutrient.energyKcal: 180});
     await app.nutrition.addServing(rice, '1 piring', 200, weighed: false);

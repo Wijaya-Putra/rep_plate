@@ -49,14 +49,14 @@ Future<void> showMealSlotOptions(BuildContext context, AppLayer app,
         title: 'Save as Saved Meal',
         subtitle: items.isEmpty
             ? 'Needs at least one food in ${slot.name}'
-            : '${items.length} food${items.length == 1 ? '' : 's'}${leftOut.isEmpty ? '' : ' · ${capitalize(leftOut)} are left out'}',
+            : '${items.length} Food${items.length == 1 ? '' : 's'}${leftOut.isEmpty ? '' : ' · ${capitalize(leftOut)} are left out'}',
         onTap: items.isEmpty ? null : () => Navigator.pop(sheet, _Option.save),
       ),
       const ColoredBox(color: AppColors.divider, child: SizedBox(height: 1)),
       _OptionRow(
         icon: LucideIcons.copy,
         title: 'Copy a meal into ${slot.name}',
-        subtitle: canCopy ? 'From another day' : 'No food in the last 30 days',
+        subtitle: canCopy ? 'From another day' : 'No Food in the last 30 days',
         onTap: canCopy ? () => Navigator.pop(sheet, _Option.copy) : null,
       ),
       const SizedBox(height: 8),

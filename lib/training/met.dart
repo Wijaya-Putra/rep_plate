@@ -38,7 +38,8 @@ double builtInMet(String name, String? category) =>
     _cardioMet[name] ?? _categoryMet[category] ?? weightTrainingMet;
 
 /// How hard a custom Exercise is. Sets its MET.
-/// Compendium of Physical Activities: 3.5 is light calisthenics or resistance work, 8.0 is vigorous calisthenics.
+/// 3.5 is resistance training, 8-15 reps (code 02054) in the 2024 Adult Compendium of Physical Activities.
+/// 8.0 is vigorous calisthenics in the older Compendium; the 2024 edition has 7.5.
 enum Effort {
   light('Light', 3.5),
   moderate('Moderate', weightTrainingMet),

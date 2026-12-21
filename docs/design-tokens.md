@@ -13,7 +13,7 @@ Import `../design.dart` and `ui.dart` in screens. Do not hard-code colors; use `
 | border / divider / segmentTrack | #E2E8F0 / #F1F5F9 / #E2E6EE | rules + input border / rows in a card / segmented track |
 | destructive (+Tint, +Disabled) | #DC2626 (#FEE2E2, #FCA5A5) | delete |
 | success (+Tint) | #16A34A (#DCFCE7) | done set |
-| warning (+Tint, +Ink), sky | #F59E0B (#FEF3C7, #92400E), #0EA5E9 | Fat bar, carbs bar |
+| warning (+Tint, +Ink), sky | #F59E0B (#FEF3C7, #92400E), #0EA5E9 | Fat bar and bars over the Sugar Target, carbs bar |
 | superset (+Tint, +Ink) | #8B5CF6 (#EDE9FE, #6D28D9) | stripe and chip of a Superset |
 | scrim / scrimStrong / shadow | ink at 45 % / 50 % / 12 % | behind sheets and popups / shadow |
 | white / transparent | #FFFFFF / clear | text and icons on a filled or dark area |

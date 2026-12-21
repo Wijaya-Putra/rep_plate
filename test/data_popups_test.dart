@@ -221,15 +221,15 @@ void main() {
           fill: () => logFood(app, 'Lunch', at: [DateTime(2026, 11, 2), DateTime(2026, 11, 3)]));
       await tap(tester, find.text('Food entries'));
       await tap(tester, find.text('Delete selected'));
-      expect(find.text('Delete 2 food entries?'), findsOneWidget);
+      expect(find.text('Delete 2 food entries and skips?'), findsOneWidget);
       expect(
-          find.text("All food entries. Workouts, weight, Routines and your own foods stay. This can't be undone."),
+          find.text("All food entries and skips. Workouts, weight, Routines and your own foods stay. This can't be undone."),
           findsOneWidget);
       await tap(tester, find.text('Cancel'));
       expect(await tester.runAsync(() => app.foodLog.entries(DateTime(2026, 11, 2))), hasLength(1));
 
       await tap(tester, find.text('Delete selected'));
-      await tap(tester, find.text('Delete 2 entries'));
+      await tap(tester, find.text('Delete 2 records'));
       expect(await tester.runAsync(() => app.foodLog.entries(DateTime(2026, 11, 2))), isEmpty);
       expect(await tester.runAsync(app.nutrition.foods), hasLength(1));
     });
@@ -240,14 +240,14 @@ void main() {
       final context = tester.element(find.byType(SizedBox).first);
       showDeleteSelected(context, {DeleteCategory.foodEntries: 46}, range);
       await settle(tester);
-      expect(find.textContaining('All food entries from 1 Nov to 30 Nov 2026. '), findsOneWidget);
+      expect(find.textContaining('All food entries and skips from 1 Nov to 30 Nov 2026. '), findsOneWidget);
       await tap(tester, find.text('Cancel'));
       showDeleteSelected(
           context, {DeleteCategory.routines: 3, DeleteCategory.workouts: 1, DeleteCategory.foodEntries: 46}, range);
       await settle(tester);
       expect(find.text('Delete 50 records?'), findsOneWidget);
       expect(
-          find.text('46 food entries and 1 workout from 1 Nov to 30 Nov 2026, and 3 Routines. '
+          find.text('46 food entries and skips and 1 workout from 1 Nov to 30 Nov 2026, and 3 Routines. '
               "Weight and your own foods stay. This can't be undone."),
           findsOneWidget);
     });
