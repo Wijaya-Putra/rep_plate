@@ -141,4 +141,30 @@ void main() {
     expect((await app.routines.routine(1)).icon, RoutineIcon.dumbbell);
     await app.close();
   });
+
+  test('v17 settings survive the upgrade to v18; Calories Burnt count in the calories left, the Sugar Target is 50 g', () async {
+    final file = await _oldDatabase(dir, 17, [
+      'ALTER TABLE app_settings_rows DROP COLUMN add_burnt_to_left',
+      'ALTER TABLE app_settings_rows DROP COLUMN sugar_target_g',
+      'INSERT INTO app_settings_rows (id, default_rest_seconds) VALUES (1, 120)',
+    ]);
+    final app = AppLayer(AppDatabase(NativeDatabase(file)));
+    final s = await app.settings.read();
+    expect((s.defaultRest.inSeconds, s.addBurntToLeft, s.sugarTargetG), (120, true, 50));
+    await app.close();
+  });
+
+  test('a v17 database gets Skipped Meal Slots; its entries stay', () async {
+    final file = await _oldDatabase(dir, 17, [
+      'DROP TABLE skipped_meal_slots',
+      'INSERT INTO food_log_entries (food_name, source, grams, eaten_at, slot, energy_kcal) '
+          "VALUES ('Nasi', 0, 100, ${DateTime(2026, 12, 10, 12).millisecondsSinceEpoch ~/ 1000}, 1, 180)",
+    ]);
+    final app = AppLayer(AppDatabase(NativeDatabase(file)));
+    final day = DateTime(2026, 12, 10);
+    expect((await app.foodLog.entries(day)).single.foodName, 'Nasi');
+    await app.foodLog.skip(day, 2);
+    expect(await app.foodLog.skippedOn(day), {2});
+    await app.close();
+  });
 }

@@ -5,9 +5,11 @@ import '../dates.dart';
 import '../nutrition/nutrition.dart';
 import '../settings.dart';
 import 'accuracy.dart';
+import 'sugar.dart';
 import 'tables.dart';
 
 export 'accuracy.dart';
+export 'sugar.dart';
 export '../database.dart' show MealSlot;
 export 'tables.dart' show defaultMealSlots;
 
@@ -58,8 +60,8 @@ class FoodDay {
   final List<(MealSlot, List<FoodLogEntry>)> groups;
 }
 
-/// A Food in Add food, with the amount of its newest entry.
-/// A Food that was never logged gets its first Serving, else 100 g.
+/// A Food in Add food, with the amount that a one-tap add logs: its Usual portion, else the amount of its newest entry,
+/// else its first Serving, else 100 g.
 class FoodPick {
   const FoodPick(this.food, this.serving, {double? count, this.lastUsed}) : count = count ?? (serving == null ? 100 : 1);
   final Food food;
@@ -82,6 +84,9 @@ class FoodPick {
   String get amountText => '${formatAmount(count)} ${serving == null ? 'g' : count == 1 ? 'serving' : 'servings'}';
 }
 
+/// A Skipped Meal Slot over a period, with the days it was skipped, oldest first.
+typedef SkippedMealSlot = ({MealSlot slot, List<DateTime> days});
+
 enum FoodPeriod { day, week, month }
 
 /// Food Log Entries and the day view.
@@ -91,6 +96,10 @@ class FoodLog {
   final AppDatabase _db;
   final void Function() _changed;
   final Settings _settings;
+
+  /// The skip that each added entry cleared, by entry id, so that [undoAdd] can bring it back. Not stored: Undo is
+  /// only offered right after the add.
+  final _clearedSkips = <int, ({DateTime day, int slot})>{};
 
   /// True after the first Food Log Entry: Home then stops its first-day view.
   Future<bool> hasEntries() async => (await (_db.select(_db.foodLogEntries)..limit(1)).get()).isNotEmpty;
@@ -116,9 +125,22 @@ class FoodLog {
     return ids;
   }
 
+  /// The one place that puts an entry into a Meal Slot (besides [removeMealSlot]): adds [row], or writes it to the entry [id].
+  /// It clears the skip of the Meal Slot on that day. Returns the entry id.
   /// No [_changed]: inside a transaction, a listener's query would run on the closed transaction.
-  Future<int> _insert(Food food, double grams, DateTime at, int slot) =>
-      _db.into(_db.foodLogEntries).insert(RawValuesInsertable({
+  Future<int> _put(Insertable<FoodLogEntryRow> row, {int? id, required DateTime at, required int slot}) =>
+      _db.transaction(() async {
+        final cleared = await _clearSkip(at, slot) > 0;
+        if (id == null) {
+          final added = await _db.into(_db.foodLogEntries).insert(row);
+          if (cleared) _clearedSkips[added] = (day: dateOnly(at), slot: slot);
+          return added;
+        }
+        await (_db.update(_db.foodLogEntries)..where((e) => e.id.equals(id))).write(row);
+        return id;
+      });
+
+  Future<int> _insert(Food food, double grams, DateTime at, int slot) => _put(at: at, slot: slot, RawValuesInsertable({
         ...FoodLogEntriesCompanion.insert(
           foodId: Value(food.id),
           foodName: food.name,
@@ -132,13 +154,13 @@ class FoodLog {
 
   /// Logs typed [totals], with no Food. Calories are required; an absent macro is N/A.
   Future<int> quickAdd(String name, Nutrients totals, {required DateTime at, required int slot}) async {
-    final id = await _db.into(_db.foodLogEntries).insert(_quickAddRow(name, totals, at, slot));
+    final id = await _put(_quickAddRow(name, totals, at, slot), at: at, slot: slot);
     _changed();
     return id;
   }
 
   Future<void> updateQuickAdd(int id, String name, Nutrients totals, {required DateTime at, required int slot}) async {
-    await (_db.update(_db.foodLogEntries)..where((e) => e.id.equals(id))).write(_quickAddRow(name, totals, at, slot));
+    await _put(_quickAddRow(name, totals, at, slot), id: id, at: at, slot: slot);
     _changed();
   }
 
@@ -178,8 +200,8 @@ class FoodLog {
       if (old.grams != grams) {
         await (_db.delete(_db.entryServings)..where((s) => s.entryId.equals(id))).go();
       }
-      await (_db.update(_db.foodLogEntries)..where((e) => e.id.equals(id)))
-          .write(FoodLogEntriesCompanion(grams: Value(grams), eatenAt: Value(at), slot: Value(slot)));
+      await _put(FoodLogEntriesCompanion(grams: Value(grams), eatenAt: Value(at), slot: Value(slot)),
+          id: id, at: at, slot: slot);
     });
     _changed();
   }
@@ -199,16 +221,17 @@ class FoodLog {
           name: serving?.name ?? row!.name,
           count: count,
           weighed: serving?.weighed ?? row!.weighed));
-      await (_db.update(_db.foodLogEntries)..where((e) => e.id.equals(id)))
-          .write(FoodLogEntriesCompanion(grams: Value(each * count), eatenAt: Value(at), slot: Value(slot)));
+      await _put(FoodLogEntriesCompanion(grams: Value(each * count), eatenAt: Value(at), slot: Value(slot)),
+          id: id, at: at, slot: slot);
     });
     _changed();
   }
 
   /// Changes a Food. [usualGrams] replaces the Usual portion (null clears it). With [applyToPastEntries], its logged entries take the new name and values;
-  /// without it, they keep the copy from log time.
+  /// without it, they keep the copy from log time. With [fillMissingSugar], its entries of every day that have no
+  /// sugar value take the new one; the rest of their copy stays.
   Future<void> editFood(int foodId, String name, FoodSource source, Nutrients per100g,
-      {required bool applyToPastEntries, double? usualGrams}) async {
+      {required bool applyToPastEntries, double? usualGrams, bool fillMissingSugar = false}) async {
     await _db.transaction(() async {
       await (_db.update(_db.foods)..where((f) => f.id.equals(foodId))).write(RawValuesInsertable({
         ...FoodsCompanion(name: Value(name), source: Value(source), usualGrams: Value(usualGrams)).toColumns(true),
@@ -221,9 +244,24 @@ class FoodLog {
           ...nutrientColumns(per100g),
         }));
       }
+      final sugar = per100g[Nutrient.sugarG];
+      if (fillMissingSugar && sugar != null) await _fillSugar(sugar, (e) => e.foodId.equals(foodId));
     });
     _changed();
   }
+
+  /// Gives [per100g] grams of sugar to the entries of a deleted Food: those of every day with the logged name and
+  /// source of [entry], and no sugar value.
+  Future<void> addSugarToEntries(FoodLogEntry entry, double per100g) async {
+    await _fillSugar(per100g,
+        (e) => e.foodId.isNull() & e.foodName.equals(entry.foodName) & e.source.equalsValue(entry.source));
+    _changed();
+  }
+
+  /// Only an N/A sugar value is filled, so no logged value changes.
+  Future<void> _fillSugar(double sugarG, Expression<bool> Function($FoodLogEntriesTable e) of) =>
+      (_db.update(_db.foodLogEntries)..where((e) => e.sugarG.isNull() & of(e)))
+          .write(FoodLogEntriesCompanion(sugarG: Value(sugarG)));
 
   /// Deletes a Food with its Servings and takes it out of Saved Meals and Recipes.
   /// Past entries keep their copy of its name and values.
@@ -258,6 +296,7 @@ class FoodLog {
           final food = Food(f.id, f.name, f.source, nutrientsOf(f), usualGrams: f.usualGrams);
           final own = servings.where((s) => s.foodId == f.id).map((s) => Serving(s.id, s.name, s.grams, s.weighed));
           final last = lastOf[f.id];
+          if (f.usualGrams != null) return FoodPick(food, null, count: f.usualGrams, lastUsed: last?.at);
           if (last == null) return FoodPick(food, own.firstOrNull);
           // A Serving that was deleted or renamed since then is logged in grams.
           final serving = own.where((s) => s.name == last.serving?.name).firstOrNull;
@@ -266,17 +305,79 @@ class FoodLog {
     ];
   }
 
-  /// Logs the amount of [pick] and returns the entry id. Undo it with [delete].
+  /// Logs the amount of [pick] and returns the entry id. Undo it with [undoAdd].
   Future<int> logPick(FoodPick pick, {required DateTime at, required int slot}) => pick.serving == null
       ? log(pick.food, grams: pick.grams, at: at, slot: slot)
       : logServing(pick.food, pick.serving!, count: pick.count, at: at, slot: slot);
 
   Future<void> delete(int id) async {
+    await _delete(id);
+    _changed();
+  }
+
+  /// True when there was an entry [id].
+  Future<bool> _delete(int id) => _db.transaction(() async {
+        _clearedSkips.remove(id);
+        await (_db.delete(_db.entryServings)..where((s) => s.entryId.equals(id))).go();
+        return await (_db.delete(_db.foodLogEntries)..where((e) => e.id.equals(id))).go() > 0;
+      });
+
+  /// Takes back the adds of the entries [ids]. A skip that they cleared comes back when its Meal Slot is empty again.
+  Future<void> undoAdd(List<int> ids) async {
     await _db.transaction(() async {
-      await (_db.delete(_db.entryServings)..where((s) => s.entryId.equals(id))).go();
-      await (_db.delete(_db.foodLogEntries)..where((e) => e.id.equals(id))).go();
+      for (final id in ids) {
+        final skip = _clearedSkips[id];
+        if (!await _delete(id) || skip == null) continue;
+        final other = (await entries(skip.day)).where((e) => e.slotId == skip.slot).firstOrNull;
+        if (other != null) {
+          _clearedSkips[other.id] = skip; // Undo of the last one brings the skip back.
+        } else if ((await mealSlots()).any((s) => s.id == skip.slot)) {
+          await _markSkipped(skip.day, skip.slot);
+        }
+      }
     });
     _changed();
+  }
+
+  /// Marks the Meal Slot as skipped on [day]. Only an empty Meal Slot can be skipped.
+  Future<void> skip(DateTime day, int slot) async {
+    await _db.transaction(() async {
+      if ((await entries(day)).any((e) => e.slotId == slot)) throw StateError('Meal Slot $slot has entries on $day');
+      await _markSkipped(day, slot);
+    });
+    _changed();
+  }
+
+  Future<void> _markSkipped(DateTime day, int slot) => _db.into(_db.skippedMealSlots).insert(
+      SkippedMealSlotsCompanion.insert(day: dateOnly(day), slot: slot),
+      mode: InsertMode.insertOrIgnore);
+
+  Future<void> undoSkip(DateTime day, int slot) async {
+    await _clearSkip(day, slot);
+    _changed();
+  }
+
+  /// Returns the number of skips cleared: 0 or 1.
+  Future<int> _clearSkip(DateTime at, int slot) => (_db.delete(_db.skippedMealSlots)
+        ..where((s) => s.day.equals(dateOnly(at)) & s.slot.equals(slot)))
+      .go();
+
+  /// Ids of the Meal Slots skipped on [day].
+  Future<Set<int>> skippedOn(DateTime day) async {
+    final rows = await (_db.select(_db.skippedMealSlots)..where((s) => s.day.equals(dateOnly(day)))).get();
+    return {for (final r in rows) r.slot};
+  }
+
+  /// The Skipped Meal Slots from [start] up to, not including, [end], in the user's order.
+  Future<List<SkippedMealSlot>> skippedIn(DateTime start, DateTime end) async {
+    final rows = await (_db.select(_db.skippedMealSlots)
+          ..where((s) => s.day.isBiggerOrEqualValue(start) & s.day.isSmallerThanValue(end))
+          ..orderBy([(s) => OrderingTerm.asc(s.day)]))
+        .get();
+    return [
+      for (final slot in await mealSlots())
+        if (rows.any((r) => r.slot == slot.id)) (slot: slot, days: [for (final r in rows) if (r.slot == slot.id) r.day]),
+    ];
   }
 
   /// Entries eaten on the calendar day of [day], in time order.
@@ -355,6 +456,19 @@ class FoodLog {
     ];
   }
 
+  /// Sugar of each day of the day, week or month of [anchor]; null for a day with no entry.
+  Future<List<(DateTime, SugarTotal?)>> sugarByDay(FoodPeriod period, DateTime anchor) async {
+    final (start, end) = await _range(period, anchor);
+    final byDay = <DateTime, List<FoodLogEntry>>{};
+    for (final e in await _entriesIn(start, end)) {
+      byDay.putIfAbsent(dateOnly(e.at), () => []).add(e);
+    }
+    return [
+      for (var d = start; d.isBefore(end); d = DateTime(d.year, d.month, d.day + 1))
+        (d, byDay[d] == null ? null : sugarOf(byDay[d]!)),
+    ];
+  }
+
   Future<List<FoodLogEntry>> _entriesIn(DateTime start, DateTime end) async {
     final rows = await ((_db.select(_db.foodLogEntries)
           ..where((e) => e.eatenAt.isBiggerOrEqualValue(start) & e.eatenAt.isSmallerThanValue(end))
@@ -390,10 +504,11 @@ class FoodLog {
   Future<void> _copy(SimpleSelectStatement<$FoodLogEntriesTable, FoodLogEntryRow> query, DateTime to, {int? slot}) async {
     await _db.transaction(() async {
       for (final r in await query.get()) {
-        final id = await _db.into(_db.foodLogEntries).insert(r.toCompanion(false).copyWith(
-            id: const Value.absent(),
-            slot: Value(slot ?? r.slot),
-            eatenAt: Value(DateTime(to.year, to.month, to.day, r.eatenAt.hour, r.eatenAt.minute, r.eatenAt.second))));
+        final at = DateTime(to.year, to.month, to.day, r.eatenAt.hour, r.eatenAt.minute, r.eatenAt.second);
+        final id = await _put(
+            r.toCompanion(false).copyWith(id: const Value.absent(), slot: Value(slot ?? r.slot), eatenAt: Value(at)),
+            at: at,
+            slot: slot ?? r.slot);
         final s = await (_db.select(_db.entryServings)..where((s) => s.entryId.equals(r.id))).getSingleOrNull();
         if (s != null) await _db.into(_db.entryServings).insert(s.copyWith(entryId: id));
       }
@@ -405,6 +520,8 @@ class FoodLog {
   Future<Map<Nutrient, NutrientTotal>> dayTotals(DateTime day) async =>
       totalsOf((await entries(day)).map((e) => e.amounts));
 
+  /// Sugar of the day, with the Foods that have no sugar value.
+  Future<SugarTotal> sugarOn(DateTime day) async => sugarOf(await entries(day));
 
   /// "1,850 kcal · 88 % from High-accuracy entries". Entries with N/A energy count for neither side.
   Future<String> dayLine(DateTime day) async {
@@ -453,7 +570,7 @@ class FoodLog {
     return (await q.getSingle()).read(n)!;
   }
 
-  /// Removes a Meal Slot. Its entries move to [moveTo], which is required when it has entries.
+  /// Removes a Meal Slot with its skips. Its entries move to [moveTo], which is required when it has entries.
   Future<void> removeMealSlot(int id, {int? moveTo}) async {
     final slots = await mealSlots();
     if (slots.length <= 1) throw ArgumentError('The last Meal Slot cannot be removed');
@@ -464,9 +581,15 @@ class FoodLog {
       if (moveTo == null) {
         if (await entryCount(id) > 0) throw ArgumentError.notNull('moveTo');
       } else {
+        // All entries at once, so not one by one through [_put].
+        final moved = await (_db.select(_db.foodLogEntries)..where((e) => e.slot.equals(id))).get();
+        for (final day in {for (final e in moved) dateOnly(e.eatenAt)}) {
+          await _clearSkip(day, moveTo);
+        }
         await (_db.update(_db.foodLogEntries)..where((e) => e.slot.equals(id)))
             .write(FoodLogEntriesCompanion(slot: Value(moveTo)));
       }
+      await (_db.delete(_db.skippedMealSlots)..where((s) => s.slot.equals(id))).go();
       await (_db.delete(_db.mealSlots)..where((s) => s.id.equals(id))).go();
     });
     _changed();

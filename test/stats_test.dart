@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rep_plate/app_layer.dart';
@@ -122,10 +124,100 @@ void main() {
     expect(await kcalOf(setSeconds: 3600, clockMinutes: 30), closeTo(9.8 * 80, 0.01));
   });
 
+  test('a custom Exercise uses the MET of its Effort in Calories Burnt; Moderate is the default', () async {
+    Future<double> hourOf(Exercise exercise) async {
+      final w = await app.workoutLog.startWorkout();
+      final e = await app.workoutLog.addExercise(w, exercise.id);
+      await app.workoutLog.addSet(e, type: SetType.normal, durationSeconds: 3600);
+      clock.time = clock.time.add(const Duration(hours: 1));
+      await app.workoutLog.finishWorkout(w, tickAll: true);
+      return (await app.trainingStats.summary(w)).caloriesBurnt!;
+    }
+
+    Future<Exercise> custom(String name, Effort effort) =>
+        app.training.createExercise(name: name, type: ExerciseType.duration, effort: effort);
+
+    // One hour at 80 kg: MET 3.5, 5.0 and 8.0.
+    final light = await custom('Tai chi', Effort.light);
+    expect(await hourOf(light), closeTo(280, 0.01));
+    expect(await hourOf(await custom('Hula hoop', Effort.moderate)), closeTo(400, 0.01));
+    expect(await hourOf(await custom('Battle ropes', Effort.vigorous)), closeTo(640, 0.01));
+    final standard = await app.training.createExercise(name: 'Default', type: ExerciseType.duration);
+    expect(await hourOf(standard), closeTo(400, 0.01));
+
+    final harder =
+        await app.training.updateExercise(light.id, name: 'Tai chi', type: light.type, effort: Effort.vigorous);
+    expect(await hourOf(harder), closeTo(640, 0.01));
+    final renamed = await app.training.updateExercise(light.id, name: 'Fast tai chi', type: light.type);
+    expect(await hourOf(renamed), closeTo(640, 0.01), reason: 'an edit without an Effort keeps the old one');
+  });
+
   test('every built-in Exercise has its own MET', () async {
     final all = await app.training.exercises();
     expect(all.every((e) => e.met != null && e.met! > 0), isTrue);
     expect(all.map((e) => e.met).toSet().length, greaterThan(5));
+  });
+
+  group('a library from before MET existed: every estimate has the right MET, a typed value stays', () {
+    late AppDatabase db;
+    late AppLayer phone;
+    late int run, typed;
+    setUp(() async {
+      db = AppDatabase(NativeDatabase.memory());
+      phone = AppLayer(db, clock: clock);
+      await phone.saveProfile((await app.profile())!);
+      final treadmill = (await phone.training.exercises(query: 'Running, Treadmill')).single;
+      Future<int> hour() async {
+        final w = await phone.workoutLog.startWorkout();
+        final e = await phone.workoutLog.addExercise(w, treadmill.id);
+        await phone.workoutLog.addSet(e, durationSeconds: 3600);
+        clock.time = clock.time.add(const Duration(hours: 1));
+        await phone.workoutLog.finishWorkout(w, tickAll: true);
+        return w;
+      }
+
+      run = await hour();
+      typed = await hour();
+      await phone.workoutLog.setCaloriesBurnt(typed, 123);
+    });
+    tearDown(() => phone.close());
+
+    // One hour at 80 kg and MET 9.8.
+    final estimates = <String, Future<double?> Function(AppLayer)>{
+      'the summary': (a) async => (await a.trainingStats.summary(run)).caloriesBurnt,
+      'a new duration': (a) async => (await a.trainingStats.estimateFor(run, const Duration(hours: 1)))?.toDouble(),
+      'the day': (a) async => await a.trainingStats.caloriesBurntOn(DateTime(2026, 12, 7)) - 123,
+      'the recent Workouts': (a) async =>
+          (await a.trainingStats.recent()).firstWhere((r) => r.workout.id == run).summary.caloriesBurnt,
+    };
+    for (final MapEntry(key: name, value: estimate) in estimates.entries) {
+      test('$name after an upgrade', () async {
+        await db.customStatement('UPDATE exercises SET met = NULL');
+        final upgraded = AppLayer(db, clock: clock);
+        expect(await estimate(upgraded), closeTo(784, 0.01));
+        expect((await upgraded.trainingStats.summary(typed)).caloriesBurnt, 123);
+      });
+
+      test('$name after the import of an old backup, without a restart', () async {
+        final backup = jsonDecode(await phone.backup.export()) as Map<String, dynamic>;
+        for (final row in backup['tables']['exercises'] as List) {
+          (row as Map).remove('met');
+        }
+        expect(await estimate(phone), closeTo(784, 0.01)); // the METs were filled before the import
+        await phone.backup.import(jsonEncode(backup));
+        expect(await estimate(phone), closeTo(784, 0.01));
+        expect((await phone.trainingStats.summary(typed)).caloriesBurnt, 123);
+      });
+    }
+  });
+
+  test('the Exercise library is there after the import of a backup from before it was opened', () async {
+    final empty = AppLayer(AppDatabase(NativeDatabase.memory()), clock: clock);
+    addTearDown(empty.close);
+    final backup = await empty.backup.export();
+    expect(await app.training.exercises(), isNotEmpty);
+    await app.backup.import(backup);
+    expect(await app.training.exercises(), isNotEmpty);
   });
 
   test('a typed Calories Burnt replaces the estimate, clears back to it, and leaves the Calorie Target alone',

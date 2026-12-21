@@ -14,6 +14,16 @@ import 'quick_add_screen.dart';
 import 'saved_meals_screen.dart';
 import 'ui.dart';
 
+/// The short name of [source], such as "TKPI".
+String sourceName(FoodSource source) => switch (source) {
+      FoodSource.label => 'Label',
+      FoodSource.estimate => 'Estimate',
+      FoodSource.mealPhoto => 'Meal photo',
+      FoodSource.tkpi => 'TKPI',
+      FoodSource.barcode => 'Barcode',
+      FoodSource.quickAdd => 'Quick add', // Only an entry has this source.
+    };
+
 /// Add food: search the user's Foods, shortcuts, the recent ones, then the other saved ones. Each Food has a
 /// one-tap add with Undo.
 /// Logs on [day] (default today) into the Meal Slot [slot] (default from the time of day).
@@ -164,9 +174,7 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
   /// The message can outlive this screen, so this also works after Done.
   Future<void> _undo(List<int> ids, ShadToasterState toaster) async {
     toaster.hide();
-    for (final id in ids) {
-      await app.foodLog.delete(id);
-    }
+    await app.foodLog.undoAdd(ids);
     if (mounted) setState(() => _added.removeWhere((a) => ids.contains(a.id)));
   }
 
@@ -251,16 +259,7 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(color: AppColors.divider, borderRadius: BorderRadius.circular(999)),
-                    child: Text(
-                        switch (f.source) {
-                          FoodSource.label => 'Label',
-                          FoodSource.estimate => 'Estimate',
-                          FoodSource.mealPhoto => 'Meal photo',
-                          FoodSource.tkpi => 'TKPI',
-                          FoodSource.barcode => 'Barcode',
-                          FoodSource.quickAdd => 'Quick add', // No Food has this source.
-                        },
-                        style: AppText.caption.copyWith(fontWeight: FontWeight.w600)),
+                    child: Text(sourceName(f.source), style: AppText.caption.copyWith(fontWeight: FontWeight.w600)),
                   ),
               ]),
               const SizedBox(height: 2),
@@ -458,7 +457,11 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
 
 /// Creates a Food by hand, or edits [food]. An empty nutrient field is N/A. Pops with the new Food.
 class FoodFormScreen extends StatefulWidget {
-  const FoodFormScreen({super.key, required this.app, this.food, this.draft, this.save = 'Save and log it'});
+  const FoodFormScreen({super.key, required this.app, this.food, this.draft, this.save = 'Save and log it', this.addingSugar = false});
+
+  /// Opened by an "Add sugar" link: the Sugar field shows below the macros and has the focus. On save, the entries
+  /// of [food] of every day that have no sugar value take it.
+  final bool addingSugar;
 
   /// The label of the button that makes a new Food.
   final String save;
@@ -536,7 +539,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
     if (old != null) {
       await widget.app.foodLog
           .editFood(old.id, _name.text.trim(), _source, values,
-              applyToPastEntries: _applyToPastEntries, usualGrams: parseNumber(_usual.text));
+              applyToPastEntries: _applyToPastEntries, usualGrams: parseNumber(_usual.text), fillMissingSugar: widget.addingSugar);
       if (mounted) Navigator.of(context).pop();
       return;
     }
@@ -548,13 +551,14 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
 
   static const _main = [Nutrient.energyKcal, Nutrient.proteinG, Nutrient.carbohydrateG, Nutrient.fatG];
 
-  Widget _field(Nutrient n, {String? unit, String? label}) => Padding(
+  Widget _field(Nutrient n, {String? unit, String? label, bool autofocus = false}) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: appFormField(
           label ?? '${n.label} (${n.unit})',
           _values[n]!,
           unit: unit,
           placeholder: 'N/A',
+          autofocus: autofocus,
           keyboardType: decimalKeyboard,
           validator: (s) {
             if (s.trim().isEmpty) return null;
@@ -611,6 +615,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
               const SizedBox(width: 8),
               Expanded(child: _field(Nutrient.fatG, unit: 'g', label: 'Fat')),
             ]),
+            if (widget.addingSugar) _field(Nutrient.sugarG, unit: 'g per 100 g', label: 'Sugar', autofocus: true),
             appFormField('Usual portion', _usual,
                 unit: 'g',
                 placeholder: 'Optional',
@@ -660,7 +665,8 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(children: [
-                    for (final n in Nutrient.values.where((n) => !_main.contains(n))) _field(n, unit: n.unit, label: n.label),
+                    for (final n in Nutrient.values.where((n) => !_main.contains(n) && !(widget.addingSugar && n == Nutrient.sugarG)))
+                      _field(n, unit: n.unit, label: n.label),
                   ]),
                 ),
               ),

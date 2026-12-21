@@ -36,3 +36,19 @@ const _cardioMet = {
 /// The hidden MET of a built-in library Exercise.
 double builtInMet(String name, String? category) =>
     _cardioMet[name] ?? _categoryMet[category] ?? weightTrainingMet;
+
+/// How hard a custom Exercise is. Sets its MET.
+/// 3.5 is resistance training, 8-15 reps (code 02054) in the 2024 Adult Compendium of Physical Activities.
+/// 8.0 is vigorous calisthenics in the older Compendium; the 2024 edition has 7.5.
+enum Effort {
+  light('Light', 3.5),
+  moderate('Moderate', weightTrainingMet),
+  vigorous('Vigorous', 8.0);
+
+  const Effort(this.label, this.met);
+  final String label;
+  final double met;
+
+  /// The Effort of a stored MET. A custom Exercise from before Effort existed has none and counts as Moderate.
+  static Effort ofMet(double? met) => values.firstWhere((e) => e.met == met, orElse: () => moderate);
+}

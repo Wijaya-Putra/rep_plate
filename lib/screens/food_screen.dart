@@ -4,7 +4,6 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../app_layer.dart';
 import '../dates.dart';
 import '../design.dart';
-import 'copy_meal_sheet.dart';
 import 'day_picker_sheet.dart';
 import '../eating_window/eating_window.dart';
 import '../eating_window/fasting.dart';
@@ -14,9 +13,11 @@ import 'food_log_screen.dart';
 import 'food_stats_cards.dart';
 import 'format_home.dart';
 import 'scan_label_screen.dart';
+import 'meal_slot_options_sheet.dart';
 import 'meal_slots_screen.dart';
 import 'quick_add_screen.dart';
 import 'foods_screen.dart';
+import 'sugar_incomplete_sheet.dart';
 import 'ui.dart';
 
 /// Food tab: white header with Saved Meals and Meal Slots, a Diary / Stats toggle, then the view.
@@ -112,6 +113,9 @@ class FoodDailyState extends State<FoodDaily> {
   /// The Eating Window when on; entries outside it get a soft marker.
   EatingWindow? _window;
 
+  /// Ids of the Meal Slots skipped on [_day].
+  Set<int> _skipped = const {};
+
   @override
   void initState() {
     super.initState();
@@ -132,6 +136,7 @@ class FoodDailyState extends State<FoodDaily> {
         app.foodLog.recentDays(_day),
         app.settings.read(),
         app.foodLog.lastEatenBefore(widget.now ?? DateTime.now()),
+        app.foodLog.skippedOn(_day),
       ]);
 
   void _reload() => setState(() {
@@ -202,9 +207,10 @@ class FoodDailyState extends State<FoodDaily> {
     );
   }
 
-  Widget _summary(double eaten, double burnt, int? target, AppSettings? settings, DateTime? lastEaten) {
-    final available = target == null ? null : target + burnt;
-    final left = available == null ? null : available - eaten;
+  Widget _summary(List<FoodLogEntry> entries, double eaten, double burnt, int? target, AppSettings settings, DateTime? lastEaten) {
+    final sugar = sugarOf(entries);
+    final available = target == null ? null : settings.caloriesAvailable(target, burnt: burnt);
+    final left = target == null ? null : settings.caloriesLeft(target, burnt: burnt, eaten: eaten);
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
       decoration: const BoxDecoration(
@@ -226,9 +232,77 @@ class FoodDailyState extends State<FoodDaily> {
             padding: const EdgeInsets.only(top: 8),
             child: AppProgressBar(eaten / available, track: AppColors.border),
           ),
-        if (settings != null && settings.eatingWindowOn) _windowLine(settings.eatingWindow, lastEaten),
+        if (settings.eatingWindowOn) _windowLine(settings.eatingWindow, lastEaten),
+        _numberRow(totalsOf(entries.map((e) => e.amounts)), sugar, settings.sugarTargetG),
+        if (sugar.incomplete)
+          Semantics(
+            button: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => showSugarIncomplete(context, app, _day, now: widget.now),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(_incompleteText(sugar), style: AppText.caption),
+              ),
+            ),
+          ),
       ]),
     );
+  }
+
+  /// Carbs, Sugar, Protein and Fat of the day. Sugar is amber over the Sugar Target.
+  /// A total that leaves out N/A values shows how many below it; for sugar, the "Sugar incomplete" line does that.
+  Widget _numberRow(Map<Nutrient, NutrientTotal> totals, SugarTotal sugar, int limit) {
+    String text(Nutrient n) =>
+        totals[n]!.valueCount == 0 && totals[n]!.naCount > 0 ? 'N/A' : '${formatAmount(totals[n]!.sum)} g';
+    int leftOut(Nutrient n) => totals[n]!.valueCount == 0 ? 0 : totals[n]!.naCount;
+    final anyLeftOut = [Nutrient.carbohydrateG, Nutrient.proteinG, Nutrient.fatG].any((n) => leftOut(n) > 0);
+    // In every cell or in none, and always one line, so that the numbers stay on one height.
+    Widget marker(int na) => SizedBox(
+          height: MediaQuery.textScalerOf(context).scale(16),
+          child: na == 0
+              ? null
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text('$na N/A', style: AppText.caption.copyWith(fontSize: 11)),
+                ),
+        );
+    Widget cell(String label, String value, {bool over = false, int flex = 4, int na = 0}) => Expanded(
+          flex: flex,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label,
+                style: AppText.caption.copyWith(
+                    fontSize: 11,
+                    color: over ? AppColors.warningDeep : null,
+                    fontWeight: over ? FontWeight.w600 : null)),
+            Text(value,
+                style: AppText.cardTitle.copyWith(
+                    fontWeight: FontWeight.w700, color: over ? AppColors.warningDeep : AppColors.ink)),
+            if (anyLeftOut) marker(na),
+          ]),
+        );
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.end, spacing: 8, children: [
+        cell('Carbs', text(Nutrient.carbohydrateG), na: leftOut(Nutrient.carbohydrateG)),
+        // Wider, so that its label stays on one line.
+        cell('Sugar · limit $limit', '${formatAmount(sugar.grams)} g', over: sugar.isOver(limit), flex: 5),
+        cell('Protein', text(Nutrient.proteinG), na: leftOut(Nutrient.proteinG)),
+        cell('Fat', text(Nutrient.fatG), na: leftOut(Nutrient.fatG)),
+      ]),
+    );
+  }
+
+  /// "Sugar incomplete · 2 Foods and 1 Quick Add have no sugar value".
+  String _incompleteText(SugarTotal sugar) {
+    final foods = sugar.foods.length, quick = sugar.quickAdds;
+    final what = [
+      if (foods > 0) '$foods ${foods == 1 ? 'Food' : 'Foods'}',
+      if (quick > 0) '$quick ${quick == 1 ? 'Quick Add' : 'Quick Adds'}',
+    ].join(' and ');
+    return 'Sugar incomplete · $what ${foods + quick == 1 ? 'has' : 'have'} no sugar value';
   }
 
   /// "Eating Window 12:00 - 20:00 - fasting 14:20"; the fast only shows for today.
@@ -268,30 +342,33 @@ class FoodDailyState extends State<FoodDaily> {
             width: 44, height: 44, child: Icon(LucideIcons.plus, size: 22, color: AppColors.primary)),
       );
 
-  Widget _copyButton(MealSlot slot) => Semantics(
+  Widget _optionsButton(MealSlot slot, bool canCopy) => Semantics(
         button: true,
-        label: 'Copy a meal into ${slot.name}',
+        label: '${slot.name} options',
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => showCopyMeal(context, app, day: _day, slot: slot.id, today: _today),
-          child: const SizedBox(width: 44, height: 44, child: Icon(LucideIcons.copy, size: 20, color: AppColors.inkMuted)),
+          onTap: () => showMealSlotOptions(context, app, day: _day, slot: slot, today: _today, canCopy: canCopy),
+          child: const SizedBox(width: 44, height: 44, child: Icon(LucideIcons.ellipsis, size: 20, color: AppColors.inkMuted)),
         ),
       );
 
-  Widget _slotHeader(MealSlot slot, String? kcal, {required double height, bool copy = false}) => GestureDetector(
+  Widget _slotHeader(MealSlot slot, String? detail, {required double height, required bool canCopy}) => GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _add(slot.id),
         child: Container(
-          height: height,
-          padding: EdgeInsets.only(left: 16, right: 2),
+          // Higher when large text needs more lines.
+          constraints: BoxConstraints(minHeight: height),
+          padding: const EdgeInsets.only(left: 16, right: 2),
           child: Row(children: [
             Expanded(
               child: Text.rich(TextSpan(style: AppText.cardTitle, children: [
                 TextSpan(text: slot.name),
-                if (kcal != null) TextSpan(text: ' · $kcal', style: AppText.bodySmall.copyWith(fontWeight: FontWeight.w500)),
+                if (_skipped.contains(slot.id))
+                  const WidgetSpan(alignment: PlaceholderAlignment.middle, child: _SkippedChip())
+                else if (detail != null) TextSpan(text: ' · $detail', style: AppText.bodySmall.copyWith(fontWeight: FontWeight.w500)),
               ])),
             ),
-            if (copy) _copyButton(slot),
+            _optionsButton(slot, canCopy),
             _addButton(slot.name),
           ]),
         ),
@@ -377,11 +454,12 @@ class FoodDailyState extends State<FoodDaily> {
           final burnt = d == null ? 0.0 : d[3] as double;
           final settings = d == null ? null : d[5] as AppSettings;
           final lastEaten = d == null ? null : d[6] as DateTime?;
+          _skipped = d == null ? const {} : d[7] as Set<int>;
           _window = settings != null && settings.eatingWindowOn ? settings.eatingWindow : null;
           double kcalOf(Iterable<FoodLogEntry> es) => es.fold(0.0, (t, e) => t + (e.amount(Nutrient.energyKcal) ?? 0));
           final empty = entries.isEmpty;
           final canCopy = d != null && (d[4] as List<FoodDay>).isNotEmpty;
-          final summary = d != null ? _summary(kcalOf(entries), burnt, target, settings, lastEaten) : const SizedBox(height: 70);
+          final summary = d != null ? _summary(entries, kcalOf(entries), burnt, target, settings!, lastEaten) : const SizedBox(height: 70);
           // With very large text the pinned summary leaves no room for the list, so it scrolls with it.
           final scrollSummary = MediaQuery.textScalerOf(context).scale(1) > 1.5;
           return Column(children: [
@@ -407,7 +485,7 @@ class FoodDailyState extends State<FoodDaily> {
     if (dayEmpty) {
       return Container(
         decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppRadius.card)),
-        child: _slotHeader(slot, null, height: 52, copy: canCopy),
+        child: _slotHeader(slot, null, height: 52, canCopy: canCopy),
       );
     }
     if (es.isEmpty) {
@@ -415,20 +493,39 @@ class FoodDailyState extends State<FoodDaily> {
         foregroundPainter: const _DashedBorder(),
         child: Container(
           decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(14)),
-          child: _slotHeader(slot, 'nothing logged', height: 48, copy: canCopy),
+          child: _slotHeader(slot, 'nothing logged', height: 48, canCopy: canCopy),
         ),
       );
     }
     final kcal = es.fold(0.0, (t, e) => t + (e.amount(Nutrient.energyKcal) ?? 0));
+    final noSugar = es.where((e) => e.amount(Nutrient.sugarG) == null).length;
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppRadius.card)),
       child: Column(children: [
-        _slotHeader(slot, '${formatAmount(kcal)} kcal', height: 48),
+        _slotHeader(
+            slot,
+            '${formatAmount(kcal)} kcal · ${formatAmount(sugarOf(es).grams)} g sugar'
+            '${noSugar == 0 ? '' : ' · $noSugar N/A'}',
+            height: 48,
+            canCopy: canCopy),
         for (final e in es) _entryRow(e),
       ]),
     );
   }
+}
+
+/// The grey "Skipped" label after the name of a Skipped Meal Slot.
+class _SkippedChip extends StatelessWidget {
+  const _SkippedChip();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(left: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(11)),
+        child: Text('Skipped', style: AppText.caption.copyWith(fontWeight: FontWeight.w600, color: AppColors.inkMuted)),
+      );
 }
 
 /// 1 px dashed outline of a 14 px rounded box.
@@ -495,6 +592,7 @@ class _FoodStatsState extends State<FoodStats> {
         app.targets.today(),
         app.foodLog.dayTotals(_anchor),
         app.foodMonth(_anchor, today: _today),
+        app.sugarStats(_period, _anchor, today: _today),
       ]);
 
   void _reload() => setState(() {
@@ -543,62 +641,6 @@ class _FoodStatsState extends State<FoodStats> {
   Widget _navButton(IconData icon, String label, VoidCallback? onTap) => AppIconButton(
       icon: icon, tooltip: label, color: onTap == null ? AppColors.placeholder : null, onPressed: onTap);
 
-  Widget _chart(List<(DateTime, double)> days, int? target) {
-    const barArea = 100.0;
-    final maxK = days.fold(0.0, (m, d) => d.$2 > m ? d.$2 : m);
-    // The Calorie Target sits at 86 % of the bar area, so a day over target still fits.
-    final scaleMax = target == null ? (maxK <= 0 ? 1.0 : maxK) : (maxK > target / 0.86 ? maxK : target / 0.86);
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Stack(children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          for (final (i, (d, k)) in days.indexed) ...[
-            if (i > 0) const SizedBox(width: 4),
-            Expanded(
-              child: Column(children: [
-                SizedBox(
-                  height: barArea,
-                  child: Align(
-                    alignment: Alignment.bottomCenter,
-                    child: d.isAfter(_today) || k <= 0
-                        ? null
-                        : FractionallySizedBox(
-                            widthFactor: 0.6,
-                            child: Container(
-                              height: k / scaleMax * barArea,
-                              decoration: BoxDecoration(
-                                  color: d == _today ? AppColors.primary : AppColors.primaryBarSoft,
-                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(3))),
-                            ),
-                          ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                SizedBox(
-                  height: 15,
-                  child: OverflowBox(
-                    maxWidth: 40,
-                    child: Text(
-                      weekdayAbbrs[d.weekday - 1],
-                      style: TextStyle(fontSize: 11, color: d.isAfter(_today) ? AppColors.placeholder : AppColors.inkMuted),
-                    ),
-                  ),
-                ),
-              ]),
-            ),
-          ],
-        ]),
-        if (target != null)
-          Positioned(
-            left: 0,
-            right: 0,
-            top: barArea - target / scaleMax * barArea,
-            child: const DashedLine(),
-          ),
-      ]),
-    );
-  }
-
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
         AppSegmented<FoodPeriod>(
@@ -633,8 +675,13 @@ class _FoodStatsState extends State<FoodStats> {
                         na == 1 ? "1 entry without calories isn't counted." : "$na entries without calories aren't counted.",
                         style: AppText.caption),
                   );
+            final sugar = SugarCard(d[6] as SugarStats, today: _today);
             if (_period == FoodPeriod.month) {
-              return FoodMonthCards(d[5] as FoodMonth, today: _today, target: target, note: naNote);
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                FoodMonthCards(d[5] as FoodMonth, today: _today, target: target, note: naNote),
+                const SizedBox(height: 10),
+                sugar,
+              ]);
             }
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (_period == FoodPeriod.day)
@@ -655,7 +702,7 @@ class _FoodStatsState extends State<FoodStats> {
                         Text('${formatAmount(total)} kcal', style: AppText.cardTitle),
                       ]),
                     ]),
-                    _chart(days, target),
+                    StatsBars(days, today: _today, target: target),
                     if (target != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
@@ -663,6 +710,8 @@ class _FoodStatsState extends State<FoodStats> {
                       ),
                   ]),
                 ),
+              const SizedBox(height: 10),
+              sugar,
               const SizedBox(height: 10),
               AppCard(
                 padding: const EdgeInsets.all(16),

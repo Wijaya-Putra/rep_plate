@@ -92,6 +92,20 @@ void main() {
     expect([for (final i in items) (i.food.name, i.grams)], [('Nasi', 160.0)]);
   });
 
+  test('a Meal Slot gives its own Foods only; a Quick Add is left out', () async {
+    final rice = await app.nutrition.addFood('Nasi', FoodSource.label, {Nutrient.energyKcal: 180});
+    final egg = await app.nutrition.addFood('Telur', FoodSource.label, {Nutrient.energyKcal: 150});
+    await app.foodLog.log(rice, grams: 100, at: noon, slot: 1);
+    await app.foodLog.log(rice, grams: 60, at: noon, slot: 1);
+    await app.foodLog.log(egg, grams: 50, at: noon, slot: 0);
+    await app.foodLog.quickAdd('Buffet', {Nutrient.energyKcal: 650}, at: noon, slot: 1);
+
+    final items = await app.savedMeals.itemsLoggedOn(day, slot: 1);
+
+    expect([for (final i in items) (i.food.name, i.grams)], [('Nasi', 160.0)]);
+    expect(await app.savedMeals.itemsLoggedOn(day, slot: 2), isEmpty);
+  });
+
   group('screens', () {
     Finder button(String tooltip) => find.byWidgetPredicate((w) => w is AppIconButton && w.tooltip == tooltip);
 
@@ -190,6 +204,22 @@ void main() {
       await tap(t, find.text('Save meal'));
       final meal = (await t.runAsync(app.savedMeals.all))!.single;
       expect([for (final i in meal.items) (i.food.name, i.grams)], [('Nasi', 200.0)]);
+    });
+
+    testWidgets('Add food in the form starts at the Usual portion, not at the last logged amount', (t) async {
+      await t.runAsync(() async {
+        final soto = await app.nutrition.addFood('Soto', FoodSource.label, {Nutrient.energyKcal: 100}, usualGrams: 85);
+        await app.foodLog.log(soto, grams: 250, at: DateTime(2026, 12, 1), slot: 1);
+      });
+      t.view.physicalSize = const Size(390, 1600);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      addTearDown(() => t.runAsync(app.close));
+      await t.pumpWidget(ShadApp(theme: appTheme(), builder: appBuilder, home: SavedMealForm(app: app, meal: null)));
+      await settle(t);
+      await tap(t, find.text('+ Add food'));
+      await tap(t, find.text('Soto'));
+      expect(t.widget<EditableText>(find.byType(EditableText).last).controller.text, '85');
     });
 
     testWidgets('a new Saved Meal is built from what was logged today', (t) async {

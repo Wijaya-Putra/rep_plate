@@ -26,6 +26,18 @@ void main() {
     expect(await read(app), (90, true, RestEndAlert.softSound, DateTime.monday));
   });
 
+  test('Add Calories Burnt to calories left is on by default; other saves and a backup keep it', () async {
+    expect((await app.settings.read()).addBurntToLeft, isTrue);
+    await app.settings.save(addBurntToLeft: false);
+    await app.settings.save(keepScreenOn: false);
+    expect((await app.settings.read()).addBurntToLeft, isFalse);
+
+    final restored = AppLayer(AppDatabase(NativeDatabase.memory()));
+    addTearDown(restored.close);
+    await restored.backup.import(await app.backup.export());
+    expect((await restored.settings.read()).addBurntToLeft, isFalse);
+  });
+
   test('a stored Rest end alert index that does not exist reads as Soft sound', () async {
     final db = AppDatabase(NativeDatabase.memory());
     final other = AppLayer(db);

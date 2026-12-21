@@ -14,6 +14,9 @@ enum RestEndAlert {
   final String label;
 }
 
+/// The Sugar Target until the user changes it, in grams.
+const defaultSugarTargetG = 50;
+
 /// The app options. [defaultRest] zero means no rest timer. [weekStartDay] and [weightReminderDay] are
 /// DateTime.monday..sunday (1..7). Reminder times are minutes after midnight.
 class AppSettings {
@@ -29,7 +32,9 @@ class AppSettings {
       required this.weightReminderDay,
       required this.weightReminderMinute,
       required this.eatingWindowOn,
-      required this.eatingWindow});
+      required this.eatingWindow,
+      required this.addBurntToLeft,
+      required this.sugarTargetG});
 
   final Duration defaultRest;
   final bool keepScreenOn;
@@ -38,7 +43,19 @@ class AppSettings {
   final bool foodReminderOn, weightReminderOn;
   final bool eatingWindowOn;
   final EatingWindow eatingWindow;
+
+  /// "Add Calories Burnt to calories left". Use [caloriesLeft], so every screen shows the same calories left.
+  final bool addBurntToLeft;
+  /// Daily limit for sugar, in grams.
+  final int sugarTargetG;
   final int foodReminderMinute1, foodReminderMinute2, weightReminderDay, weightReminderMinute;
+
+  /// The kcal of a day with the Calorie Target [target]: the target, plus the [burnt] kcal when they add to it.
+  double caloriesAvailable(int target, {required double burnt}) => target + (addBurntToLeft ? burnt : 0);
+
+  /// The calories left of a day; below zero when the day is over.
+  double caloriesLeft(int target, {required double burnt, required double eaten}) =>
+      caloriesAvailable(target, burnt: burnt) - eaten;
 }
 
 /// Reads and saves the app options. Nothing saved means the default of each column.
@@ -65,6 +82,8 @@ class Settings {
       eatingWindowOn: s?.eatingWindowOn ?? false,
       eatingWindow:
           EatingWindow(start: s?.eatingWindowStart ?? 12 * 60, length: s?.eatingWindowLength ?? 8 * 60),
+      addBurntToLeft: s?.addBurntToLeft ?? true,
+      sugarTargetG: s?.sugarTargetG ?? defaultSugarTargetG,
     );
   }
 
@@ -81,7 +100,9 @@ class Settings {
       int? weightReminderDay,
       int? weightReminderMinute,
       bool? eatingWindowOn,
-      EatingWindow? eatingWindow}) async {
+      EatingWindow? eatingWindow,
+      bool? addBurntToLeft,
+      int? sugarTargetG}) async {
     await _db.transaction(() async {
       await _db.into(_db.appSettingsRows).insertOnConflictUpdate(AppSettingsRowsCompanion.insert(
           id: const Value(1),
@@ -96,7 +117,9 @@ class Settings {
           weightReminderMinute: Value.absentIfNull(weightReminderMinute),
           eatingWindowOn: Value.absentIfNull(eatingWindowOn),
           eatingWindowStart: Value.absentIfNull(eatingWindow?.start),
-          eatingWindowLength: Value.absentIfNull(eatingWindow?.length)));
+          eatingWindowLength: Value.absentIfNull(eatingWindow?.length),
+          addBurntToLeft: Value.absentIfNull(addBurntToLeft),
+          sugarTargetG: Value.absentIfNull(sugarTargetG)));
       if (weekStartDay != null) {
         await _db.into(_db.reviewSettingsRows).insertOnConflictUpdate(
             ReviewSettingsRowsCompanion.insert(id: const Value(1), weekStartDay: Value(weekStartDay)));

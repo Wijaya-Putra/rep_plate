@@ -18,15 +18,20 @@ class WeeklyReviewScreen extends StatefulWidget {
 }
 
 class _WeeklyReviewScreenState extends State<WeeklyReviewScreen> {
-  late Future<(ReviewSettings, WeeklyReviewResult, TargetSuggestion?, String?)> _data = _load();
+  late Future<(ReviewSettings, WeeklyReviewResult, TargetSuggestion?, String?, String)> _data = _load();
 
   // The backup retry runs here too, so its warning stays visible until the write works.
-  Future<(ReviewSettings, WeeklyReviewResult, TargetSuggestion?, String?)> _load() async => (
-        await widget.app.weeklyReview.settings(),
-        await widget.app.weeklyReview.current(),
-        await widget.app.adaptiveTarget.suggestion(),
-        await widget.app.autoBackup.runIfDue(),
-      );
+  // The prompt is made with the review, so Copy prompt copies the week on the screen.
+  Future<(ReviewSettings, WeeklyReviewResult, TargetSuggestion?, String?, String)> _load() async {
+    final review = await widget.app.weeklyReview.current();
+    return (
+      await widget.app.weeklyReview.settings(),
+      review,
+      await widget.app.adaptiveTarget.suggestion(),
+      await widget.app.autoBackup.runIfDue(),
+      await widget.app.coachPrompt.text(review),
+    );
+  }
 
   Future<void> _run(Future<void> Function() action) async {
     await action();
@@ -54,11 +59,17 @@ class _WeeklyReviewScreenState extends State<WeeklyReviewScreen> {
   @override
   Widget build(BuildContext context) => AppPage(
         title: 'Weekly Review',
+        footer: AppButton('Copy prompt', icon: LucideIcons.copy, onPressed: () async {
+          // The week on the screen, also when a newer review came due meanwhile.
+          final (_, _, _, _, prompt) = await _data;
+          await Clipboard.setData(ClipboardData(text: prompt));
+          if (context.mounted) showToast(context, 'Prompt copied');
+        }),
         body: FutureBuilder(
           future: _data,
           builder: (context, snap) {
             if (!snap.hasData) return const AppLoading();
-            final (s, r, suggestion, warning) = snap.data!;
+            final (s, r, suggestion, warning, prompt) = snap.data!;
             final kcal = r.avgKcal == null ? 'N/A' : '${r.avgKcal!.round()} kcal';
             final target = r.calorieTarget == null ? '' : ' of ${r.calorieTarget} kcal target';
             final protein = r.avgProteinG == null ? 'N/A' : '${r.avgProteinG!.round()} g';
@@ -72,6 +83,10 @@ class _WeeklyReviewScreenState extends State<WeeklyReviewScreen> {
                 _value('Volume', '${r.volumeKg.round()} kg'),
                 AppTile(title: 'Average daily energy', subtitle: '$kcal$target'),
                 _value('Average protein', protein),
+                AppTile(
+                    title: 'Skipped Meal Slots',
+                    subtitle: r.skipped.isEmpty ? null : [for (final (:slot, :days) in r.skipped) '${slot.name} × ${days.length}'].join(', '),
+                    trailing: Text('${r.skippedCount}', style: AppText.cardTitle)),
                 _value('Weight trend change', _kg(r.trendChangeKg)),
                 _value('Energy from High-accuracy entries', high),
               ]),
@@ -92,10 +107,22 @@ class _WeeklyReviewScreenState extends State<WeeklyReviewScreen> {
                 ),
               ],
               const SizedBox(height: 12),
-              AppButton('Copy prompt for AI coach', kind: AppButtonKind.tint, icon: LucideIcons.copy, onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: await widget.app.coachPrompt.text()));
-                if (context.mounted) showToast(context, 'Prompt copied');
-              }),
+              AppCard(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
+                  const Text('Next steps from an AI', style: AppText.cardTitle),
+                  const Text(
+                      'Copy the prompt, paste it into your AI chat, and it suggests next steps for your week. '
+                      'Nothing leaves your phone until you paste it.',
+                      style: AppText.bodySmall),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                        color: AppColors.divider, borderRadius: BorderRadius.circular(AppRadius.input)),
+                    child: Text(prompt, maxLines: 4, overflow: TextOverflow.ellipsis, style: AppText.caption),
+                  ),
+                ]),
+              ),
               const SizedBox(height: 12),
               AppGroup(children: [
                 _setting('Review day', weekdayNames[s.reviewDay - 1],

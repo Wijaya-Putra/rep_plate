@@ -86,7 +86,7 @@ void main() {
     await tap(tester, find.bySemanticsLabel('Previous month'));
     expect(find.bySemanticsLabel('20 November, food logged'), findsOneWidget);
     await tap(tester, find.bySemanticsLabel('20 November, food logged'));
-    expect(rich('Lunch · 200 kcal'), findsOneWidget);
+    expect(rich('Lunch · 200 kcal · 0 g sugar · 1 N/A'), findsOneWidget);
 
     await tap(tester, find.bySemanticsLabel('Pick a day'));
     expect(find.text('November 2026'), findsOneWidget);
@@ -104,7 +104,8 @@ void main() {
     });
     await open(tester);
 
-    await tap(tester, find.bySemanticsLabel('Copy a meal into Dinner'));
+    await tap(tester, find.bySemanticsLabel('Dinner options'));
+    await tap(tester, find.text('Copy a meal into Dinner'));
     expect(find.text('Copy a meal'), findsOneWidget);
     expect(find.text('Yesterday'), findsOneWidget);
     expect(find.text('Rice, Buffet · 950 kcal'), findsOneWidget);
@@ -123,13 +124,63 @@ void main() {
     await tap(tester, find.text('Copy 1 food'));
 
     expect(find.text('Copy a meal'), findsNothing);
-    expect(rich('Lunch · 200 kcal'), findsOneWidget);
-    expect(find.bySemanticsLabel('Copy a meal into Lunch'), findsNothing); // not empty now
-    expect(find.bySemanticsLabel('Copy a meal into Dinner'), findsOneWidget);
+    expect(rich('Lunch · 200 kcal · 0 g sugar · 1 N/A'), findsOneWidget);
   });
 
-  testWidgets('no copy offer when the last days have no food', (tester) async {
+  testWidgets('no copy when the last days have no food', (tester) async {
     await open(tester);
-    expect(find.bySemanticsLabel(RegExp('Copy a meal into')), findsNothing);
+    await tap(tester, find.bySemanticsLabel('Dinner options'));
+    expect(find.text('No Food in the last 30 days'), findsOneWidget);
+    await tap(tester, find.text('Copy a meal into Dinner'));
+    expect(find.text('Copy a meal'), findsNothing);
+    expect(find.text('Copy a meal into Dinner'), findsOneWidget); // the sheet stays
+  });
+
+  testWidgets('Meal Slot options: copy adds to a Meal Slot that has food', (tester) async {
+    await tester.runAsync(() async {
+      await addRice();
+      await app.foodLog.log(rice, grams: 100, at: at(10, 12), slot: 1);
+      await app.foodLog.log(rice, grams: 50, at: at(11, 8), slot: 1);
+    });
+    await open(tester);
+    await tap(tester, find.bySemanticsLabel('Lunch options'));
+    await tap(tester, find.text('Copy a meal into Lunch'));
+    expect(find.text('Lunch · today'), findsOneWidget);
+    await tap(tester, find.text('Copy 1 food'));
+    expect(rich('Lunch · 300 kcal · 0 g sugar · 2 N/A'), findsOneWidget);
+  });
+
+  testWidgets('Meal Slot options: save the entries as a Saved Meal', (tester) async {
+    await tester.runAsync(() async {
+      await addRice();
+      await app.foodLog.log(rice, grams: 150, at: at(11, 12), slot: 1);
+      await app.foodLog.log(rice, grams: 40, at: at(11, 8), slot: 0);
+      await app.foodLog.quickAdd('Buffet', {Nutrient.energyKcal: 650}, at: at(11, 13), slot: 1);
+    });
+    await open(tester);
+    await tap(tester, find.bySemanticsLabel('Lunch options'));
+    expect(find.text('Fri 11 Dec'), findsOneWidget);
+    expect(find.text('1 Food · Quick Adds are left out'), findsOneWidget);
+
+    await tap(tester, find.text('Save as Saved Meal'));
+    expect(find.text('New Saved Meal'), findsOneWidget);
+    expect(find.text('150 g · 300 kcal'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText).first, 'My lunch');
+    await tap(tester, find.text('Save meal'));
+
+    final meal = (await tester.runAsync(app.savedMeals.all))!.single;
+    expect((meal.name, meal.items.single.food.name, meal.items.single.grams), ('My lunch', 'Rice', 150.0));
+    expect(find.text('Saved My lunch'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+    await settle(tester);
+  });
+
+  testWidgets('Meal Slot options: save is off for an empty Meal Slot', (tester) async {
+    await open(tester);
+    await tap(tester, find.bySemanticsLabel('Dinner options'));
+    expect(find.text('Needs at least one food in Dinner'), findsOneWidget);
+    await tap(tester, find.text('Save as Saved Meal'));
+    expect(find.text('New Saved Meal'), findsNothing);
+    expect(find.text('Save as Saved Meal'), findsOneWidget); // the sheet stays
   });
 }

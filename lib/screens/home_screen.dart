@@ -57,6 +57,7 @@ class _HomeBodyState extends State<HomeBody> {
       app.workoutLog.activeWorkout(),
       app.foodLog.hasEntries(),
       app.profile(),
+      app.settings.read(),
     ]);
     if (mounted) setState(() {});
   }
@@ -90,8 +91,10 @@ class _HomeBodyState extends State<HomeBody> {
         final name = (d[7] as Profile?)?.name;
         final eaten = totals[Nutrient.energyKcal]!.sum;
         final target = t?.kcal ?? 0;
-        final left = target - eaten + burnt;
-        final used = target + burnt <= 0 ? 0.0 : eaten / (target + burnt);
+        final settings = d[8] as AppSettings;
+        final available = settings.caloriesAvailable(target, burnt: burnt);
+        final left = settings.caloriesLeft(target, burnt: burnt, eaten: eaten);
+        final used = available <= 0 ? 0.0 : eaten / available;
 
         Widget stat(String label, Nutrient n, int? goal, Color color) {
           final v = totals[n]!.sum;
@@ -130,7 +133,7 @@ class _HomeBodyState extends State<HomeBody> {
                 for (final (label, value) in [
                   ('Calorie Target', thousands(target)),
                   ('Eaten', thousands(eaten)),
-                  ('Burnt', '+${thousands(burnt)}'),
+                  ('Burnt', '${settings.addBurntToLeft ? '+' : ''}${thousands(burnt)}'),
                 ])
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

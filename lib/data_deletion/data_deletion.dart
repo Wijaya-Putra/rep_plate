@@ -7,6 +7,7 @@ import '../training/rest_timer.dart';
 
 /// What the user can delete. The profile, Goal, targets, Meal Slots and Exercises are never deleted.
 enum DeleteCategory {
+  /// Food Log Entries and Skipped Meal Slots.
   foodEntries,
   workouts,
   weightEntries,
@@ -56,7 +57,8 @@ class DataDeletion {
     return {
       for (final c in categories)
         c: switch (c) {
-          DeleteCategory.foodEntries => await rows(_db.foodLogEntries, within(_db.foodLogEntries.eatenAt)),
+          DeleteCategory.foodEntries => await rows(_db.foodLogEntries, within(_db.foodLogEntries.eatenAt)) +
+              await rows(_db.skippedMealSlots, within(_db.skippedMealSlots.day)),
           DeleteCategory.workouts => await rows(_db.workouts, within(_db.workouts.startedAt)),
           DeleteCategory.weightEntries => await rows(_db.weightEntries, within(_db.weightEntries.date)),
           DeleteCategory.routines => await rows(_db.routines),
@@ -83,6 +85,7 @@ class DataDeletion {
           ..where(within(_db.foodLogEntries.eatenAt));
         await (_db.delete(_db.entryServings)..where((s) => s.entryId.isInQuery(ids))).go();
         await (_db.delete(_db.foodLogEntries)..where((e) => within(e.eatenAt))).go();
+        await (_db.delete(_db.skippedMealSlots)..where((s) => within(s.day))).go();
       }
       if (categories.contains(DeleteCategory.workouts)) {
         final workouts = _db.selectOnly(_db.workouts)

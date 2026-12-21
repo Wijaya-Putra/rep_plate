@@ -10,7 +10,10 @@ import 'ui.dart';
 /// Quick add: typed calories with no Food, or edits and deletes [entry] when given.
 /// A new one pops with its name and the [AddedEntry].
 class QuickAddScreen extends StatefulWidget {
-  const QuickAddScreen({super.key, required this.app, this.entry, this.day, this.slot, this.now});
+  const QuickAddScreen({super.key, required this.app, this.entry, this.day, this.slot, this.now, this.addSugar = false});
+
+  /// Opened by an "Add sugar" link: the Sugar field has the focus.
+  final bool addSugar;
 
   final AppLayer app;
   final FoodLogEntry? entry;
@@ -35,7 +38,7 @@ class _QuickAddScreenState extends State<QuickAddScreen> {
   late final _name = TextEditingController(
       text: widget.entry?.foodName == defaultQuickAddName ? null : widget.entry?.foodName);
   late final _values = {
-    for (final n in [Nutrient.energyKcal, for (final (n, _) in _macros) n])
+    for (final n in [Nutrient.energyKcal, for (final (n, _) in _macros) n, Nutrient.sugarG])
       n: TextEditingController(text: plainNumber(widget.entry?.per100g[n])),
   };
   late final DateTime _now = widget.now ?? DateTime.now();
@@ -112,8 +115,8 @@ class _QuickAddScreenState extends State<QuickAddScreen> {
     if (mounted) Navigator.of(context).pop();
   }
 
-  Widget _macro(Nutrient n, String label) => appFormField(label, _values[n]!,
-      unit: 'g', placeholder: '0', keyboardType: decimalKeyboard, validator: (s) {
+  Widget _macro(Nutrient n, String label, {String placeholder = '0', bool autofocus = false}) => appFormField(label, _values[n]!,
+      unit: 'g', placeholder: placeholder, autofocus: autofocus, keyboardType: decimalKeyboard, validator: (s) {
         if (s.trim().isEmpty) return null;
         final v = parseNumber(s);
         return v != null && v >= 0 && v <= 10000 ? null : 'Enter 0 to 10000';
@@ -149,6 +152,9 @@ class _QuickAddScreenState extends State<QuickAddScreen> {
               Expanded(child: _macro(n, label)),
             ],
           ]),
+          const SizedBox(height: 14),
+          // Blank is N/A, not 0 g: the day then says "Sugar incomplete".
+          _macro(Nutrient.sugarG, 'Sugar (optional)', placeholder: 'N/A', autofocus: widget.addSugar),
           const SizedBox(height: 14),
           if (!editing)
             slot

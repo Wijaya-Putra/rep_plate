@@ -24,6 +24,7 @@ class _CustomExerciseScreenState extends State<CustomExerciseScreen> {
   late String? _muscle = widget.exercise?.primaryMuscles.firstOrNull;
   late final _others = <String>{...?widget.exercise?.secondaryMuscles};
   late ExerciseType _type = widget.exercise?.type ?? ExerciseType.weightReps;
+  late var _effort = Effort.ofMet(widget.exercise?.met);
   late final _values = Future.wait([widget.app.training.equipment(), widget.app.training.muscles()]);
   late final _used =
       widget.exercise == null ? Future.value(false) : widget.app.training.isUsed(widget.exercise!.id);
@@ -45,6 +46,7 @@ class _CustomExerciseScreenState extends State<CustomExerciseScreen> {
             equipment: _equipment,
             muscle: _muscle,
             otherMuscles: _others.toList(),
+            effort: _effort,
           )
         : await training.updateExercise(
             old.id,
@@ -53,6 +55,7 @@ class _CustomExerciseScreenState extends State<CustomExerciseScreen> {
             equipment: _equipment,
             muscle: _muscle,
             otherMuscles: _others.toList(),
+            effort: _effort,
           );
     if (mounted) Navigator.of(context).pop(saved);
   }
@@ -172,6 +175,24 @@ class _CustomExerciseScreenState extends State<CustomExerciseScreen> {
                     },
                   ),
                 ),
+                // Only timed Sets use the Exercise's MET; the rest of a Workout counts at the strength MET.
+                if (_type.hasDuration)
+                  _labelled(
+                    'Effort (sets the MET)',
+                    Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+                      AppSegmented<Effort>(
+                        value: _effort,
+                        options: [for (final e in Effort.values) (e, e.label)],
+                        onChanged: (e) => setState(() => _effort = e),
+                        semanticLabel: 'Effort',
+                      ),
+                      Text(
+                        'MET ${_effort.met}. The app uses it to estimate Calories Burnt for the timed Sets. You choose it once, here. '
+                        'Built-in exercises already have theirs.',
+                        style: AppText.bodySmall,
+                      ),
+                    ]),
+                  ),
               ]),
             );
           },

@@ -2534,6 +2534,218 @@ class MealSlotsCompanion extends UpdateCompanion<MealSlot> {
   }
 }
 
+class $SkippedMealSlotsTable extends SkippedMealSlots
+    with TableInfo<$SkippedMealSlotsTable, SkippedMealSlotRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SkippedMealSlotsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<DateTime> day = GeneratedColumn<DateTime>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _slotMeta = const VerificationMeta('slot');
+  @override
+  late final GeneratedColumn<int> slot = GeneratedColumn<int>(
+    'slot',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES meal_slots (id)',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [day, slot];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'skipped_meal_slots';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SkippedMealSlotRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('slot')) {
+      context.handle(
+        _slotMeta,
+        slot.isAcceptableOrUnknown(data['slot']!, _slotMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_slotMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {day, slot};
+  @override
+  SkippedMealSlotRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SkippedMealSlotRow(
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}day'],
+      )!,
+      slot: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}slot'],
+      )!,
+    );
+  }
+
+  @override
+  $SkippedMealSlotsTable createAlias(String alias) {
+    return $SkippedMealSlotsTable(attachedDatabase, alias);
+  }
+}
+
+class SkippedMealSlotRow extends DataClass
+    implements Insertable<SkippedMealSlotRow> {
+  final DateTime day;
+  final int slot;
+  const SkippedMealSlotRow({required this.day, required this.slot});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['day'] = Variable<DateTime>(day);
+    map['slot'] = Variable<int>(slot);
+    return map;
+  }
+
+  SkippedMealSlotsCompanion toCompanion(bool nullToAbsent) {
+    return SkippedMealSlotsCompanion(day: Value(day), slot: Value(slot));
+  }
+
+  factory SkippedMealSlotRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SkippedMealSlotRow(
+      day: serializer.fromJson<DateTime>(json['day']),
+      slot: serializer.fromJson<int>(json['slot']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'day': serializer.toJson<DateTime>(day),
+      'slot': serializer.toJson<int>(slot),
+    };
+  }
+
+  SkippedMealSlotRow copyWith({DateTime? day, int? slot}) =>
+      SkippedMealSlotRow(day: day ?? this.day, slot: slot ?? this.slot);
+  SkippedMealSlotRow copyWithCompanion(SkippedMealSlotsCompanion data) {
+    return SkippedMealSlotRow(
+      day: data.day.present ? data.day.value : this.day,
+      slot: data.slot.present ? data.slot.value : this.slot,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SkippedMealSlotRow(')
+          ..write('day: $day, ')
+          ..write('slot: $slot')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(day, slot);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SkippedMealSlotRow &&
+          other.day == this.day &&
+          other.slot == this.slot);
+}
+
+class SkippedMealSlotsCompanion extends UpdateCompanion<SkippedMealSlotRow> {
+  final Value<DateTime> day;
+  final Value<int> slot;
+  final Value<int> rowid;
+  const SkippedMealSlotsCompanion({
+    this.day = const Value.absent(),
+    this.slot = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SkippedMealSlotsCompanion.insert({
+    required DateTime day,
+    required int slot,
+    this.rowid = const Value.absent(),
+  }) : day = Value(day),
+       slot = Value(slot);
+  static Insertable<SkippedMealSlotRow> custom({
+    Expression<DateTime>? day,
+    Expression<int>? slot,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (day != null) 'day': day,
+      if (slot != null) 'slot': slot,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SkippedMealSlotsCompanion copyWith({
+    Value<DateTime>? day,
+    Value<int>? slot,
+    Value<int>? rowid,
+  }) {
+    return SkippedMealSlotsCompanion(
+      day: day ?? this.day,
+      slot: slot ?? this.slot,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (day.present) {
+      map['day'] = Variable<DateTime>(day.value);
+    }
+    if (slot.present) {
+      map['slot'] = Variable<int>(slot.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SkippedMealSlotsCompanion(')
+          ..write('day: $day, ')
+          ..write('slot: $slot, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $FoodLogEntriesTable extends FoodLogEntries
     with TableInfo<$FoodLogEntriesTable, FoodLogEntryRow> {
   @override
@@ -10067,6 +10279,33 @@ class $AppSettingsRowsTable extends AppSettingsRows
     requiredDuringInsert: false,
     defaultValue: const Constant(8 * 60),
   );
+  static const VerificationMeta _addBurntToLeftMeta = const VerificationMeta(
+    'addBurntToLeft',
+  );
+  @override
+  late final GeneratedColumn<bool> addBurntToLeft = GeneratedColumn<bool>(
+    'add_burnt_to_left',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("add_burnt_to_left" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _sugarTargetGMeta = const VerificationMeta(
+    'sugarTargetG',
+  );
+  @override
+  late final GeneratedColumn<int> sugarTargetG = GeneratedColumn<int>(
+    'sugar_target_g',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(defaultSugarTargetG),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -10083,6 +10322,8 @@ class $AppSettingsRowsTable extends AppSettingsRows
     eatingWindowOn,
     eatingWindowStart,
     eatingWindowLength,
+    addBurntToLeft,
+    sugarTargetG,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -10216,6 +10457,24 @@ class $AppSettingsRowsTable extends AppSettingsRows
         ),
       );
     }
+    if (data.containsKey('add_burnt_to_left')) {
+      context.handle(
+        _addBurntToLeftMeta,
+        addBurntToLeft.isAcceptableOrUnknown(
+          data['add_burnt_to_left']!,
+          _addBurntToLeftMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sugar_target_g')) {
+      context.handle(
+        _sugarTargetGMeta,
+        sugarTargetG.isAcceptableOrUnknown(
+          data['sugar_target_g']!,
+          _sugarTargetGMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -10281,6 +10540,14 @@ class $AppSettingsRowsTable extends AppSettingsRows
         DriftSqlType.int,
         data['${effectivePrefix}eating_window_length'],
       )!,
+      addBurntToLeft: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}add_burnt_to_left'],
+      )!,
+      sugarTargetG: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sugar_target_g'],
+      )!,
     );
   }
 
@@ -10311,6 +10578,12 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
   /// Minutes after midnight, and the eating minutes.
   final int eatingWindowStart;
   final int eatingWindowLength;
+
+  /// Whether the calories left for a day include Calories Burnt.
+  final bool addBurntToLeft;
+
+  /// The Sugar Target: a daily limit in grams.
+  final int sugarTargetG;
   const AppSettingsRow({
     required this.id,
     required this.defaultRestSeconds,
@@ -10326,6 +10599,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     required this.eatingWindowOn,
     required this.eatingWindowStart,
     required this.eatingWindowLength,
+    required this.addBurntToLeft,
+    required this.sugarTargetG,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -10344,6 +10619,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     map['eating_window_on'] = Variable<bool>(eatingWindowOn);
     map['eating_window_start'] = Variable<int>(eatingWindowStart);
     map['eating_window_length'] = Variable<int>(eatingWindowLength);
+    map['add_burnt_to_left'] = Variable<bool>(addBurntToLeft);
+    map['sugar_target_g'] = Variable<int>(sugarTargetG);
     return map;
   }
 
@@ -10363,6 +10640,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       eatingWindowOn: Value(eatingWindowOn),
       eatingWindowStart: Value(eatingWindowStart),
       eatingWindowLength: Value(eatingWindowLength),
+      addBurntToLeft: Value(addBurntToLeft),
+      sugarTargetG: Value(sugarTargetG),
     );
   }
 
@@ -10392,6 +10671,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       eatingWindowOn: serializer.fromJson<bool>(json['eatingWindowOn']),
       eatingWindowStart: serializer.fromJson<int>(json['eatingWindowStart']),
       eatingWindowLength: serializer.fromJson<int>(json['eatingWindowLength']),
+      addBurntToLeft: serializer.fromJson<bool>(json['addBurntToLeft']),
+      sugarTargetG: serializer.fromJson<int>(json['sugarTargetG']),
     );
   }
   @override
@@ -10412,6 +10693,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       'eatingWindowOn': serializer.toJson<bool>(eatingWindowOn),
       'eatingWindowStart': serializer.toJson<int>(eatingWindowStart),
       'eatingWindowLength': serializer.toJson<int>(eatingWindowLength),
+      'addBurntToLeft': serializer.toJson<bool>(addBurntToLeft),
+      'sugarTargetG': serializer.toJson<int>(sugarTargetG),
     };
   }
 
@@ -10430,6 +10713,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     bool? eatingWindowOn,
     int? eatingWindowStart,
     int? eatingWindowLength,
+    bool? addBurntToLeft,
+    int? sugarTargetG,
   }) => AppSettingsRow(
     id: id ?? this.id,
     defaultRestSeconds: defaultRestSeconds ?? this.defaultRestSeconds,
@@ -10445,6 +10730,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     eatingWindowOn: eatingWindowOn ?? this.eatingWindowOn,
     eatingWindowStart: eatingWindowStart ?? this.eatingWindowStart,
     eatingWindowLength: eatingWindowLength ?? this.eatingWindowLength,
+    addBurntToLeft: addBurntToLeft ?? this.addBurntToLeft,
+    sugarTargetG: sugarTargetG ?? this.sugarTargetG,
   );
   AppSettingsRow copyWithCompanion(AppSettingsRowsCompanion data) {
     return AppSettingsRow(
@@ -10488,6 +10775,12 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       eatingWindowLength: data.eatingWindowLength.present
           ? data.eatingWindowLength.value
           : this.eatingWindowLength,
+      addBurntToLeft: data.addBurntToLeft.present
+          ? data.addBurntToLeft.value
+          : this.addBurntToLeft,
+      sugarTargetG: data.sugarTargetG.present
+          ? data.sugarTargetG.value
+          : this.sugarTargetG,
     );
   }
 
@@ -10507,7 +10800,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           ..write('weightReminderMinute: $weightReminderMinute, ')
           ..write('eatingWindowOn: $eatingWindowOn, ')
           ..write('eatingWindowStart: $eatingWindowStart, ')
-          ..write('eatingWindowLength: $eatingWindowLength')
+          ..write('eatingWindowLength: $eatingWindowLength, ')
+          ..write('addBurntToLeft: $addBurntToLeft, ')
+          ..write('sugarTargetG: $sugarTargetG')
           ..write(')'))
         .toString();
   }
@@ -10528,6 +10823,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     eatingWindowOn,
     eatingWindowStart,
     eatingWindowLength,
+    addBurntToLeft,
+    sugarTargetG,
   );
   @override
   bool operator ==(Object other) =>
@@ -10546,7 +10843,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           other.weightReminderMinute == this.weightReminderMinute &&
           other.eatingWindowOn == this.eatingWindowOn &&
           other.eatingWindowStart == this.eatingWindowStart &&
-          other.eatingWindowLength == this.eatingWindowLength);
+          other.eatingWindowLength == this.eatingWindowLength &&
+          other.addBurntToLeft == this.addBurntToLeft &&
+          other.sugarTargetG == this.sugarTargetG);
 }
 
 class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
@@ -10564,6 +10863,8 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
   final Value<bool> eatingWindowOn;
   final Value<int> eatingWindowStart;
   final Value<int> eatingWindowLength;
+  final Value<bool> addBurntToLeft;
+  final Value<int> sugarTargetG;
   const AppSettingsRowsCompanion({
     this.id = const Value.absent(),
     this.defaultRestSeconds = const Value.absent(),
@@ -10579,6 +10880,8 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     this.eatingWindowOn = const Value.absent(),
     this.eatingWindowStart = const Value.absent(),
     this.eatingWindowLength = const Value.absent(),
+    this.addBurntToLeft = const Value.absent(),
+    this.sugarTargetG = const Value.absent(),
   });
   AppSettingsRowsCompanion.insert({
     this.id = const Value.absent(),
@@ -10595,6 +10898,8 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     this.eatingWindowOn = const Value.absent(),
     this.eatingWindowStart = const Value.absent(),
     this.eatingWindowLength = const Value.absent(),
+    this.addBurntToLeft = const Value.absent(),
+    this.sugarTargetG = const Value.absent(),
   });
   static Insertable<AppSettingsRow> custom({
     Expression<int>? id,
@@ -10611,6 +10916,8 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     Expression<bool>? eatingWindowOn,
     Expression<int>? eatingWindowStart,
     Expression<int>? eatingWindowLength,
+    Expression<bool>? addBurntToLeft,
+    Expression<int>? sugarTargetG,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -10632,6 +10939,8 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
       if (eatingWindowStart != null) 'eating_window_start': eatingWindowStart,
       if (eatingWindowLength != null)
         'eating_window_length': eatingWindowLength,
+      if (addBurntToLeft != null) 'add_burnt_to_left': addBurntToLeft,
+      if (sugarTargetG != null) 'sugar_target_g': sugarTargetG,
     });
   }
 
@@ -10650,6 +10959,8 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     Value<bool>? eatingWindowOn,
     Value<int>? eatingWindowStart,
     Value<int>? eatingWindowLength,
+    Value<bool>? addBurntToLeft,
+    Value<int>? sugarTargetG,
   }) {
     return AppSettingsRowsCompanion(
       id: id ?? this.id,
@@ -10666,6 +10977,8 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
       eatingWindowOn: eatingWindowOn ?? this.eatingWindowOn,
       eatingWindowStart: eatingWindowStart ?? this.eatingWindowStart,
       eatingWindowLength: eatingWindowLength ?? this.eatingWindowLength,
+      addBurntToLeft: addBurntToLeft ?? this.addBurntToLeft,
+      sugarTargetG: sugarTargetG ?? this.sugarTargetG,
     );
   }
 
@@ -10714,6 +11027,12 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     if (eatingWindowLength.present) {
       map['eating_window_length'] = Variable<int>(eatingWindowLength.value);
     }
+    if (addBurntToLeft.present) {
+      map['add_burnt_to_left'] = Variable<bool>(addBurntToLeft.value);
+    }
+    if (sugarTargetG.present) {
+      map['sugar_target_g'] = Variable<int>(sugarTargetG.value);
+    }
     return map;
   }
 
@@ -10733,7 +11052,9 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
           ..write('weightReminderMinute: $weightReminderMinute, ')
           ..write('eatingWindowOn: $eatingWindowOn, ')
           ..write('eatingWindowStart: $eatingWindowStart, ')
-          ..write('eatingWindowLength: $eatingWindowLength')
+          ..write('eatingWindowLength: $eatingWindowLength, ')
+          ..write('addBurntToLeft: $addBurntToLeft, ')
+          ..write('sugarTargetG: $sugarTargetG')
           ..write(')'))
         .toString();
   }
@@ -10746,6 +11067,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $WeightEntriesTable weightEntries = $WeightEntriesTable(this);
   late final $FoodsTable foods = $FoodsTable(this);
   late final $MealSlotsTable mealSlots = $MealSlotsTable(this);
+  late final $SkippedMealSlotsTable skippedMealSlots = $SkippedMealSlotsTable(
+    this,
+  );
   late final $FoodLogEntriesTable foodLogEntries = $FoodLogEntriesTable(this);
   late final $ExercisesTable exercises = $ExercisesTable(this);
   late final $ServingsTable servings = $ServingsTable(this);
@@ -10783,6 +11107,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     weightEntries,
     foods,
     mealSlots,
+    skippedMealSlots,
     foodLogEntries,
     exercises,
     servings,
@@ -12270,6 +12595,26 @@ final class $$MealSlotsTableReferences
     extends BaseReferences<_$AppDatabase, $MealSlotsTable, MealSlot> {
   $$MealSlotsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
+  static MultiTypedResultKey<$SkippedMealSlotsTable, List<SkippedMealSlotRow>>
+  _skippedMealSlotsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.skippedMealSlots,
+    aliasName: 'meal_slots__id__skipped_meal_slots__slot',
+  );
+
+  $$SkippedMealSlotsTableProcessedTableManager get skippedMealSlotsRefs {
+    final manager = $$SkippedMealSlotsTableTableManager(
+      $_db,
+      $_db.skippedMealSlots,
+    ).filter((f) => f.slot.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _skippedMealSlotsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$FoodLogEntriesTable, List<FoodLogEntryRow>>
   _foodLogEntriesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.foodLogEntries,
@@ -12312,6 +12657,31 @@ class $$MealSlotsTableFilterComposer
     column: $table.position,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> skippedMealSlotsRefs(
+    Expression<bool> Function($$SkippedMealSlotsTableFilterComposer f) f,
+  ) {
+    final $$SkippedMealSlotsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.skippedMealSlots,
+      getReferencedColumn: (t) => t.slot,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SkippedMealSlotsTableFilterComposer(
+            $db: $db,
+            $table: $db.skippedMealSlots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 
   Expression<bool> foodLogEntriesRefs(
     Expression<bool> Function($$FoodLogEntriesTableFilterComposer f) f,
@@ -12382,6 +12752,31 @@ class $$MealSlotsTableAnnotationComposer
   GeneratedColumn<int> get position =>
       $composableBuilder(column: $table.position, builder: (column) => column);
 
+  Expression<T> skippedMealSlotsRefs<T extends Object>(
+    Expression<T> Function($$SkippedMealSlotsTableAnnotationComposer a) f,
+  ) {
+    final $$SkippedMealSlotsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.skippedMealSlots,
+      getReferencedColumn: (t) => t.slot,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SkippedMealSlotsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.skippedMealSlots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> foodLogEntriesRefs<T extends Object>(
     Expression<T> Function($$FoodLogEntriesTableAnnotationComposer a) f,
   ) {
@@ -12421,7 +12816,10 @@ class $$MealSlotsTableTableManager
           $$MealSlotsTableUpdateCompanionBuilder,
           (MealSlot, $$MealSlotsTableReferences),
           MealSlot,
-          PrefetchHooks Function({bool foodLogEntriesRefs})
+          PrefetchHooks Function({
+            bool skippedMealSlotsRefs,
+            bool foodLogEntriesRefs,
+          })
         > {
   $$MealSlotsTableTableManager(_$AppDatabase db, $MealSlotsTable table)
     : super(
@@ -12457,39 +12855,61 @@ class $$MealSlotsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({foodLogEntriesRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (foodLogEntriesRefs) db.foodLogEntries,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (foodLogEntriesRefs)
-                    await $_getPrefetchedDataByColumns<
-                      MealSlot,
-                      $MealSlotsTable,
-                      FoodLogEntryRow,
-                      $FoodLogEntriesTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$MealSlotsTableReferences
-                          ._foodLogEntriesRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$MealSlotsTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).foodLogEntriesRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'slot',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({skippedMealSlotsRefs = false, foodLogEntriesRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (skippedMealSlotsRefs) db.skippedMealSlots,
+                    if (foodLogEntriesRefs) db.foodLogEntries,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (skippedMealSlotsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          MealSlot,
+                          $MealSlotsTable,
+                          SkippedMealSlotRow,
+                          $SkippedMealSlotsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MealSlotsTableReferences
+                              ._skippedMealSlotsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MealSlotsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).skippedMealSlotsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'slot',
+                          typedResults: items,
+                        ),
+                      if (foodLogEntriesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          MealSlot,
+                          $MealSlotsTable,
+                          FoodLogEntryRow,
+                          $FoodLogEntriesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MealSlotsTableReferences
+                              ._foodLogEntriesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MealSlotsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).foodLogEntriesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'slot',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -12506,7 +12926,276 @@ typedef $$MealSlotsTableProcessedTableManager =
       $$MealSlotsTableUpdateCompanionBuilder,
       (MealSlot, $$MealSlotsTableReferences),
       MealSlot,
-      PrefetchHooks Function({bool foodLogEntriesRefs})
+      PrefetchHooks Function({
+        bool skippedMealSlotsRefs,
+        bool foodLogEntriesRefs,
+      })
+    >;
+typedef $$SkippedMealSlotsTableCreateCompanionBuilder =
+    SkippedMealSlotsCompanion Function({
+      required DateTime day,
+      required int slot,
+      Value<int> rowid,
+    });
+typedef $$SkippedMealSlotsTableUpdateCompanionBuilder =
+    SkippedMealSlotsCompanion Function({
+      Value<DateTime> day,
+      Value<int> slot,
+      Value<int> rowid,
+    });
+
+final class $$SkippedMealSlotsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $SkippedMealSlotsTable,
+          SkippedMealSlotRow
+        > {
+  $$SkippedMealSlotsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $MealSlotsTable _slotTable(_$AppDatabase db) =>
+      db.mealSlots.createAlias('skipped_meal_slots__slot__meal_slots__id');
+
+  $$MealSlotsTableProcessedTableManager get slot {
+    final $_column = $_itemColumn<int>('slot')!;
+
+    final manager = $$MealSlotsTableTableManager(
+      $_db,
+      $_db.mealSlots,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_slotTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SkippedMealSlotsTableFilterComposer
+    extends Composer<_$AppDatabase, $SkippedMealSlotsTable> {
+  $$SkippedMealSlotsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<DateTime> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$MealSlotsTableFilterComposer get slot {
+    final $$MealSlotsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.slot,
+      referencedTable: $db.mealSlots,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MealSlotsTableFilterComposer(
+            $db: $db,
+            $table: $db.mealSlots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SkippedMealSlotsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SkippedMealSlotsTable> {
+  $$SkippedMealSlotsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<DateTime> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$MealSlotsTableOrderingComposer get slot {
+    final $$MealSlotsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.slot,
+      referencedTable: $db.mealSlots,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MealSlotsTableOrderingComposer(
+            $db: $db,
+            $table: $db.mealSlots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SkippedMealSlotsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SkippedMealSlotsTable> {
+  $$SkippedMealSlotsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<DateTime> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  $$MealSlotsTableAnnotationComposer get slot {
+    final $$MealSlotsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.slot,
+      referencedTable: $db.mealSlots,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MealSlotsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.mealSlots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SkippedMealSlotsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SkippedMealSlotsTable,
+          SkippedMealSlotRow,
+          $$SkippedMealSlotsTableFilterComposer,
+          $$SkippedMealSlotsTableOrderingComposer,
+          $$SkippedMealSlotsTableAnnotationComposer,
+          $$SkippedMealSlotsTableCreateCompanionBuilder,
+          $$SkippedMealSlotsTableUpdateCompanionBuilder,
+          (SkippedMealSlotRow, $$SkippedMealSlotsTableReferences),
+          SkippedMealSlotRow,
+          PrefetchHooks Function({bool slot})
+        > {
+  $$SkippedMealSlotsTableTableManager(
+    _$AppDatabase db,
+    $SkippedMealSlotsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SkippedMealSlotsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SkippedMealSlotsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SkippedMealSlotsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<DateTime> day = const Value.absent(),
+            Value<int> slot = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => SkippedMealSlotsCompanion(day: day, slot: slot, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required DateTime day,
+                required int slot,
+                Value<int> rowid = const Value.absent(),
+              }) => SkippedMealSlotsCompanion.insert(
+                day: day,
+                slot: slot,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SkippedMealSlotsTable, SkippedMealSlotRow>(
+                    table,
+                  ),
+                  $$SkippedMealSlotsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({slot = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (slot) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.slot,
+                        referencedTable: $$SkippedMealSlotsTableReferences
+                            ._slotTable(db),
+                        referencedColumn: $$SkippedMealSlotsTableReferences
+                            ._slotTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SkippedMealSlotsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SkippedMealSlotsTable,
+      SkippedMealSlotRow,
+      $$SkippedMealSlotsTableFilterComposer,
+      $$SkippedMealSlotsTableOrderingComposer,
+      $$SkippedMealSlotsTableAnnotationComposer,
+      $$SkippedMealSlotsTableCreateCompanionBuilder,
+      $$SkippedMealSlotsTableUpdateCompanionBuilder,
+      (SkippedMealSlotRow, $$SkippedMealSlotsTableReferences),
+      SkippedMealSlotRow,
+      PrefetchHooks Function({bool slot})
     >;
 typedef $$FoodLogEntriesTableCreateCompanionBuilder =
     FoodLogEntriesCompanion Function({
@@ -18842,6 +19531,8 @@ typedef $$AppSettingsRowsTableCreateCompanionBuilder =
       Value<bool> eatingWindowOn,
       Value<int> eatingWindowStart,
       Value<int> eatingWindowLength,
+      Value<bool> addBurntToLeft,
+      Value<int> sugarTargetG,
     });
 typedef $$AppSettingsRowsTableUpdateCompanionBuilder =
     AppSettingsRowsCompanion Function({
@@ -18859,6 +19550,8 @@ typedef $$AppSettingsRowsTableUpdateCompanionBuilder =
       Value<bool> eatingWindowOn,
       Value<int> eatingWindowStart,
       Value<int> eatingWindowLength,
+      Value<bool> addBurntToLeft,
+      Value<int> sugarTargetG,
     });
 
 class $$AppSettingsRowsTableFilterComposer
@@ -18937,6 +19630,16 @@ class $$AppSettingsRowsTableFilterComposer
 
   ColumnFilters<int> get eatingWindowLength => $composableBuilder(
     column: $table.eatingWindowLength,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get addBurntToLeft => $composableBuilder(
+    column: $table.addBurntToLeft,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sugarTargetG => $composableBuilder(
+    column: $table.sugarTargetG,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -19019,6 +19722,16 @@ class $$AppSettingsRowsTableOrderingComposer
     column: $table.eatingWindowLength,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get addBurntToLeft => $composableBuilder(
+    column: $table.addBurntToLeft,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sugarTargetG => $composableBuilder(
+    column: $table.sugarTargetG,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AppSettingsRowsTableAnnotationComposer
@@ -19097,6 +19810,16 @@ class $$AppSettingsRowsTableAnnotationComposer
     column: $table.eatingWindowLength,
     builder: (column) => column,
   );
+
+  GeneratedColumn<bool> get addBurntToLeft => $composableBuilder(
+    column: $table.addBurntToLeft,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sugarTargetG => $composableBuilder(
+    column: $table.sugarTargetG,
+    builder: (column) => column,
+  );
 }
 
 class $$AppSettingsRowsTableTableManager
@@ -19150,6 +19873,8 @@ class $$AppSettingsRowsTableTableManager
                 Value<bool> eatingWindowOn = const Value.absent(),
                 Value<int> eatingWindowStart = const Value.absent(),
                 Value<int> eatingWindowLength = const Value.absent(),
+                Value<bool> addBurntToLeft = const Value.absent(),
+                Value<int> sugarTargetG = const Value.absent(),
               }) => AppSettingsRowsCompanion(
                 id: id,
                 defaultRestSeconds: defaultRestSeconds,
@@ -19165,6 +19890,8 @@ class $$AppSettingsRowsTableTableManager
                 eatingWindowOn: eatingWindowOn,
                 eatingWindowStart: eatingWindowStart,
                 eatingWindowLength: eatingWindowLength,
+                addBurntToLeft: addBurntToLeft,
+                sugarTargetG: sugarTargetG,
               ),
           createCompanionCallback:
               ({
@@ -19182,6 +19909,8 @@ class $$AppSettingsRowsTableTableManager
                 Value<bool> eatingWindowOn = const Value.absent(),
                 Value<int> eatingWindowStart = const Value.absent(),
                 Value<int> eatingWindowLength = const Value.absent(),
+                Value<bool> addBurntToLeft = const Value.absent(),
+                Value<int> sugarTargetG = const Value.absent(),
               }) => AppSettingsRowsCompanion.insert(
                 id: id,
                 defaultRestSeconds: defaultRestSeconds,
@@ -19197,6 +19926,8 @@ class $$AppSettingsRowsTableTableManager
                 eatingWindowOn: eatingWindowOn,
                 eatingWindowStart: eatingWindowStart,
                 eatingWindowLength: eatingWindowLength,
+                addBurntToLeft: addBurntToLeft,
+                sugarTargetG: sugarTargetG,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -19244,6 +19975,8 @@ class $AppDatabaseManager {
       $$FoodsTableTableManager(_db, _db.foods);
   $$MealSlotsTableTableManager get mealSlots =>
       $$MealSlotsTableTableManager(_db, _db.mealSlots);
+  $$SkippedMealSlotsTableTableManager get skippedMealSlots =>
+      $$SkippedMealSlotsTableTableManager(_db, _db.skippedMealSlots);
   $$FoodLogEntriesTableTableManager get foodLogEntries =>
       $$FoodLogEntriesTableTableManager(_db, _db.foodLogEntries);
   $$ExercisesTableTableManager get exercises =>
