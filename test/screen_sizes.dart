@@ -26,6 +26,7 @@ import 'package:rep_plate/screens/home_screen.dart';
 import 'package:rep_plate/screens/label_prompt_screen.dart';
 import 'package:rep_plate/screens/meal_prompt_screen.dart';
 import 'package:rep_plate/screens/meal_review_screen.dart';
+import 'package:rep_plate/screens/meal_slot_options_sheet.dart';
 import 'package:rep_plate/screens/meal_slot_sheet.dart';
 import 'package:rep_plate/screens/meal_slots_screen.dart';
 import 'package:rep_plate/screens/sheets.dart';
@@ -184,6 +185,8 @@ void testScreenSize(String name) {
       'FoodStats month': () => FoodStats(app: app),
       'Popup pick day': () => _Open((c) => showDayPicker(c, app, selected: DateTime.now(), today: DateTime.now())),
       'Popup copy meal': () => _Open((c) => showCopyMeal(c, app, day: DateTime.now(), slot: 3, today: DateTime.now())),
+      'Popup Meal Slot options': () => _Open((c) => showMealSlotOptions(c, app, day: DateTime.now(), slot: const MealSlot(id: 0, name: 'Second breakfast after the morning run', position: 0), today: DateTime.now(), canCopy: true)),
+      'Popup Meal Slot options empty': () => _Open((c) => showMealSlotOptions(c, fresh, day: DateTime.now(), slot: const MealSlot(id: 3, name: 'Snack', position: 3), today: DateTime.now(), canCopy: false)),
       'FoodPicker': () => FoodPickerScreen(app: app),
       'FoodPicker results': () => FoodPickerScreen(app: app),
       'FoodPicker no results': () => FoodPickerScreen(app: app),

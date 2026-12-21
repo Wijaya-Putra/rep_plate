@@ -4,7 +4,6 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../app_layer.dart';
 import '../dates.dart';
 import '../design.dart';
-import 'copy_meal_sheet.dart';
 import 'day_picker_sheet.dart';
 import '../eating_window/eating_window.dart';
 import '../eating_window/fasting.dart';
@@ -14,6 +13,7 @@ import 'food_log_screen.dart';
 import 'food_stats_cards.dart';
 import 'format_home.dart';
 import 'scan_label_screen.dart';
+import 'meal_slot_options_sheet.dart';
 import 'meal_slots_screen.dart';
 import 'quick_add_screen.dart';
 import 'foods_screen.dart';
@@ -323,17 +323,17 @@ class FoodDailyState extends State<FoodDaily> {
             width: 44, height: 44, child: Icon(LucideIcons.plus, size: 22, color: AppColors.primary)),
       );
 
-  Widget _copyButton(MealSlot slot) => Semantics(
+  Widget _optionsButton(MealSlot slot, bool canCopy) => Semantics(
         button: true,
-        label: 'Copy a meal into ${slot.name}',
+        label: '${slot.name} options',
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => showCopyMeal(context, app, day: _day, slot: slot.id, today: _today),
-          child: const SizedBox(width: 44, height: 44, child: Icon(LucideIcons.copy, size: 20, color: AppColors.inkMuted)),
+          onTap: () => showMealSlotOptions(context, app, day: _day, slot: slot, today: _today, canCopy: canCopy),
+          child: const SizedBox(width: 44, height: 44, child: Icon(LucideIcons.ellipsis, size: 20, color: AppColors.inkMuted)),
         ),
       );
 
-  Widget _slotHeader(MealSlot slot, String? detail, {required double height, bool copy = false}) => GestureDetector(
+  Widget _slotHeader(MealSlot slot, String? detail, {required double height, required bool canCopy}) => GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _add(slot.id),
         child: Container(
@@ -346,7 +346,7 @@ class FoodDailyState extends State<FoodDaily> {
                 if (detail != null) TextSpan(text: ' · $detail', style: AppText.bodySmall.copyWith(fontWeight: FontWeight.w500)),
               ])),
             ),
-            if (copy) _copyButton(slot),
+            _optionsButton(slot, canCopy),
             _addButton(slot.name),
           ]),
         ),
@@ -462,7 +462,7 @@ class FoodDailyState extends State<FoodDaily> {
     if (dayEmpty) {
       return Container(
         decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppRadius.card)),
-        child: _slotHeader(slot, null, height: 52, copy: canCopy),
+        child: _slotHeader(slot, null, height: 52, canCopy: canCopy),
       );
     }
     if (es.isEmpty) {
@@ -470,7 +470,7 @@ class FoodDailyState extends State<FoodDaily> {
         foregroundPainter: const _DashedBorder(),
         child: Container(
           decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(14)),
-          child: _slotHeader(slot, 'nothing logged', height: 48, copy: canCopy),
+          child: _slotHeader(slot, 'nothing logged', height: 48, canCopy: canCopy),
         ),
       );
     }
@@ -479,7 +479,7 @@ class FoodDailyState extends State<FoodDaily> {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppRadius.card)),
       child: Column(children: [
-        _slotHeader(slot, '${formatAmount(kcal)} kcal · ${formatAmount(sugarOf(es).grams)} g sugar', height: 48),
+        _slotHeader(slot, '${formatAmount(kcal)} kcal · ${formatAmount(sugarOf(es).grams)} g sugar', height: 48, canCopy: canCopy),
         for (final e in es) _entryRow(e),
       ]),
     );

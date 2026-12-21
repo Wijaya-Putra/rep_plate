@@ -8,7 +8,7 @@ import 'meal_slot_sheet.dart';
 import 'ui.dart';
 
 
-/// Copies a meal of the last days into the empty Meal Slot [slot] of [day].
+/// Copies a meal of the last days into the Meal Slot [slot] of [day].
 Future<void> showCopyMeal(BuildContext context, AppLayer app,
     {required DateTime day, required int slot, required DateTime today}) async {
   final recent = await app.foodLog.recentDays(day);
@@ -22,7 +22,7 @@ Future<void> showCopyMeal(BuildContext context, AppLayer app,
         day: day,
         today: today,
         recent: recent,
-        targets: [for (final s in slots) if (!used.contains(s.id)) s],
+        targets: [for (final s in slots) if (s.id == slot || !used.contains(s.id)) s],
         target: slot),
   );
 }
@@ -41,7 +41,7 @@ class _CopyMeal extends StatefulWidget {
   final DateTime today;
   final List<FoodDay> recent;
 
-  /// The empty Meal Slots of [day].
+  /// The empty Meal Slots of [day], and [target].
   final List<MealSlot> targets;
   final int target;
 
