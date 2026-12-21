@@ -68,35 +68,34 @@ void main() {
     expect(find.text('Last workout'), findsOneWidget);
   });
 
-  testWidgets('Calories left on Home and the Food Diary follow the Calories Burnt switch at once', (tester) async {
-    final now = DateTime(2026, 12, 10, 20);
-    final app = AppLayer(AppDatabase(NativeDatabase.memory()), clock: _Clock());
-    addTearDown(() => tester.runAsync(app.close));
-    await tester.runAsync(() async {
-      await app.saveProfile(_profile);
-      await app.targets.override(Target.kcal, 2000);
-      await app.foodLog.quickAdd('Meal', {Nutrient.energyKcal: 500}, at: DateTime(2026, 12, 10, 12), slot: 0);
-      final w = await app.workoutLog.startWorkout();
-      await app.workoutLog.finishWorkout(w);
-      await app.workoutLog.setCaloriesBurnt(w, 300);
-    });
-    Finder rich(String text) => find.text(text, findRichText: true);
-
-    for (final (screen, on, off, burntOn, burntOff) in [
-      (HomeBody(app: app, now: now), '1,800 kcal', '1,500 kcal', '+300', '300'),
-      (FoodDaily(app: app, now: now), '1,800 kcal left', '1,500 kcal left', '500 eaten · 300 burnt', '500 eaten · 300 burnt'),
-    ]) {
-      await tester.runAsync(() => app.settings.save(addBurntToLeft: true));
-      await tester.pumpWidget(ShadApp(home: screen));
+  final evening = DateTime(2026, 12, 10, 20);
+  for (final (name, screen, on, off, burntOn, burntOff) in <(String, Widget Function(AppLayer), String, String, String, String)>[
+    ('Home', (app) => HomeBody(app: app, now: evening), '1,800 kcal', '1,500 kcal', '+300', '300'),
+    ('Food Diary', (app) => FoodDaily(app: app, now: evening), '1,800 kcal left', '1,500 kcal left',
+        '500 eaten · 300 burnt', '500 eaten · 300 burnt'),
+  ]) {
+    testWidgets('$name: calories left follow the Calories Burnt switch at once', (tester) async {
+      final app = AppLayer(AppDatabase(NativeDatabase.memory()), clock: _Clock());
+      addTearDown(() => tester.runAsync(app.close));
+      await tester.runAsync(() async {
+        await app.saveProfile(_profile);
+        await app.targets.override(Target.kcal, 2000);
+        await app.foodLog.quickAdd('Meal', {Nutrient.energyKcal: 500}, at: DateTime(2026, 12, 10, 12), slot: 0);
+        final w = await app.workoutLog.startWorkout();
+        await app.workoutLog.finishWorkout(w);
+        await app.workoutLog.setCaloriesBurnt(w, 300);
+      });
+      await tester.pumpWidget(ShadApp(home: screen(app)));
       await settle(tester);
-      expect(rich(on), findsOneWidget);
-      expect(rich(burntOn), findsOneWidget);
+      expect(find.text(on, findRichText: true), findsOneWidget);
+      expect(find.text(burntOn), findsOneWidget);
+
       await tester.runAsync(() => app.settings.save(addBurntToLeft: false));
       await settle(tester);
-      expect(rich(off), findsOneWidget);
-      expect(rich(burntOff), findsOneWidget); // the Workout keeps its kcal
-    }
-  });
+      expect(find.text(off, findRichText: true), findsOneWidget);
+      expect(find.text(burntOff), findsOneWidget); // the Workout keeps its kcal
+    });
+  }
 
   testWidgets('Finish opens the Workout complete sheet; Save closes it', (tester) async {
     final clock = _Clock();

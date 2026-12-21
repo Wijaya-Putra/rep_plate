@@ -8,6 +8,7 @@ import 'nutrition/recipe_tables.dart';
 import 'nutrition/tables.dart';
 import 'review/tables.dart';
 import 'saved_meals/tables.dart';
+import 'settings.dart' show defaultSugarTargetG;
 import 'targets.dart';
 import 'targets/tables.dart';
 import 'training/tables.dart';
@@ -39,6 +40,8 @@ class AppSettingsRows extends Table {
   IntColumn get eatingWindowLength => integer().withDefault(const Constant(8 * 60))();
   /// Whether the calories left for a day include Calories Burnt.
   BoolColumn get addBurntToLeft => boolean().withDefault(const Constant(true))();
+  /// The Sugar Target: a daily limit in grams.
+  IntColumn get sugarTargetG => integer().withDefault(const Constant(defaultSugarTargetG))();
 
   @override
   Set<Column> get primaryKey => {id};

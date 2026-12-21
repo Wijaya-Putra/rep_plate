@@ -95,7 +95,7 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 6));
     await tap(find.text('Done · 1 added'));
 
-    expect(rich('Lunch · 650 kcal'), findsOneWidget);
+    expect(rich('Lunch · 650 kcal · 0 g sugar'), findsOneWidget);
     expect(rich('Quick add'), findsOneWidget); // no amount after the name
 
     await tap(rich('Quick add'));

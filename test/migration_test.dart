@@ -142,14 +142,15 @@ void main() {
     await app.close();
   });
 
-  test('v17 settings survive the upgrade to v18; Calories Burnt count in the calories left', () async {
+  test('v17 settings survive the upgrade to v18; Calories Burnt count in the calories left, the Sugar Target is 50 g', () async {
     final file = await _oldDatabase(dir, 17, [
       'ALTER TABLE app_settings_rows DROP COLUMN add_burnt_to_left',
+      'ALTER TABLE app_settings_rows DROP COLUMN sugar_target_g',
       'INSERT INTO app_settings_rows (id, default_rest_seconds) VALUES (1, 120)',
     ]);
     final app = AppLayer(AppDatabase(NativeDatabase(file)));
     final s = await app.settings.read();
-    expect((s.defaultRest.inSeconds, s.addBurntToLeft), (120, true));
+    expect((s.defaultRest.inSeconds, s.addBurntToLeft, s.sugarTargetG), (120, true, 50));
     await app.close();
   });
 }

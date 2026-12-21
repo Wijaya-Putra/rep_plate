@@ -5,9 +5,11 @@ import '../dates.dart';
 import '../nutrition/nutrition.dart';
 import '../settings.dart';
 import 'accuracy.dart';
+import 'sugar.dart';
 import 'tables.dart';
 
 export 'accuracy.dart';
+export 'sugar.dart';
 export '../database.dart' show MealSlot;
 export 'tables.dart' show defaultMealSlots;
 
@@ -405,6 +407,8 @@ class FoodLog {
   Future<Map<Nutrient, NutrientTotal>> dayTotals(DateTime day) async =>
       totalsOf((await entries(day)).map((e) => e.amounts));
 
+  /// Sugar of the day, with the Foods that have no sugar value.
+  Future<SugarTotal> sugarOn(DateTime day) async => sugarOf(await entries(day));
 
   /// "1,850 kcal · 88 % from High-accuracy entries". Entries with N/A energy count for neither side.
   Future<String> dayLine(DateTime day) async {

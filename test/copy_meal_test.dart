@@ -86,7 +86,7 @@ void main() {
     await tap(tester, find.bySemanticsLabel('Previous month'));
     expect(find.bySemanticsLabel('20 November, food logged'), findsOneWidget);
     await tap(tester, find.bySemanticsLabel('20 November, food logged'));
-    expect(rich('Lunch · 200 kcal'), findsOneWidget);
+    expect(rich('Lunch · 200 kcal · 0 g sugar'), findsOneWidget);
 
     await tap(tester, find.bySemanticsLabel('Pick a day'));
     expect(find.text('November 2026'), findsOneWidget);
@@ -123,7 +123,7 @@ void main() {
     await tap(tester, find.text('Copy 1 food'));
 
     expect(find.text('Copy a meal'), findsNothing);
-    expect(rich('Lunch · 200 kcal'), findsOneWidget);
+    expect(rich('Lunch · 200 kcal · 0 g sugar'), findsOneWidget);
     expect(find.bySemanticsLabel('Copy a meal into Lunch'), findsNothing); // not empty now
     expect(find.bySemanticsLabel('Copy a meal into Dinner'), findsOneWidget);
   });

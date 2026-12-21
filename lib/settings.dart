@@ -14,6 +14,9 @@ enum RestEndAlert {
   final String label;
 }
 
+/// The Sugar Target until the user changes it, in grams.
+const defaultSugarTargetG = 50;
+
 /// The app options. [defaultRest] zero means no rest timer. [weekStartDay] and [weightReminderDay] are
 /// DateTime.monday..sunday (1..7). Reminder times are minutes after midnight.
 class AppSettings {
@@ -30,7 +33,8 @@ class AppSettings {
       required this.weightReminderMinute,
       required this.eatingWindowOn,
       required this.eatingWindow,
-      required this.addBurntToLeft});
+      required this.addBurntToLeft,
+      required this.sugarTargetG});
 
   final Duration defaultRest;
   final bool keepScreenOn;
@@ -42,6 +46,8 @@ class AppSettings {
 
   /// "Add Calories Burnt to calories left". Use [burntInLeft], so every screen shows the same calories left.
   final bool addBurntToLeft;
+  /// Daily limit for sugar, in grams.
+  final int sugarTargetG;
   final int foodReminderMinute1, foodReminderMinute2, weightReminderDay, weightReminderMinute;
 
   /// The part of a day's [burnt] kcal that adds to the calories left.
@@ -73,6 +79,7 @@ class Settings {
       eatingWindow:
           EatingWindow(start: s?.eatingWindowStart ?? 12 * 60, length: s?.eatingWindowLength ?? 8 * 60),
       addBurntToLeft: s?.addBurntToLeft ?? true,
+      sugarTargetG: s?.sugarTargetG ?? defaultSugarTargetG,
     );
   }
 
@@ -90,7 +97,8 @@ class Settings {
       int? weightReminderMinute,
       bool? eatingWindowOn,
       EatingWindow? eatingWindow,
-      bool? addBurntToLeft}) async {
+      bool? addBurntToLeft,
+      int? sugarTargetG}) async {
     await _db.transaction(() async {
       await _db.into(_db.appSettingsRows).insertOnConflictUpdate(AppSettingsRowsCompanion.insert(
           id: const Value(1),
@@ -106,7 +114,8 @@ class Settings {
           eatingWindowOn: Value.absentIfNull(eatingWindowOn),
           eatingWindowStart: Value.absentIfNull(eatingWindow?.start),
           eatingWindowLength: Value.absentIfNull(eatingWindow?.length),
-          addBurntToLeft: Value.absentIfNull(addBurntToLeft)));
+          addBurntToLeft: Value.absentIfNull(addBurntToLeft),
+          sugarTargetG: Value.absentIfNull(sugarTargetG)));
       if (weekStartDay != null) {
         await _db.into(_db.reviewSettingsRows).insertOnConflictUpdate(
             ReviewSettingsRowsCompanion.insert(id: const Value(1), weekStartDay: Value(weekStartDay)));
