@@ -126,6 +126,36 @@ void main() {
     expect(e.secondaryMuscles, ['hamstrings']);
   });
 
+  testWidgets('New exercise asks for Effort, Moderate by default; Edit shows it and can change it', (t) async {
+    await t.runAsync(app.training.muscles);
+    Future<void> tap(String text) async {
+      await t.ensureVisible(find.text(text));
+      await t.pump();
+      await t.tap(find.text(text));
+      await t.pump();
+    }
+
+    Future<Exercise> saved() async => (await t.runAsync(() => app.training.exercises(query: 'Battle ropes')))!.single;
+
+    await show(t, CustomExerciseScreen(app: app));
+    expect(find.textContaining('MET 5.0.'), findsOneWidget);
+    await t.enterText(find.byType(EditableText), 'Battle ropes');
+    await tap('Vigorous');
+    expect(find.textContaining('MET 8.0.'), findsOneWidget);
+    await t.tap(find.text('Save exercise'));
+    await settle(t);
+    expect((await saved()).met, 8.0);
+
+    await t.pumpWidget(const SizedBox()); // Save closed the only page
+    await show(t, CustomExerciseScreen(app: app, exercise: await saved()));
+    expect(find.textContaining('MET 8.0.'), findsOneWidget);
+    await tap('Light');
+    expect(find.textContaining('MET 3.5.'), findsOneWidget);
+    await t.tap(find.text('Save exercise'));
+    await settle(t);
+    expect((await saved()).met, 3.5);
+  });
+
   testWidgets('Only a custom Exercise has Edit and Delete', (t) async {
     final bench = (await t.runAsync(() => app.training.exercises(query: 'Barbell Bench Press - Medium Grip')))!.single;
     await show(t, ExerciseDetailScreen(app: app, exercise: bench));
