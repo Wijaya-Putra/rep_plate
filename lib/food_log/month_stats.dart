@@ -29,6 +29,7 @@ class FoodMonth {
 }
 
 /// [eaten] has one key for each day with an entry; its value is null when no entry of the day has calories.
+/// [burnt] is what each day adds to the calories left ('AppSettings.burntInLeft').
 /// A day is over when [target] + [burnt] - eaten is below zero.
 FoodMonth foodMonthOf(DateTime month, Map<DateTime, double?> eaten,
     {required Map<DateTime, double> burnt, required int? target, required int weekStartDay, required DateTime today}) {
