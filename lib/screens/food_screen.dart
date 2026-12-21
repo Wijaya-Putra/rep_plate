@@ -17,6 +17,7 @@ import 'meal_slot_options_sheet.dart';
 import 'meal_slots_screen.dart';
 import 'quick_add_screen.dart';
 import 'foods_screen.dart';
+import 'sugar_incomplete_sheet.dart';
 import 'ui.dart';
 
 /// Food tab: white header with Saved Meals and Meal Slots, a Diary / Stats toggle, then the view.
@@ -230,10 +231,17 @@ class FoodDailyState extends State<FoodDaily> {
         if (settings.eatingWindowOn) _windowLine(settings.eatingWindow, lastEaten),
         _numberRow(totalsOf(entries.map((e) => e.amounts)), sugar, settings.sugarTargetG),
         if (sugar.incomplete)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(_incompleteText(sugar), style: AppText.caption),
+          Semantics(
+            button: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => showSugarIncomplete(context, app, _day, now: widget.now),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(_incompleteText(sugar), style: AppText.caption),
+              ),
+            ),
           ),
       ]),
     );

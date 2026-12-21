@@ -3,17 +3,19 @@ import 'food_log.dart';
 
 /// The sugar of a group of Food Log Entries, such as one day. An entry with no sugar value counts as 0 g.
 class SugarTotal {
-  const SugarTotal(this.grams, this.foods, this.quickAdds);
+  const SugarTotal(this.grams, this.foods, this.quickAddEntries);
   final double grams;
 
   /// The Foods with no sugar value: the first entry of each, in time order.
   final List<FoodLogEntry> foods;
 
-  /// Quick Adds with no sugar value. They have no Food to fix, so they are not in [foods].
-  final int quickAdds;
+  /// Quick Adds with no sugar value, in time order. They have no Food, so they are not in [foods].
+  final List<FoodLogEntry> quickAddEntries;
+
+  int get quickAdds => quickAddEntries.length;
 
   /// True when an entry has no sugar value, so [grams] is a minimum.
-  bool get incomplete => foods.isNotEmpty || quickAdds > 0;
+  bool get incomplete => foods.isNotEmpty || quickAddEntries.isNotEmpty;
 
   /// True when the grams, as [formatAmount] shows them, are above the Sugar Target [limit].
   bool isOver(int limit) => (grams < 10 ? grams : grams.round()) > limit;
@@ -27,5 +29,5 @@ SugarTotal sugarOf(Iterable<FoodLogEntry> entries) {
     if (!e.isQuickAdd) foods.putIfAbsent(e.foodId ?? (e.foodName, e.source), () => e);
   }
   return SugarTotal(entries.fold(0.0, (t, e) => t + (e.amount(Nutrient.sugarG) ?? 0)), foods.values.toList(),
-      missing.where((e) => e.isQuickAdd).length);
+      missing.where((e) => e.isQuickAdd).toList());
 }
