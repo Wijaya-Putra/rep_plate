@@ -81,9 +81,11 @@ String _culprit(FlutterErrorDetails d) {
   return texts.isEmpty ? '' : '"${texts.join(' | ')}"';
 }
 
-/// Draws every screen at phone, landscape and tablet sizes with normal and large text; fails on any overflow.
-void main() {
-  testWidgets('no screen overflows at any size or text scale', (t) async {
+/// Draws every screen at one of [sizes] with normal and large text; fails on any overflow.
+/// Each size has its own test file, so that `flutter test` runs them at the same time.
+void testScreenSize(String name) {
+  final size = MapEntry(name, sizes[name]!);
+  testWidgets('no screen overflows at $name at any text scale', (t) async {
     await t.runAsync(() async {
       await font('Inter', ['Inter.ttf']);
       await font('Barlow Condensed', ['BarlowCondensed-SemiBold.ttf', 'BarlowCondensed-Bold.ttf']);
@@ -262,85 +264,83 @@ void main() {
     addTearDown(t.view.reset);
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
     for (final s in screens.entries) {
-      for (final size in sizes.entries) {
-        for (final scale in scales) {
-          where = '${s.key} | ${size.key} x$scale';
-          t.view.physicalSize = size.value;
-          t.view.devicePixelRatio = 1;
-          t.platformDispatcher.textScaleFactorTestValue = scale;
-          phone(s.key);
-          await t.pumpWidget(ShadApp(key: UniqueKey(), theme: appTheme(), // Every screen but the tabs opens over another one, with a back arrow, as in the app.
-              home: s.key.startsWith('Popup') || _roots.contains(s.key)
-                  ? s.value()
-                  : _Open((c) => pushScreen<void>(c, s.value())),
-              builder: appBuilder));
+      for (final scale in scales) {
+        where = '${s.key} | ${size.key} x$scale';
+        t.view.physicalSize = size.value;
+        t.view.devicePixelRatio = 1;
+        t.platformDispatcher.textScaleFactorTestValue = scale;
+        phone(s.key);
+        await t.pumpWidget(ShadApp(key: UniqueKey(), theme: appTheme(), // Every screen but the tabs opens over another one, with a back arrow, as in the app.
+            home: s.key.startsWith('Popup') || _roots.contains(s.key)
+                ? s.value()
+                : _Open((c) => pushScreen<void>(c, s.value())),
+            builder: appBuilder));
+        for (var i = 0; i < 4; i++) {
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+          await t.pump(const Duration(milliseconds: 20));
+        }
+        if (s.key == 'Calendar rest day') {
+          await t.tap(find.byKey(const ValueKey('day-2027-01-05')), warnIfMissed: false);
+          for (var i = 0; i < 3; i++) {
+            await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+            await t.pump(const Duration(milliseconds: 20));
+          }
+        }
+        if (s.key.startsWith('FoodStats ')) {
+          await t.tap(find.text(s.key.endsWith('day') ? 'Day' : 'Month'));
           for (var i = 0; i < 4; i++) {
             await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
             await t.pump(const Duration(milliseconds: 20));
           }
-          if (s.key == 'Calendar rest day') {
-            await t.tap(find.byKey(const ValueKey('day-2027-01-05')), warnIfMissed: false);
-            for (var i = 0; i < 3; i++) {
-              await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
-              await t.pump(const Duration(milliseconds: 20));
-            }
-          }
-          if (s.key.startsWith('FoodStats ')) {
-            await t.tap(find.text(s.key.endsWith('day') ? 'Day' : 'Month'));
-            for (var i = 0; i < 4; i++) {
-              await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
-              await t.pump(const Duration(milliseconds: 20));
-            }
-          }
-          if (s.key == 'Popup edit weight') {
-            // The rows are below the fold on small screens: the list builds them after a scroll.
-            await t.drag(find.byType(ListView).last, const Offset(0, -2000));
+        }
+        if (s.key == 'Popup edit weight') {
+          // The rows are below the fold on small screens: the list builds them after a scroll.
+          await t.drag(find.byType(ListView).last, const Offset(0, -2000));
+          await t.pump(const Duration(milliseconds: 200));
+        }
+        if (s.key == 'Popup log weight' || s.key == 'Popup edit weight') {
+          final open = s.key == 'Popup log weight'
+              ? find.text('Log weight')
+              : find.byIcon(LucideIcons.ellipsis).first;
+          await t.tap(open, warnIfMissed: false);
+          for (var i = 0; i < 3; i++) {
+            await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
             await t.pump(const Duration(milliseconds: 200));
           }
-          if (s.key == 'Popup log weight' || s.key == 'Popup edit weight') {
-            final open = s.key == 'Popup log weight'
-                ? find.text('Log weight')
-                : find.byIcon(LucideIcons.ellipsis).first;
-            await t.tap(open, warnIfMissed: false);
-            for (var i = 0; i < 3; i++) {
-              await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
-              await t.pump(const Duration(milliseconds: 200));
-            }
-          }
-          if (s.key == 'ScanFailed') {
-            await t.tap(find.bySemanticsLabel('Take photo'));
+        }
+        if (s.key == 'ScanFailed') {
+          await t.tap(find.bySemanticsLabel('Take photo'));
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 400));
+          expect(find.text("Couldn't read the label"), findsOneWidget, reason: where);
+        }
+        if (typed[s.key] case final text?) {
+          await t.enterText(find.byType(EditableText).first, text);
+          await t.pump();
+          if (s.key == 'MealPrompt unreadable') {
+            // The button is below the fold on the small sizes.
+            final check = find.text('Check reply');
+            await t.scrollUntilVisible(check, 100, scrollable: find.byType(Scrollable).first);
+            await Scrollable.ensureVisible(t.element(check), alignment: 0.5);
             await t.pump();
-            await t.pump(const Duration(milliseconds: 400));
-            expect(find.text("Couldn't read the label"), findsOneWidget, reason: where);
-          }
-          if (typed[s.key] case final text?) {
-            await t.enterText(find.byType(EditableText).first, text);
+            await t.tap(check);
             await t.pump();
-            if (s.key == 'MealPrompt unreadable') {
-              // The button is below the fold on the small sizes.
-              final check = find.text('Check reply');
-              await t.scrollUntilVisible(check, 100, scrollable: find.byType(Scrollable).first);
-              await Scrollable.ensureVisible(t.element(check), alignment: 0.5);
-              await t.pump();
-              await t.tap(check);
-              await t.pump();
-              expect(find.text('Copy prompt again', skipOffstage: false), findsOneWidget, reason: where);
-            }
-            final add = find.byIcon(LucideIcons.plus).hitTestable();
-            if (s.key == 'FoodPicker results' && add.evaluate().isNotEmpty) {
-              await t.tap(add.first);
-              await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
-            }
-            await t.pump(const Duration(milliseconds: 400));
-            await t.pump(const Duration(milliseconds: 400));
+            expect(find.text('Copy prompt again', skipOffstage: false), findsOneWidget, reason: where);
           }
+          final add = find.byIcon(LucideIcons.plus).hitTestable();
+          if (s.key == 'FoodPicker results' && add.evaluate().isNotEmpty) {
+            await t.tap(add.first);
+            await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+          }
+          await t.pump(const Duration(milliseconds: 400));
+          await t.pump(const Duration(milliseconds: 400));
         }
       }
     }
     await t.pumpWidget(const SizedBox());
     FlutterError.onError = old;
     final report = found.entries.map((e) => '${e.key}  [${e.value.first}, ${e.value.length} cases]').join('\n');
-    if (report.isNotEmpty) File('sizes-report.txt').writeAsStringSync(report);
+    if (report.isNotEmpty) File('sizes-report-${name.split(' ').first}.txt').writeAsStringSync(report);
     expect(found, isEmpty, reason: report);
     await t.runAsync(app.close);
     await t.runAsync(fresh.close);
