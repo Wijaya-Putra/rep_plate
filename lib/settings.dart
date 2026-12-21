@@ -33,6 +33,7 @@ class AppSettings {
       required this.weightReminderMinute,
       required this.eatingWindowOn,
       required this.eatingWindow,
+      required this.addBurntToLeft,
       required this.sugarTargetG});
 
   final Duration defaultRest;
@@ -43,9 +44,14 @@ class AppSettings {
   final bool eatingWindowOn;
   final EatingWindow eatingWindow;
 
+  /// "Add Calories Burnt to calories left". Use [burntInLeft], so every screen shows the same calories left.
+  final bool addBurntToLeft;
   /// Daily limit for sugar, in grams.
   final int sugarTargetG;
   final int foodReminderMinute1, foodReminderMinute2, weightReminderDay, weightReminderMinute;
+
+  /// The part of a day's [burnt] kcal that adds to the calories left.
+  double burntInLeft(double burnt) => addBurntToLeft ? burnt : 0;
 }
 
 /// Reads and saves the app options. Nothing saved means the default of each column.
@@ -72,6 +78,7 @@ class Settings {
       eatingWindowOn: s?.eatingWindowOn ?? false,
       eatingWindow:
           EatingWindow(start: s?.eatingWindowStart ?? 12 * 60, length: s?.eatingWindowLength ?? 8 * 60),
+      addBurntToLeft: s?.addBurntToLeft ?? true,
       sugarTargetG: s?.sugarTargetG ?? defaultSugarTargetG,
     );
   }
@@ -90,6 +97,7 @@ class Settings {
       int? weightReminderMinute,
       bool? eatingWindowOn,
       EatingWindow? eatingWindow,
+      bool? addBurntToLeft,
       int? sugarTargetG}) async {
     await _db.transaction(() async {
       await _db.into(_db.appSettingsRows).insertOnConflictUpdate(AppSettingsRowsCompanion.insert(
@@ -106,6 +114,7 @@ class Settings {
           eatingWindowOn: Value.absentIfNull(eatingWindowOn),
           eatingWindowStart: Value.absentIfNull(eatingWindow?.start),
           eatingWindowLength: Value.absentIfNull(eatingWindow?.length),
+          addBurntToLeft: Value.absentIfNull(addBurntToLeft),
           sugarTargetG: Value.absentIfNull(sugarTargetG)));
       if (weekStartDay != null) {
         await _db.into(_db.reviewSettingsRows).insertOnConflictUpdate(

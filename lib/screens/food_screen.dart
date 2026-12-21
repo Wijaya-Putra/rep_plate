@@ -209,7 +209,7 @@ class FoodDailyState extends State<FoodDaily> {
 
   Widget _summary(List<FoodLogEntry> entries, double eaten, double burnt, int? target, AppSettings settings, DateTime? lastEaten) {
     final sugar = sugarOf(entries);
-    final available = target == null ? null : target + burnt;
+    final available = target == null ? null : target + settings.burntInLeft(burnt);
     final left = available == null ? null : available - eaten;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
@@ -570,6 +570,7 @@ class _FoodStatsState extends State<FoodStats> {
         app.targets.today(),
         app.foodLog.dayTotals(_anchor),
         app.foodMonth(_anchor, today: _today),
+        app.sugarStats(_period, _anchor, today: _today),
       ]);
 
   void _reload() => setState(() {
@@ -618,62 +619,6 @@ class _FoodStatsState extends State<FoodStats> {
   Widget _navButton(IconData icon, String label, VoidCallback? onTap) => AppIconButton(
       icon: icon, tooltip: label, color: onTap == null ? AppColors.placeholder : null, onPressed: onTap);
 
-  Widget _chart(List<(DateTime, double)> days, int? target) {
-    const barArea = 100.0;
-    final maxK = days.fold(0.0, (m, d) => d.$2 > m ? d.$2 : m);
-    // The Calorie Target sits at 86 % of the bar area, so a day over target still fits.
-    final scaleMax = target == null ? (maxK <= 0 ? 1.0 : maxK) : (maxK > target / 0.86 ? maxK : target / 0.86);
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Stack(children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          for (final (i, (d, k)) in days.indexed) ...[
-            if (i > 0) const SizedBox(width: 4),
-            Expanded(
-              child: Column(children: [
-                SizedBox(
-                  height: barArea,
-                  child: Align(
-                    alignment: Alignment.bottomCenter,
-                    child: d.isAfter(_today) || k <= 0
-                        ? null
-                        : FractionallySizedBox(
-                            widthFactor: 0.6,
-                            child: Container(
-                              height: k / scaleMax * barArea,
-                              decoration: BoxDecoration(
-                                  color: d == _today ? AppColors.primary : AppColors.primaryBarSoft,
-                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(3))),
-                            ),
-                          ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                SizedBox(
-                  height: 15,
-                  child: OverflowBox(
-                    maxWidth: 40,
-                    child: Text(
-                      weekdayAbbrs[d.weekday - 1],
-                      style: TextStyle(fontSize: 11, color: d.isAfter(_today) ? AppColors.placeholder : AppColors.inkMuted),
-                    ),
-                  ),
-                ),
-              ]),
-            ),
-          ],
-        ]),
-        if (target != null)
-          Positioned(
-            left: 0,
-            right: 0,
-            top: barArea - target / scaleMax * barArea,
-            child: const DashedLine(),
-          ),
-      ]),
-    );
-  }
-
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
         AppSegmented<FoodPeriod>(
@@ -708,8 +653,13 @@ class _FoodStatsState extends State<FoodStats> {
                         na == 1 ? "1 entry without calories isn't counted." : "$na entries without calories aren't counted.",
                         style: AppText.caption),
                   );
+            final sugar = SugarCard(d[6] as SugarStats, today: _today);
             if (_period == FoodPeriod.month) {
-              return FoodMonthCards(d[5] as FoodMonth, today: _today, target: target, note: naNote);
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                FoodMonthCards(d[5] as FoodMonth, today: _today, target: target, note: naNote),
+                const SizedBox(height: 10),
+                sugar,
+              ]);
             }
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (_period == FoodPeriod.day)
@@ -730,7 +680,7 @@ class _FoodStatsState extends State<FoodStats> {
                         Text('${formatAmount(total)} kcal', style: AppText.cardTitle),
                       ]),
                     ]),
-                    _chart(days, target),
+                    StatsBars(days, today: _today, target: target),
                     if (target != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
@@ -738,6 +688,8 @@ class _FoodStatsState extends State<FoodStats> {
                       ),
                   ]),
                 ),
+              const SizedBox(height: 10),
+              sugar,
               const SizedBox(height: 10),
               AppCard(
                 padding: const EdgeInsets.all(16),

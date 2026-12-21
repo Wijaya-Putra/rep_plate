@@ -109,6 +109,15 @@ void main() {
       final m = await app.foodMonth(DateTime(2026, 11), today: today);
       expect((m.underTarget, m.over), (6, 1)); // and 30 Nov
       expect(m.bestStreak, 2);
+
+      // The switch takes Calories Burnt out of the calories left; the stored value stays.
+      await app.settings.save(addBurntToLeft: false);
+      final off = await app.foodMonth(DateTime(2026, 11), today: today);
+      expect((off.underTarget, off.over), (5, 2));
+      expect(await app.trainingStats.caloriesBurntOn(DateTime(2026, 11, 3)), 300);
+      await app.settings.save(addBurntToLeft: true);
+      final on = await app.foodMonth(DateTime(2026, 11), today: today);
+      expect((on.underTarget, on.over), (6, 1));
     });
   });
 }

@@ -38,6 +38,8 @@ class AppSettingsRows extends Table {
   /// Minutes after midnight, and the eating minutes.
   IntColumn get eatingWindowStart => integer().withDefault(const Constant(12 * 60))();
   IntColumn get eatingWindowLength => integer().withDefault(const Constant(8 * 60))();
+  /// Whether the calories left for a day include Calories Burnt.
+  BoolColumn get addBurntToLeft => boolean().withDefault(const Constant(true))();
   /// The Sugar Target: a daily limit in grams.
   IntColumn get sugarTargetG => integer().withDefault(const Constant(defaultSugarTargetG))();
 

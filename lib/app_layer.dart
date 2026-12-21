@@ -174,18 +174,28 @@ class AppLayer extends ChangeNotifier {
   Future<FoodMonth> foodMonth(DateTime month, {required DateTime today}) async {
     final from = DateTime(month.year, month.month);
     final days = await foodLog.month(from);
+    final options = await settings.read();
+    final burnt = await trainingStats.caloriesBurntByDay(from, DateTime(month.year, month.month + 1));
     return foodMonthOf(
       from,
       {
         for (final d in days)
           dateOnly(d.day): d.totals[Nutrient.energyKcal]!.valueCount == 0 ? null : d.totals[Nutrient.energyKcal]!.sum,
       },
-      burnt: await trainingStats.caloriesBurntByDay(from, DateTime(month.year, month.month + 1)),
+      burnt: burnt.map((day, kcal) => MapEntry(day, options.burntInLeft(kcal))),
       target: await calorieTarget(),
-      weekStartDay: (await settings.read()).weekStartDay,
+      weekStartDay: options.weekStartDay,
       today: today,
     );
   }
+
+  /// Sugar of the day, week or month of [anchor] against the Sugar Target. Days after [today] do not count.
+  Future<SugarStats> sugarStats(FoodPeriod period, DateTime anchor, {required DateTime today}) async => SugarStats(
+        [
+          for (final (d, sugar) in await foodLog.sugarByDay(period, anchor)) (d, d.isAfter(today) ? null : sugar),
+        ],
+        (await settings.read()).sugarTargetG,
+      );
 
   Future<void> close() => _db.close();
 }

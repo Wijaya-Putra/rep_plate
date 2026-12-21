@@ -425,6 +425,19 @@ class FoodLog {
     ];
   }
 
+  /// Sugar of each day of the day, week or month of [anchor]; null for a day with no entry.
+  Future<List<(DateTime, SugarTotal?)>> sugarByDay(FoodPeriod period, DateTime anchor) async {
+    final (start, end) = await _range(period, anchor);
+    final byDay = <DateTime, List<FoodLogEntry>>{};
+    for (final e in await _entriesIn(start, end)) {
+      byDay.putIfAbsent(dateOnly(e.at), () => []).add(e);
+    }
+    return [
+      for (var d = start; d.isBefore(end); d = DateTime(d.year, d.month, d.day + 1))
+        (d, byDay[d] == null ? null : sugarOf(byDay[d]!)),
+    ];
+  }
+
   Future<List<FoodLogEntry>> _entriesIn(DateTime start, DateTime end) async {
     final rows = await ((_db.select(_db.foodLogEntries)
           ..where((e) => e.eatenAt.isBiggerOrEqualValue(start) & e.eatenAt.isSmallerThanValue(end))

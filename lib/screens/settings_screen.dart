@@ -79,9 +79,12 @@ class SettingsScreen extends StatelessWidget {
           container: true, label: '$title reminder', child: ShadSwitch(value: on, onChanged: onChanged)),
       onTap: onEdit);
 
-  Widget _switch(String title, bool value, ValueChanged<bool> onChanged) => MergeSemantics(
+  Widget _switch(String title, bool value, ValueChanged<bool> onChanged, {String? subtitle}) => MergeSemantics(
         child: AppTile(
-            title: title, trailing: ShadSwitch(value: value, onChanged: onChanged), onTap: () => onChanged(!value)),
+            title: title,
+            subtitle: subtitle,
+            trailing: ShadSwitch(value: value, onChanged: onChanged),
+            onTap: () => onChanged(!value)),
       );
 
   @override
@@ -101,6 +104,13 @@ class SettingsScreen extends StatelessWidget {
                 _switch('Keep screen on during workouts', s.keepScreenOn, (v) => app.settings.save(keepScreenOn: v)),
                 AppTile(
                     title: 'Rest end alert', subtitle: s.restEndAlert.label, onTap: () => _pickAlert(context, s.restEndAlert)),
+              ]),
+              const SizedBox(height: 6),
+              const AppSectionLabel('Calories Burnt'),
+              AppGroup(children: [
+                _switch('Add Calories Burnt to calories left', s.addBurntToLeft,
+                    (v) => app.settings.save(addBurntToLeft: v),
+                    subtitle: 'Off: workouts still show their kcal, but your daily total ignores them'),
               ]),
               const SizedBox(height: 6),
               const AppSectionLabel('Food'),
