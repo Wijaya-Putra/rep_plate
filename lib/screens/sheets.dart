@@ -111,7 +111,7 @@ Future<T?> showActionSheet<T>(BuildContext context,
     );
 
 /// A sheet with one text field, Save and Cancel. Returns the text; null when cancelled.
-/// With [requireText] an empty field keeps the sheet open on Save.
+/// With [requireText] an empty field keeps the sheet open on Save. So does a text for which [validator] gives an error.
 Future<String?> showInputSheet(BuildContext context,
         {required String title,
         String? label,
@@ -119,7 +119,8 @@ Future<String?> showInputSheet(BuildContext context,
         String? placeholder,
         TextInputType? keyboardType,
         int maxLines = 1,
-        bool requireText = true}) =>
+        bool requireText = true,
+        String? Function(String)? validator}) =>
     showAppSheet<String>(
       context,
       (_) => _InputSheet(
@@ -129,7 +130,8 @@ Future<String?> showInputSheet(BuildContext context,
           placeholder: placeholder,
           keyboardType: keyboardType,
           maxLines: maxLines,
-          requireText: requireText),
+          requireText: requireText,
+          validator: validator),
     );
 
 class _InputSheet extends StatefulWidget {
@@ -140,7 +142,8 @@ class _InputSheet extends StatefulWidget {
       required this.placeholder,
       required this.keyboardType,
       required this.maxLines,
-      required this.requireText});
+      required this.requireText,
+      required this.validator});
 
   final String title;
   final String? label;
@@ -149,6 +152,7 @@ class _InputSheet extends StatefulWidget {
   final TextInputType? keyboardType;
   final int maxLines;
   final bool requireText;
+  final String? Function(String)? validator;
 
   @override
   State<_InputSheet> createState() => _InputSheetState();
@@ -157,6 +161,7 @@ class _InputSheet extends StatefulWidget {
 // The sheet owns the controller, so the exit animation never uses a disposed one.
 class _InputSheetState extends State<_InputSheet> {
   late final _text = TextEditingController(text: widget.initial);
+  String? _error;
 
   @override
   void dispose() {
@@ -165,6 +170,8 @@ class _InputSheetState extends State<_InputSheet> {
   }
 
   void _save() {
+    final error = widget.validator?.call(_text.text);
+    if (error != null) return setState(() => _error = error);
     if (widget.requireText && _text.text.trim().isEmpty) return;
     Navigator.pop(context, widget.requireText ? _text.text.trim() : _text.text);
   }
@@ -181,6 +188,10 @@ class _InputSheetState extends State<_InputSheet> {
           placeholder: widget.placeholder == null ? null : Text(widget.placeholder!),
           onSubmitted: widget.maxLines == 1 ? (_) => _save() : null,
         ),
+        if (_error != null) ...[
+          const SizedBox(height: 6),
+          Text(_error!, style: AppText.bodySmall.copyWith(color: AppColors.destructive)),
+        ],
         const SizedBox(height: 14),
         AppButton('Save', onPressed: _save),
         const SizedBox(height: 8),

@@ -26,6 +26,7 @@ import 'package:rep_plate/screens/home_screen.dart';
 import 'package:rep_plate/screens/label_prompt_screen.dart';
 import 'package:rep_plate/screens/meal_prompt_screen.dart';
 import 'package:rep_plate/screens/meal_review_screen.dart';
+import 'package:rep_plate/screens/meal_slot_options_sheet.dart';
 import 'package:rep_plate/screens/meal_slot_sheet.dart';
 import 'package:rep_plate/screens/meal_slots_screen.dart';
 import 'package:rep_plate/screens/sheets.dart';
@@ -41,6 +42,7 @@ import 'package:rep_plate/screens/saved_meals_screen.dart';
 import 'package:rep_plate/screens/scan_review_screen.dart';
 import 'package:rep_plate/screens/serving_form_screen.dart';
 import 'package:rep_plate/screens/settings_screen.dart';
+import 'package:rep_plate/screens/sugar_incomplete_sheet.dart';
 import 'package:rep_plate/screens/targets_screen.dart';
 import 'package:rep_plate/screens/ui.dart';
 import 'package:rep_plate/screens/weekly_review_screen.dart';
@@ -183,6 +185,8 @@ void testScreenSize(String name) {
       'FoodStats month': () => FoodStats(app: app),
       'Popup pick day': () => _Open((c) => showDayPicker(c, app, selected: DateTime.now(), today: DateTime.now())),
       'Popup copy meal': () => _Open((c) => showCopyMeal(c, app, day: DateTime.now(), slot: 3, today: DateTime.now())),
+      'Popup Meal Slot options': () => _Open((c) => showMealSlotOptions(c, app, day: DateTime.now(), slot: const MealSlot(id: 0, name: 'Second breakfast after the morning run', position: 0), today: DateTime.now(), canCopy: true)),
+      'Popup Meal Slot options empty': () => _Open((c) => showMealSlotOptions(c, fresh, day: DateTime.now(), slot: const MealSlot(id: 3, name: 'Snack', position: 3), today: DateTime.now(), canCopy: false)),
       'FoodPicker': () => FoodPickerScreen(app: app),
       'FoodPicker results': () => FoodPickerScreen(app: app),
       'FoodPicker no results': () => FoodPickerScreen(app: app),
@@ -194,6 +198,8 @@ void testScreenSize(String name) {
       'ServingForm': () => ServingFormScreen(app: app, food: food),
       'ServingForm edit': () => ServingFormScreen(app: app, food: food, serving: serving),
       'FoodForm edit': () => FoodFormScreen(app: app, food: food),
+      'FoodForm add sugar': () => FoodFormScreen(app: app, food: food, addSugarOn: DateTime.now()),
+      'Popup sugar incomplete': () => _Open((c) => showSugarIncomplete(c, app, DateTime.now())),
       'Entry edit servings': () => EntryScreen(app: app, foodName: food.name, entry: entry),
       'LabelPrompt': () => LabelPromptScreen(app: app),
       'MealPrompt': () => MealPromptScreen(app: app),

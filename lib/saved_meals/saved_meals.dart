@@ -89,10 +89,12 @@ class SavedMeals {
     ], at: at, slot: slot);
   }
 
-  /// The Foods logged on [day], with the grams of each Food added up. Entries of a deleted Food are left out.
-  Future<List<SavedMealItem>> itemsLoggedOn(DateTime day) async {
+  /// The Foods logged on [day], with the grams of each Food added up; with [slot], of that Meal Slot only.
+  /// Entries without a Food (Quick Add, deleted Food) are left out.
+  Future<List<SavedMealItem>> itemsLoggedOn(DateTime day, {int? slot}) async {
     final grams = <int, double>{};
     for (final e in await _foodLog.entries(day)) {
+      if (slot != null && e.slotId != slot) continue;
       if (e.foodId case final id?) grams[id] = (grams[id] ?? 0) + e.grams;
     }
     final foods = {for (final f in await Nutrition(_db, _changed).foods()) f.id: f};

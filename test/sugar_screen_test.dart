@@ -102,6 +102,91 @@ void main() {
     expect(find.text('Sugar incomplete · 2 Foods and 1 Quick Add have no sugar value'), findsOneWidget);
   });
 
+  testWidgets('Sugar incomplete sheet: lists the day, and Add sugar opens the Food or Quick Add form', (tester) async {
+    final app = open(tester);
+    await tester.runAsync(() async {
+      Future<Food> add(String name) => app.nutrition.addFood(name, FoodSource.tkpi, {Nutrient.energyKcal: 300});
+      await app.foodLog.log(await add('Nasi uduk'), grams: 200, at: noon, slot: 0);
+      final tempe = await add('Tempe goreng');
+      await app.foodLog.log(tempe, grams: 100, at: noon, slot: 1);
+      await app.foodLog.log(await add('Soto'), grams: 100, at: DateTime(2026, 12, 9, 12), slot: 1);
+      await app.foodLog.deleteFood(tempe.id);
+      await app.foodLog.quickAdd('Buffet', {Nutrient.energyKcal: 700}, at: noon, slot: 2);
+    });
+    await tester.pumpWidget(ShadApp(home: FoodTab(app: app, now: noon)));
+    await settle(tester);
+    Future<void> tap(Finder f) async {
+      await tester.tap(f);
+      await settle(tester);
+      await tester.pump(const Duration(milliseconds: 500));
+      await settle(tester);
+    }
+
+    Finder focused() => find.byWidgetPredicate((w) => w is EditableText && w.focusNode.hasFocus);
+
+    await tap(find.textContaining('Sugar incomplete ·'));
+    expect(find.text('Sugar incomplete'), findsOneWidget);
+    expect(find.text('These Foods and Quick Adds have no sugar value. They count as 0 g in your total.'), findsOneWidget);
+    for (final (name, line) in [
+      ('Nasi uduk', 'Breakfast · TKPI'),
+      ('Tempe goreng', 'Lunch · TKPI'),
+      ('Buffet', 'Dinner · Quick add'),
+    ]) {
+      expect(find.text(name), findsWidgets);
+      expect(find.text(line), findsOneWidget);
+    }
+    expect(find.text('Soto'), findsNothing);
+    expect(find.text('Add sugar'), findsNWidgets(3));
+
+    // A Food: its form.
+    await tap(find.text('Add sugar').first);
+    expect(find.text('Edit food'), findsOneWidget);
+    await tester.enterText(focused(), '4,5');
+    await tap(find.text('Save changes'));
+    expect(find.text('Breakfast · TKPI'), findsNothing);
+    expect(find.text('Add sugar'), findsNWidgets(2));
+    expect(find.text('9 g'), findsOneWidget); // the Diary behind the sheet
+
+    // A deleted Food: only a value for this day.
+    await tap(find.text('Add sugar').first);
+    await tester.enterText(focused(), 'x');
+    await tap(find.text('Save'));
+    expect(find.text('Enter a number of 0 or more'), findsOneWidget);
+    await tester.enterText(focused(), '1');
+    await tap(find.text('Save'));
+    expect(find.text('Lunch · TKPI'), findsNothing);
+    expect(find.text('This Quick Add has no sugar value. It counts as 0 g in your total.'), findsOneWidget);
+
+    // A Quick Add: its form. Blank stays "no value".
+    await tap(find.text('Add sugar'));
+    expect(find.text('Edit entry'), findsOneWidget);
+    await tap(find.text('Save changes'));
+    expect(find.text('Dinner · Quick add'), findsOneWidget);
+    await tap(find.text('Add sugar'));
+    await tester.enterText(focused(), '20');
+    await tap(find.text('Save changes'));
+
+    // Nothing is missing, so the sheet closes.
+    expect(find.text('Close'), findsNothing);
+    expect(find.textContaining('Sugar incomplete'), findsNothing);
+    expect(find.text('30 g'), findsOneWidget);
+  });
+
+  testWidgets('Sugar incomplete sheet: Close leaves the day as it is', (tester) async {
+    final app = open(tester);
+    await tester.runAsync(() => app.foodLog.quickAdd('Buffet', {Nutrient.energyKcal: 700}, at: noon, slot: 2));
+    await tester.pumpWidget(ShadApp(home: FoodTab(app: app, now: noon)));
+    await settle(tester);
+    await tester.tap(find.textContaining('Sugar incomplete ·'));
+    await settle(tester);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Close'));
+    await settle(tester);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Close'), findsNothing);
+    expect(find.text('Sugar incomplete · 1 Quick Add has no sugar value'), findsOneWidget);
+  });
+
   testWidgets('Profile and Goal: the Sugar Target starts at 50 g and is saved', (tester) async {
     final app = open(tester);
     await tester.runAsync(() => app.saveProfile(profile));

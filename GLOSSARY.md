@@ -37,7 +37,7 @@ One record of food you ate, with a date, time, meal slot, amount, and a fixed co
 _Avoid_: Meal, diary entry, log
 
 **Quick Add**:
-A Food Log Entry with calories that you type, and no Food. Its Accuracy Level is Low, and each macro that you leave empty is N/A.
+A Food Log Entry with calories that you type, and no Food. Its Accuracy Level is Low, and each macro or sugar value that you leave empty is N/A.
 _Avoid_: Manual entry (that makes a Food)
 
 **Meal Slot**:
