@@ -87,7 +87,7 @@ class AppLayer extends ChangeNotifier {
       WeeklyReview(_db, _clock, _reviewNotifier, settings, review, foodLog, workoutLog, trainingStats, targets);
 
   late final autoBackup = AutoBackup(_db, backup, weeklyReview);
-  late final coachPrompt = CoachPrompt(profile, weeklyReview);
+  late final coachPrompt = CoachPrompt(profile);
   late final adaptiveTarget = AdaptiveTarget(_clock, review, foodLog, targets, profile);
 
   /// Fires only when the profile changes (save or backup restore), so tabs can skip other updates.
