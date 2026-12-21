@@ -122,6 +122,34 @@ void main() {
     expect(await kcalOf(setSeconds: 3600, clockMinutes: 30), closeTo(9.8 * 80, 0.01));
   });
 
+  test('a custom Exercise uses the MET of its Effort in Calories Burnt; Moderate is the default', () async {
+    Future<double> hourOf(Exercise exercise) async {
+      final w = await app.workoutLog.startWorkout();
+      final e = await app.workoutLog.addExercise(w, exercise.id);
+      await app.workoutLog.addSet(e, type: SetType.normal, durationSeconds: 3600);
+      clock.time = clock.time.add(const Duration(hours: 1));
+      await app.workoutLog.finishWorkout(w, tickAll: true);
+      return (await app.trainingStats.summary(w)).caloriesBurnt!;
+    }
+
+    Future<Exercise> custom(String name, Effort effort) =>
+        app.training.createExercise(name: name, type: ExerciseType.duration, effort: effort);
+
+    // One hour at 80 kg: MET 3.5, 5.0 and 8.0.
+    final light = await custom('Tai chi', Effort.light);
+    expect(await hourOf(light), closeTo(280, 0.01));
+    expect(await hourOf(await custom('Hula hoop', Effort.moderate)), closeTo(400, 0.01));
+    expect(await hourOf(await custom('Battle ropes', Effort.vigorous)), closeTo(640, 0.01));
+    final standard = await app.training.createExercise(name: 'Default', type: ExerciseType.duration);
+    expect(await hourOf(standard), closeTo(400, 0.01));
+
+    final harder =
+        await app.training.updateExercise(light.id, name: 'Tai chi', type: light.type, effort: Effort.vigorous);
+    expect(await hourOf(harder), closeTo(640, 0.01));
+    final renamed = await app.training.updateExercise(light.id, name: 'Fast tai chi', type: light.type);
+    expect(await hourOf(renamed), closeTo(640, 0.01), reason: 'an edit without an Effort keeps the old one');
+  });
+
   test('every built-in Exercise has its own MET', () async {
     final all = await app.training.exercises();
     expect(all.every((e) => e.met != null && e.met! > 0), isTrue);

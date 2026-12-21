@@ -95,6 +95,7 @@ class Training {
     String? equipment,
     String? muscle,
     List<String> otherMuscles = const [],
+    Effort effort = Effort.moderate,
   }) async {
     await _loaded;
     final e = await _db.into(_db.exercises).insertReturning(ExercisesCompanion.insert(
@@ -105,6 +106,7 @@ class Training {
           secondaryMuscles: otherMuscles,
           instructions: const [],
           images: const [],
+          met: Value(effort.met),
         ));
     _notify();
     return e;
@@ -125,7 +127,7 @@ class Training {
   }
 
   /// Changes a custom Exercise; a built-in one stays as it is. A used Exercise keeps its type,
-  /// because its Sets have the fields of that type.
+  /// because its Sets have the fields of that type. Without an [effort] the MET stays.
   Future<Exercise> updateExercise(
     int id, {
     required String name,
@@ -133,6 +135,7 @@ class Training {
     String? equipment,
     String? muscle,
     List<String> otherMuscles = const [],
+    Effort? effort,
   }) async {
     final e = await _db.transaction(() async {
       final used = await isUsed(id);
@@ -142,6 +145,7 @@ class Training {
         equipment: Value(equipment),
         primaryMuscles: Value([?muscle]),
         secondaryMuscles: Value(otherMuscles),
+        met: effort == null ? const Value.absent() : Value(effort.met),
       ));
       return (_db.select(_db.exercises)..where((e) => e.id.equals(id))).getSingle();
     });
