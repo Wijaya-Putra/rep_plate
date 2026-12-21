@@ -31,3 +31,24 @@ SugarTotal sugarOf(Iterable<FoodLogEntry> entries) {
   return SugarTotal(entries.fold(0.0, (t, e) => t + (e.amount(Nutrient.sugarG) ?? 0)), foods.values.toList(),
       missing.where((e) => e.isQuickAdd).toList());
 }
+
+/// Food stats of sugar over a day, week or month.
+class SugarStats {
+  const SugarStats(this.days, this.limit);
+
+  /// Every day of the period; null when the day has no entry or is after today.
+  final List<(DateTime, SugarTotal?)> days;
+
+  /// The Sugar Target, in grams.
+  final int limit;
+
+  Iterable<SugarTotal> get _logged => days.map((d) => d.$2).nonNulls;
+
+  /// Grams per day with an entry, also when its sugar is 0 g; null when no day has one.
+  double? get average => _logged.isEmpty ? null : _logged.fold(0.0, (t, s) => t + s.grams) / _logged.length;
+
+  int get daysOver => _logged.where((s) => s.isOver(limit)).length;
+
+  /// Days with an entry that has no sugar value.
+  int get daysIncomplete => _logged.where((s) => s.incomplete).length;
+}
