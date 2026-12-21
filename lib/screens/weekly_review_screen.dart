@@ -54,6 +54,12 @@ class _WeeklyReviewScreenState extends State<WeeklyReviewScreen> {
   @override
   Widget build(BuildContext context) => AppPage(
         title: 'Weekly Review',
+        footer: AppButton('Copy prompt', icon: LucideIcons.copy, onPressed: () async {
+          // The week on the screen, also when a newer review came due meanwhile.
+          final (_, shown, _, _) = await _data;
+          await Clipboard.setData(ClipboardData(text: await widget.app.coachPrompt.text(shown)));
+          if (context.mounted) showToast(context, 'Prompt copied');
+        }),
         body: FutureBuilder(
           future: _data,
           builder: (context, snap) {
@@ -95,11 +101,6 @@ class _WeeklyReviewScreenState extends State<WeeklyReviewScreen> {
                   ]),
                 ),
               ],
-              const SizedBox(height: 12),
-              AppButton('Copy prompt for AI coach', kind: AppButtonKind.tint, icon: LucideIcons.copy, onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: await widget.app.coachPrompt.text()));
-                if (context.mounted) showToast(context, 'Prompt copied');
-              }),
               const SizedBox(height: 12),
               AppGroup(children: [
                 _setting('Review day', weekdayNames[s.reviewDay - 1],
