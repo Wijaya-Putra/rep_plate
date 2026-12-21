@@ -202,7 +202,8 @@ class FoodDailyState extends State<FoodDaily> {
     );
   }
 
-  Widget _summary(double eaten, double burnt, int? target, AppSettings? settings, DateTime? lastEaten) {
+  Widget _summary(List<FoodLogEntry> entries, double eaten, double burnt, int? target, AppSettings settings, DateTime? lastEaten) {
+    final sugar = sugarOf(entries);
     final available = target == null ? null : target + burnt;
     final left = available == null ? null : available - eaten;
     return Container(
@@ -226,9 +227,55 @@ class FoodDailyState extends State<FoodDaily> {
             padding: const EdgeInsets.only(top: 8),
             child: AppProgressBar(eaten / available, track: AppColors.border),
           ),
-        if (settings != null && settings.eatingWindowOn) _windowLine(settings.eatingWindow, lastEaten),
+        if (settings.eatingWindowOn) _windowLine(settings.eatingWindow, lastEaten),
+        _numberRow(totalsOf(entries.map((e) => e.amounts)), sugar, settings.sugarTargetG),
+        if (sugar.incomplete)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(_incompleteText(sugar), style: AppText.caption),
+          ),
       ]),
     );
+  }
+
+  /// Carbs, Sugar, Protein and Fat of the day. Sugar is amber over the Sugar Target.
+  Widget _numberRow(Map<Nutrient, NutrientTotal> totals, SugarTotal sugar, int limit) {
+    String text(Nutrient n) =>
+        totals[n]!.valueCount == 0 && totals[n]!.naCount > 0 ? 'N/A' : '${formatAmount(totals[n]!.sum)} g';
+    Widget cell(String label, String value, {bool over = false, int flex = 4}) => Expanded(
+          flex: flex,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label,
+                style: AppText.caption.copyWith(
+                    fontSize: 11,
+                    color: over ? AppColors.warningDeep : null,
+                    fontWeight: over ? FontWeight.w600 : null)),
+            Text(value,
+                style: AppText.cardTitle.copyWith(
+                    fontWeight: FontWeight.w700, color: over ? AppColors.warningDeep : AppColors.ink)),
+          ]),
+        );
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.end, spacing: 8, children: [
+        cell('Carbs', text(Nutrient.carbohydrateG)),
+        // Wider, so that its label stays on one line.
+        cell('Sugar · limit $limit', '${formatAmount(sugar.grams)} g', over: sugar.isOver(limit), flex: 5),
+        cell('Protein', text(Nutrient.proteinG)),
+        cell('Fat', text(Nutrient.fatG)),
+      ]),
+    );
+  }
+
+  /// "Sugar incomplete · 2 Foods and 1 Quick Add have no sugar value".
+  String _incompleteText(SugarTotal sugar) {
+    final foods = sugar.foods.length, quick = sugar.quickAdds;
+    final what = [
+      if (foods > 0) '$foods ${foods == 1 ? 'Food' : 'Foods'}',
+      if (quick > 0) '$quick ${quick == 1 ? 'Quick Add' : 'Quick Adds'}',
+    ].join(' and ');
+    return 'Sugar incomplete · $what ${foods + quick == 1 ? 'has' : 'have'} no sugar value';
   }
 
   /// "Eating Window 12:00 - 20:00 - fasting 14:20"; the fast only shows for today.
@@ -278,7 +325,7 @@ class FoodDailyState extends State<FoodDaily> {
         ),
       );
 
-  Widget _slotHeader(MealSlot slot, String? kcal, {required double height, bool copy = false}) => GestureDetector(
+  Widget _slotHeader(MealSlot slot, String? detail, {required double height, bool copy = false}) => GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _add(slot.id),
         child: Container(
@@ -288,7 +335,7 @@ class FoodDailyState extends State<FoodDaily> {
             Expanded(
               child: Text.rich(TextSpan(style: AppText.cardTitle, children: [
                 TextSpan(text: slot.name),
-                if (kcal != null) TextSpan(text: ' · $kcal', style: AppText.bodySmall.copyWith(fontWeight: FontWeight.w500)),
+                if (detail != null) TextSpan(text: ' · $detail', style: AppText.bodySmall.copyWith(fontWeight: FontWeight.w500)),
               ])),
             ),
             if (copy) _copyButton(slot),
@@ -381,7 +428,7 @@ class FoodDailyState extends State<FoodDaily> {
           double kcalOf(Iterable<FoodLogEntry> es) => es.fold(0.0, (t, e) => t + (e.amount(Nutrient.energyKcal) ?? 0));
           final empty = entries.isEmpty;
           final canCopy = d != null && (d[4] as List<FoodDay>).isNotEmpty;
-          final summary = d != null ? _summary(kcalOf(entries), burnt, target, settings, lastEaten) : const SizedBox(height: 70);
+          final summary = d != null ? _summary(entries, kcalOf(entries), burnt, target, settings!, lastEaten) : const SizedBox(height: 70);
           // With very large text the pinned summary leaves no room for the list, so it scrolls with it.
           final scrollSummary = MediaQuery.textScalerOf(context).scale(1) > 1.5;
           return Column(children: [
@@ -424,7 +471,7 @@ class FoodDailyState extends State<FoodDaily> {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppRadius.card)),
       child: Column(children: [
-        _slotHeader(slot, '${formatAmount(kcal)} kcal', height: 48),
+        _slotHeader(slot, '${formatAmount(kcal)} kcal · ${formatAmount(sugarOf(es).grams)} g sugar', height: 48),
         for (final e in es) _entryRow(e),
       ]),
     );
