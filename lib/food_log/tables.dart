@@ -14,6 +14,17 @@ class MealSlots extends Table {
 
 const defaultMealSlots = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
 
+/// A Skipped Meal Slot: the user chose not to eat in [slot] on [day] (local midnight).
+/// A Meal Slot with entries on that day has no row.
+@DataClassName('SkippedMealSlotRow')
+class SkippedMealSlots extends Table {
+  DateTimeColumn get day => dateTime()();
+  IntColumn get slot => integer().references(MealSlots, #id)();
+
+  @override
+  Set<Column> get primaryKey => {day, slot};
+}
+
 /// The nutrient columns hold a copy of the Food's per-100 g values at log time.
 @DataClassName('FoodLogEntryRow')
 class FoodLogEntries extends Table with NutrientColumns {

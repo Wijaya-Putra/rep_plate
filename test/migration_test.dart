@@ -152,4 +152,18 @@ void main() {
     expect((s.defaultRest.inSeconds, s.sugarTargetG), (120, 50));
     await app.close();
   });
+
+  test('a v17 database gets Skipped Meal Slots; its entries stay', () async {
+    final file = await _oldDatabase(dir, 17, [
+      'DROP TABLE skipped_meal_slots',
+      'INSERT INTO food_log_entries (food_name, source, grams, eaten_at, slot, energy_kcal) '
+          "VALUES ('Nasi', 0, 100, ${DateTime(2026, 12, 10, 12).millisecondsSinceEpoch ~/ 1000}, 1, 180)",
+    ]);
+    final app = AppLayer(AppDatabase(NativeDatabase(file)));
+    final day = DateTime(2026, 12, 10);
+    expect((await app.foodLog.entries(day)).single.foodName, 'Nasi');
+    await app.foodLog.skip(day, 2);
+    expect(await app.foodLog.skippedOn(day), {2});
+    await app.close();
+  });
 }
