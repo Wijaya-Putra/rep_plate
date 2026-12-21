@@ -20,7 +20,7 @@ Import `../design.dart` and `ui.dart` in screens. Do not hard-code colors; use `
 | successBright / successDeep / successInk | #4ADE80 / #15803D / #14532D | check on a dark message / text on green |
 | primaryInk, primaryDeep, primarySoft, selectedTint | #1E3A8A, #1E40AF, #93C5FD, #DBEAFE | text on a blue tint, link on a dark message, picked item |
 | warmUp | #C2410C | mark of a warm-up Set |
-| warningDeep, warningDarkInk, warningFaint | #B45309, #78350F, #FFFBEB | warning icon, text and banner |
+| warningDeep, warningDarkInk, warningFaint | #B45309, #78350F, #FFFBEB | warning icon and sugar over the Sugar Target, text and banner |
 | destructiveSoft, destructiveFaint, destructiveLine, destructiveInk | #F87171, #FEF2F2, #FECACA, #7F1D1D | failed scan, error banner |
 | night, nightChip, nightPanel | #0B1220, white at 14 % / 4 % | camera screens |
 | panel, handle | #F8FAFC, #CBD5E1 | quiet box, sheet handle and inactive marks |

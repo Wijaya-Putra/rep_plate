@@ -10067,6 +10067,18 @@ class $AppSettingsRowsTable extends AppSettingsRows
     requiredDuringInsert: false,
     defaultValue: const Constant(8 * 60),
   );
+  static const VerificationMeta _sugarTargetGMeta = const VerificationMeta(
+    'sugarTargetG',
+  );
+  @override
+  late final GeneratedColumn<int> sugarTargetG = GeneratedColumn<int>(
+    'sugar_target_g',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(defaultSugarTargetG),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -10083,6 +10095,7 @@ class $AppSettingsRowsTable extends AppSettingsRows
     eatingWindowOn,
     eatingWindowStart,
     eatingWindowLength,
+    sugarTargetG,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -10216,6 +10229,15 @@ class $AppSettingsRowsTable extends AppSettingsRows
         ),
       );
     }
+    if (data.containsKey('sugar_target_g')) {
+      context.handle(
+        _sugarTargetGMeta,
+        sugarTargetG.isAcceptableOrUnknown(
+          data['sugar_target_g']!,
+          _sugarTargetGMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -10281,6 +10303,10 @@ class $AppSettingsRowsTable extends AppSettingsRows
         DriftSqlType.int,
         data['${effectivePrefix}eating_window_length'],
       )!,
+      sugarTargetG: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sugar_target_g'],
+      )!,
     );
   }
 
@@ -10311,6 +10337,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
   /// Minutes after midnight, and the eating minutes.
   final int eatingWindowStart;
   final int eatingWindowLength;
+
+  /// The Sugar Target: a daily limit in grams.
+  final int sugarTargetG;
   const AppSettingsRow({
     required this.id,
     required this.defaultRestSeconds,
@@ -10326,6 +10355,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     required this.eatingWindowOn,
     required this.eatingWindowStart,
     required this.eatingWindowLength,
+    required this.sugarTargetG,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -10344,6 +10374,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     map['eating_window_on'] = Variable<bool>(eatingWindowOn);
     map['eating_window_start'] = Variable<int>(eatingWindowStart);
     map['eating_window_length'] = Variable<int>(eatingWindowLength);
+    map['sugar_target_g'] = Variable<int>(sugarTargetG);
     return map;
   }
 
@@ -10363,6 +10394,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       eatingWindowOn: Value(eatingWindowOn),
       eatingWindowStart: Value(eatingWindowStart),
       eatingWindowLength: Value(eatingWindowLength),
+      sugarTargetG: Value(sugarTargetG),
     );
   }
 
@@ -10392,6 +10424,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       eatingWindowOn: serializer.fromJson<bool>(json['eatingWindowOn']),
       eatingWindowStart: serializer.fromJson<int>(json['eatingWindowStart']),
       eatingWindowLength: serializer.fromJson<int>(json['eatingWindowLength']),
+      sugarTargetG: serializer.fromJson<int>(json['sugarTargetG']),
     );
   }
   @override
@@ -10412,6 +10445,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       'eatingWindowOn': serializer.toJson<bool>(eatingWindowOn),
       'eatingWindowStart': serializer.toJson<int>(eatingWindowStart),
       'eatingWindowLength': serializer.toJson<int>(eatingWindowLength),
+      'sugarTargetG': serializer.toJson<int>(sugarTargetG),
     };
   }
 
@@ -10430,6 +10464,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     bool? eatingWindowOn,
     int? eatingWindowStart,
     int? eatingWindowLength,
+    int? sugarTargetG,
   }) => AppSettingsRow(
     id: id ?? this.id,
     defaultRestSeconds: defaultRestSeconds ?? this.defaultRestSeconds,
@@ -10445,6 +10480,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     eatingWindowOn: eatingWindowOn ?? this.eatingWindowOn,
     eatingWindowStart: eatingWindowStart ?? this.eatingWindowStart,
     eatingWindowLength: eatingWindowLength ?? this.eatingWindowLength,
+    sugarTargetG: sugarTargetG ?? this.sugarTargetG,
   );
   AppSettingsRow copyWithCompanion(AppSettingsRowsCompanion data) {
     return AppSettingsRow(
@@ -10488,6 +10524,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       eatingWindowLength: data.eatingWindowLength.present
           ? data.eatingWindowLength.value
           : this.eatingWindowLength,
+      sugarTargetG: data.sugarTargetG.present
+          ? data.sugarTargetG.value
+          : this.sugarTargetG,
     );
   }
 
@@ -10507,7 +10546,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           ..write('weightReminderMinute: $weightReminderMinute, ')
           ..write('eatingWindowOn: $eatingWindowOn, ')
           ..write('eatingWindowStart: $eatingWindowStart, ')
-          ..write('eatingWindowLength: $eatingWindowLength')
+          ..write('eatingWindowLength: $eatingWindowLength, ')
+          ..write('sugarTargetG: $sugarTargetG')
           ..write(')'))
         .toString();
   }
@@ -10528,6 +10568,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     eatingWindowOn,
     eatingWindowStart,
     eatingWindowLength,
+    sugarTargetG,
   );
   @override
   bool operator ==(Object other) =>
@@ -10546,7 +10587,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           other.weightReminderMinute == this.weightReminderMinute &&
           other.eatingWindowOn == this.eatingWindowOn &&
           other.eatingWindowStart == this.eatingWindowStart &&
-          other.eatingWindowLength == this.eatingWindowLength);
+          other.eatingWindowLength == this.eatingWindowLength &&
+          other.sugarTargetG == this.sugarTargetG);
 }
 
 class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
@@ -10564,6 +10606,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
   final Value<bool> eatingWindowOn;
   final Value<int> eatingWindowStart;
   final Value<int> eatingWindowLength;
+  final Value<int> sugarTargetG;
   const AppSettingsRowsCompanion({
     this.id = const Value.absent(),
     this.defaultRestSeconds = const Value.absent(),
@@ -10579,6 +10622,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     this.eatingWindowOn = const Value.absent(),
     this.eatingWindowStart = const Value.absent(),
     this.eatingWindowLength = const Value.absent(),
+    this.sugarTargetG = const Value.absent(),
   });
   AppSettingsRowsCompanion.insert({
     this.id = const Value.absent(),
@@ -10595,6 +10639,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     this.eatingWindowOn = const Value.absent(),
     this.eatingWindowStart = const Value.absent(),
     this.eatingWindowLength = const Value.absent(),
+    this.sugarTargetG = const Value.absent(),
   });
   static Insertable<AppSettingsRow> custom({
     Expression<int>? id,
@@ -10611,6 +10656,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     Expression<bool>? eatingWindowOn,
     Expression<int>? eatingWindowStart,
     Expression<int>? eatingWindowLength,
+    Expression<int>? sugarTargetG,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -10632,6 +10678,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
       if (eatingWindowStart != null) 'eating_window_start': eatingWindowStart,
       if (eatingWindowLength != null)
         'eating_window_length': eatingWindowLength,
+      if (sugarTargetG != null) 'sugar_target_g': sugarTargetG,
     });
   }
 
@@ -10650,6 +10697,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     Value<bool>? eatingWindowOn,
     Value<int>? eatingWindowStart,
     Value<int>? eatingWindowLength,
+    Value<int>? sugarTargetG,
   }) {
     return AppSettingsRowsCompanion(
       id: id ?? this.id,
@@ -10666,6 +10714,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
       eatingWindowOn: eatingWindowOn ?? this.eatingWindowOn,
       eatingWindowStart: eatingWindowStart ?? this.eatingWindowStart,
       eatingWindowLength: eatingWindowLength ?? this.eatingWindowLength,
+      sugarTargetG: sugarTargetG ?? this.sugarTargetG,
     );
   }
 
@@ -10714,6 +10763,9 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     if (eatingWindowLength.present) {
       map['eating_window_length'] = Variable<int>(eatingWindowLength.value);
     }
+    if (sugarTargetG.present) {
+      map['sugar_target_g'] = Variable<int>(sugarTargetG.value);
+    }
     return map;
   }
 
@@ -10733,7 +10785,8 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
           ..write('weightReminderMinute: $weightReminderMinute, ')
           ..write('eatingWindowOn: $eatingWindowOn, ')
           ..write('eatingWindowStart: $eatingWindowStart, ')
-          ..write('eatingWindowLength: $eatingWindowLength')
+          ..write('eatingWindowLength: $eatingWindowLength, ')
+          ..write('sugarTargetG: $sugarTargetG')
           ..write(')'))
         .toString();
   }
@@ -18842,6 +18895,7 @@ typedef $$AppSettingsRowsTableCreateCompanionBuilder =
       Value<bool> eatingWindowOn,
       Value<int> eatingWindowStart,
       Value<int> eatingWindowLength,
+      Value<int> sugarTargetG,
     });
 typedef $$AppSettingsRowsTableUpdateCompanionBuilder =
     AppSettingsRowsCompanion Function({
@@ -18859,6 +18913,7 @@ typedef $$AppSettingsRowsTableUpdateCompanionBuilder =
       Value<bool> eatingWindowOn,
       Value<int> eatingWindowStart,
       Value<int> eatingWindowLength,
+      Value<int> sugarTargetG,
     });
 
 class $$AppSettingsRowsTableFilterComposer
@@ -18937,6 +18992,11 @@ class $$AppSettingsRowsTableFilterComposer
 
   ColumnFilters<int> get eatingWindowLength => $composableBuilder(
     column: $table.eatingWindowLength,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sugarTargetG => $composableBuilder(
+    column: $table.sugarTargetG,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -19019,6 +19079,11 @@ class $$AppSettingsRowsTableOrderingComposer
     column: $table.eatingWindowLength,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get sugarTargetG => $composableBuilder(
+    column: $table.sugarTargetG,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AppSettingsRowsTableAnnotationComposer
@@ -19097,6 +19162,11 @@ class $$AppSettingsRowsTableAnnotationComposer
     column: $table.eatingWindowLength,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get sugarTargetG => $composableBuilder(
+    column: $table.sugarTargetG,
+    builder: (column) => column,
+  );
 }
 
 class $$AppSettingsRowsTableTableManager
@@ -19150,6 +19220,7 @@ class $$AppSettingsRowsTableTableManager
                 Value<bool> eatingWindowOn = const Value.absent(),
                 Value<int> eatingWindowStart = const Value.absent(),
                 Value<int> eatingWindowLength = const Value.absent(),
+                Value<int> sugarTargetG = const Value.absent(),
               }) => AppSettingsRowsCompanion(
                 id: id,
                 defaultRestSeconds: defaultRestSeconds,
@@ -19165,6 +19236,7 @@ class $$AppSettingsRowsTableTableManager
                 eatingWindowOn: eatingWindowOn,
                 eatingWindowStart: eatingWindowStart,
                 eatingWindowLength: eatingWindowLength,
+                sugarTargetG: sugarTargetG,
               ),
           createCompanionCallback:
               ({
@@ -19182,6 +19254,7 @@ class $$AppSettingsRowsTableTableManager
                 Value<bool> eatingWindowOn = const Value.absent(),
                 Value<int> eatingWindowStart = const Value.absent(),
                 Value<int> eatingWindowLength = const Value.absent(),
+                Value<int> sugarTargetG = const Value.absent(),
               }) => AppSettingsRowsCompanion.insert(
                 id: id,
                 defaultRestSeconds: defaultRestSeconds,
@@ -19197,6 +19270,7 @@ class $$AppSettingsRowsTableTableManager
                 eatingWindowOn: eatingWindowOn,
                 eatingWindowStart: eatingWindowStart,
                 eatingWindowLength: eatingWindowLength,
+                sugarTargetG: sugarTargetG,
               ),
           withReferenceMapper: (p0) => p0
               .map(

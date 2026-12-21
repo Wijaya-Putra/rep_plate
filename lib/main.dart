@@ -330,6 +330,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   final _form = GlobalKey<ShadFormState>();
   late final _draft = ProfileDraft(widget.initial);
+  final _sugar = TextEditingController();
 
   void _refresh() => setState(() {});
 
@@ -339,6 +340,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     widget.app.currentWeightKg().then((kg) {
       if (mounted) setState(() => _draft.currentKg = kg);
     });
+    widget.app.settings.read().then((s) {
+      if (mounted) _sugar.text = '${s.sugarTargetG}';
+    });
     for (final c in [_draft.age, _draft.height, _draft.weight, _draft.rate, _draft.goalWeight]) {
       c.addListener(_refresh);
     }
@@ -347,12 +351,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void dispose() {
     _draft.dispose();
+    _sugar.dispose();
     super.dispose();
+  }
+
+  /// The typed Sugar Target, or null when it is not a whole number from 1 to 500.
+  int? get _sugarTarget {
+    final v = int.tryParse(_sugar.text.trim());
+    return v == null || v < 1 || v > 500 ? null : v;
   }
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
+    final settings = widget.app.settings;
+    final sugar = _sugarTarget!;
     await widget.app.saveProfile(_draft.profile()!);
+    if (sugar != (await settings.read()).sugarTargetG) await settings.save(sugarTargetG: sugar);
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -409,6 +423,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       style: AppText.sectionTitle.copyWith(color: AppColors.primaryInk)),
                 ]),
               ),
+              const SizedBox(height: 12),
+              ShadInputFormField(
+                controller: _sugar,
+                label: const Text('Sugar Target (daily limit)', style: AppText.label),
+                keyboardType: TextInputType.number,
+                validator: (_) => _sugarTarget == null ? 'Enter a whole number from 1 to 500' : null,
+                trailing: Text('g', style: AppText.bodySmall.copyWith(fontSize: 14)),
+              ),
+              const SizedBox(height: 6),
+              Text('A limit, not a goal. Sugar turns amber when you pass it. Default $defaultSugarTargetG g.',
+                  style: AppText.bodySmall.copyWith(height: 18 / 13)),
             ],
           ),
         ),

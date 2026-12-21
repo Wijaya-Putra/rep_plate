@@ -141,4 +141,15 @@ void main() {
     expect((await app.routines.routine(1)).icon, RoutineIcon.dumbbell);
     await app.close();
   });
+
+  test('v17 settings survive the upgrade to v18; the Sugar Target starts at 50 g', () async {
+    final file = await _oldDatabase(dir, 17, [
+      'ALTER TABLE app_settings_rows DROP COLUMN sugar_target_g',
+      'INSERT INTO app_settings_rows (id, default_rest_seconds) VALUES (1, 120)',
+    ]);
+    final app = AppLayer(AppDatabase(NativeDatabase(file)));
+    final s = await app.settings.read();
+    expect((s.defaultRest.inSeconds, s.sugarTargetG), (120, 50));
+    await app.close();
+  });
 }

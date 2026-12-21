@@ -14,6 +14,9 @@ enum RestEndAlert {
   final String label;
 }
 
+/// The Sugar Target until the user changes it, in grams.
+const defaultSugarTargetG = 50;
+
 /// The app options. [defaultRest] zero means no rest timer. [weekStartDay] and [weightReminderDay] are
 /// DateTime.monday..sunday (1..7). Reminder times are minutes after midnight.
 class AppSettings {
@@ -29,7 +32,8 @@ class AppSettings {
       required this.weightReminderDay,
       required this.weightReminderMinute,
       required this.eatingWindowOn,
-      required this.eatingWindow});
+      required this.eatingWindow,
+      required this.sugarTargetG});
 
   final Duration defaultRest;
   final bool keepScreenOn;
@@ -38,6 +42,9 @@ class AppSettings {
   final bool foodReminderOn, weightReminderOn;
   final bool eatingWindowOn;
   final EatingWindow eatingWindow;
+
+  /// Daily limit for sugar, in grams.
+  final int sugarTargetG;
   final int foodReminderMinute1, foodReminderMinute2, weightReminderDay, weightReminderMinute;
 }
 
@@ -65,6 +72,7 @@ class Settings {
       eatingWindowOn: s?.eatingWindowOn ?? false,
       eatingWindow:
           EatingWindow(start: s?.eatingWindowStart ?? 12 * 60, length: s?.eatingWindowLength ?? 8 * 60),
+      sugarTargetG: s?.sugarTargetG ?? defaultSugarTargetG,
     );
   }
 
@@ -81,7 +89,8 @@ class Settings {
       int? weightReminderDay,
       int? weightReminderMinute,
       bool? eatingWindowOn,
-      EatingWindow? eatingWindow}) async {
+      EatingWindow? eatingWindow,
+      int? sugarTargetG}) async {
     await _db.transaction(() async {
       await _db.into(_db.appSettingsRows).insertOnConflictUpdate(AppSettingsRowsCompanion.insert(
           id: const Value(1),
@@ -96,7 +105,8 @@ class Settings {
           weightReminderMinute: Value.absentIfNull(weightReminderMinute),
           eatingWindowOn: Value.absentIfNull(eatingWindowOn),
           eatingWindowStart: Value.absentIfNull(eatingWindow?.start),
-          eatingWindowLength: Value.absentIfNull(eatingWindow?.length)));
+          eatingWindowLength: Value.absentIfNull(eatingWindow?.length),
+          sugarTargetG: Value.absentIfNull(sugarTargetG)));
       if (weekStartDay != null) {
         await _db.into(_db.reviewSettingsRows).insertOnConflictUpdate(
             ReviewSettingsRowsCompanion.insert(id: const Value(1), weekStartDay: Value(weekStartDay)));
