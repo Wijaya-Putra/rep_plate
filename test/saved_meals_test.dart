@@ -92,6 +92,20 @@ void main() {
     expect([for (final i in items) (i.food.name, i.grams)], [('Nasi', 160.0)]);
   });
 
+  test('a Meal Slot gives its own Foods only; a Quick Add is left out', () async {
+    final rice = await app.nutrition.addFood('Nasi', FoodSource.label, {Nutrient.energyKcal: 180});
+    final egg = await app.nutrition.addFood('Telur', FoodSource.label, {Nutrient.energyKcal: 150});
+    await app.foodLog.log(rice, grams: 100, at: noon, slot: 1);
+    await app.foodLog.log(rice, grams: 60, at: noon, slot: 1);
+    await app.foodLog.log(egg, grams: 50, at: noon, slot: 0);
+    await app.foodLog.quickAdd('Buffet', {Nutrient.energyKcal: 650}, at: noon, slot: 1);
+
+    final items = await app.savedMeals.itemsLoggedOn(day, slot: 1);
+
+    expect([for (final i in items) (i.food.name, i.grams)], [('Nasi', 160.0)]);
+    expect(await app.savedMeals.itemsLoggedOn(day, slot: 2), isEmpty);
+  });
+
   group('screens', () {
     Finder button(String tooltip) => find.byWidgetPredicate((w) => w is AppIconButton && w.tooltip == tooltip);
 

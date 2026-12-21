@@ -18,8 +18,9 @@ String _kcal(Iterable<SavedMealItem> items) {
 /// "150 g · 390 kcal".
 String _line(SavedMealItem i) => '${formatAmount(i.grams)} g · ${_kcal([i])}';
 
-Future<void> openSavedMealForm(BuildContext context, AppLayer app, SavedMeal? meal) =>
-    pushScreen<void>(context, SavedMealForm(app: app, meal: meal));
+/// Returns the name of the saved meal; null when closed without saving.
+Future<String?> openSavedMealForm(BuildContext context, AppLayer app, SavedMeal? meal, {List<SavedMealItem> items = const []}) =>
+    pushScreen<String>(context, SavedMealForm(app: app, meal: meal, items: items));
 
 /// The entries of one logged Saved Meal: (entry id, Food id) each.
 typedef MealLogged = void Function(SavedMeal meal, int slot, List<(int, int)> entries);
@@ -308,12 +309,13 @@ class _LogSavedMealState extends State<_LogSavedMeal> {
   }
 }
 
-/// Creates a Saved Meal, or edits [meal].
+/// Creates a Saved Meal that starts with [items], or edits [meal].
 class SavedMealForm extends StatefulWidget {
-  const SavedMealForm({super.key, required this.app, this.meal});
+  const SavedMealForm({super.key, required this.app, this.meal, this.items = const []});
 
   final AppLayer app;
   final SavedMeal? meal;
+  final List<SavedMealItem> items;
 
   @override
   State<SavedMealForm> createState() => _SavedMealFormState();
@@ -321,7 +323,7 @@ class SavedMealForm extends StatefulWidget {
 
 class _SavedMealFormState extends State<SavedMealForm> {
   late final _name = TextEditingController(text: widget.meal?.name);
-  late final _items = [...?widget.meal?.items];
+  late final _items = [...widget.meal?.items ?? widget.items];
 
   @override
   void dispose() {
@@ -375,7 +377,7 @@ class _SavedMealFormState extends State<SavedMealForm> {
     } else {
       await widget.app.savedMeals.update(meal.id, name, list);
     }
-    if (mounted) Navigator.pop(context);
+    if (mounted) Navigator.pop(context, name);
   }
 
   Widget _link(String label, VoidCallback onTap, {double inset = 0}) => Semantics(
