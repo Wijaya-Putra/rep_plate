@@ -120,8 +120,12 @@ The estimated kcal that a Workout burns. The app estimates it from the MET of ea
 _Avoid_: Calories out, expenditure
 
 **MET**:
-The energy cost of an Exercise as a multiple of resting energy use. Each built-in Exercise has its own. When you make a custom Exercise, you choose its MET once, so you never choose it again during a Workout.
+The energy cost of an Exercise as a multiple of resting energy use. Each built-in Exercise has its own. A custom Exercise gets its MET from its Effort.
 _Avoid_: Burn rate
+
+**Effort**:
+How hard a custom Exercise is: Light, Moderate, or Vigorous. It sets the MET. You choose it once, when you make the Exercise, so you never choose it again during a Workout. The default is Moderate.
+_Avoid_: Intensity, RPE
 
 **Goal Weight**:
 An optional body weight that you want to reach. It only shows an estimated finish date. It does not change the Calorie Target. The app refuses a Goal Weight on the wrong side of the current weight: Lose needs a lower one, Gain needs a higher one. Maintain has none.

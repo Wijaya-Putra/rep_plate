@@ -47,7 +47,13 @@ class SugarStats {
   /// Grams per day with an entry, also when its sugar is 0 g; null when no day has one.
   double? get average => _logged.isEmpty ? null : _logged.fold(0.0, (t, s) => t + s.grams) / _logged.length;
 
-  int get daysOver => _logged.where((s) => s.isOver(limit)).length;
+  /// The days over the Sugar Target.
+  Set<DateTime> get overDays => {
+        for (final (d, s) in days)
+          if (s != null && s.isOver(limit)) d,
+      };
+
+  int get daysOver => overDays.length;
 
   /// Days with an entry that has no sugar value.
   int get daysIncomplete => _logged.where((s) => s.incomplete).length;

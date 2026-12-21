@@ -82,11 +82,14 @@ class NewRecord {
 
 /// Volume, calories burned, Personal Records and Exercise history.
 class TrainingStats {
-  TrainingStats(this._workoutLog, this._weightKg, this._settings);
+  TrainingStats(this._workoutLog, this._weightKg, this._settings, this._fillMets);
 
   final WorkoutLog _workoutLog;
   final Future<double?> Function() _weightKg;
   final Settings _settings;
+
+  /// Makes sure that every built-in Exercise has its MET. Await it before a read of Workouts for an estimate.
+  final Future<void> Function() _fillMets;
 
   /// Volume counts only Exercise Types with an external weight and reps.
   static bool _external(ExerciseType t) =>
@@ -95,11 +98,14 @@ class TrainingStats {
   Iterable<WorkoutSet> _working(LoggedExercise e) =>
       e.sets.where((s) => s.type != SetType.warmUp);
 
-  Future<WorkoutSummary> summary(int workoutId) async =>
-      _summarize(await _workoutLog.workout(workoutId), await _weightKg());
+  Future<WorkoutSummary> summary(int workoutId) async {
+    await _fillMets();
+    return _summarize(await _workoutLog.workout(workoutId), await _weightKg());
+  }
 
   /// The estimate in kcal if the Workout had lasted [duration], or null without a body weight.
   Future<int?> estimateFor(int workoutId, Duration duration) async {
+    await _fillMets();
     final kg = await _weightKg();
     return kg == null ? null : _estimate(await _workoutLog.workout(workoutId), kg, duration).round();
   }
@@ -175,6 +181,7 @@ class TrainingStats {
 
   /// The newest finished Workouts with their totals and Personal Records; all of them when [limit] is null.
   Future<List<RecentWorkout>> recent({int? limit = 5}) async {
+    await _fillMets();
     final all = await _workoutLog.pastWorkouts(); // newest first
     final kg = await _weightKg();
     final best = <int, double>{}; // heaviest weight of each Exercise so far

@@ -37,7 +37,7 @@ void main() {
     await tester.pumpWidget(ShadApp(home: FoodTab(app: app, now: DateTime(2026, 12, 10))));
     await settle(tester);
 
-    expect(rich('Lunch · 200 kcal · 0 g sugar'), findsOneWidget);
+    expect(rich('Lunch · 200 kcal · 0 g sugar · 1 N/A'), findsOneWidget);
     expect(rich('Rice · 100 g'), findsOneWidget);
     expect(rich('Dinner · nothing logged'), findsOneWidget);
     expect(rich('200 kcal eaten'), findsOneWidget); // no Calorie Target: eaten only
@@ -53,13 +53,13 @@ void main() {
     expect(find.text('Nothing logged this day'), findsOneWidget);
     await tester.tap(find.text('3')); // Thu 3 Dec
     await settle(tester);
-    expect(rich('Lunch · 100 kcal · 0 g sugar'), findsOneWidget);
+    expect(rich('Lunch · 100 kcal · 0 g sugar · 1 N/A'), findsOneWidget);
 
     await tester.tap(find.text('3'));
     await tester.runAsync(() => app.foodLog.log(rice, grams: 100, at: DateTime(2026, 12, 3, 18), slot: lunch));
     await settle(tester);
     await settle(tester); // the reload chains queries; one settle can end before the last
-    expect(rich('Lunch · 300 kcal · 0 g sugar'), findsOneWidget); // updated without reopening
+    expect(rich('Lunch · 300 kcal · 0 g sugar · 2 N/A'), findsOneWidget); // updated without reopening
   });
 
   testWidgets('Stats: Meal Slots with percent and kcal; period picker changes range', (tester) async {

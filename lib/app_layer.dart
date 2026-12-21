@@ -82,7 +82,7 @@ class AppLayer extends ChangeNotifier {
   late final routines = Routines(_db, notifyListeners);
   late final restTimer = RestTimer(_restNotifier, notifyListeners, _clock, settings);
   late final workoutLog = WorkoutLog(_db, notifyListeners, _clock, restTimer);
-  late final trainingStats = TrainingStats(workoutLog, currentWeightKg, settings);
+  late final trainingStats = TrainingStats(workoutLog, currentWeightKg, settings, training.fillMets);
   late final weeklyReview =
       WeeklyReview(_db, _clock, _reviewNotifier, settings, review, foodLog, workoutLog, trainingStats, targets);
 
@@ -104,6 +104,7 @@ class AppLayer extends ChangeNotifier {
   }
 
   Future<void> _restored() async {
+    training.libraryReplaced();
     settingsChanges.value++;
     _profileChanged();
     try {
@@ -174,7 +175,6 @@ class AppLayer extends ChangeNotifier {
   Future<FoodMonth> foodMonth(DateTime month, {required DateTime today}) async {
     final from = DateTime(month.year, month.month);
     final days = await foodLog.month(from);
-    final options = await settings.read();
     final burnt = await trainingStats.caloriesBurntByDay(from, DateTime(month.year, month.month + 1));
     return foodMonthOf(
       from,
@@ -182,9 +182,9 @@ class AppLayer extends ChangeNotifier {
         for (final d in days)
           dateOnly(d.day): d.totals[Nutrient.energyKcal]!.valueCount == 0 ? null : d.totals[Nutrient.energyKcal]!.sum,
       },
-      burnt: burnt.map((day, kcal) => MapEntry(day, options.burntInLeft(kcal))),
+      burnt: burnt,
       target: await calorieTarget(),
-      weekStartDay: options.weekStartDay,
+      settings: await settings.read(),
       today: today,
     );
   }

@@ -206,6 +206,22 @@ void main() {
       expect([for (final i in meal.items) (i.food.name, i.grams)], [('Nasi', 200.0)]);
     });
 
+    testWidgets('Add food in the form starts at the Usual portion, not at the last logged amount', (t) async {
+      await t.runAsync(() async {
+        final soto = await app.nutrition.addFood('Soto', FoodSource.label, {Nutrient.energyKcal: 100}, usualGrams: 85);
+        await app.foodLog.log(soto, grams: 250, at: DateTime(2026, 12, 1), slot: 1);
+      });
+      t.view.physicalSize = const Size(390, 1600);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      addTearDown(() => t.runAsync(app.close));
+      await t.pumpWidget(ShadApp(theme: appTheme(), builder: appBuilder, home: SavedMealForm(app: app, meal: null)));
+      await settle(t);
+      await tap(t, find.text('+ Add food'));
+      await tap(t, find.text('Soto'));
+      expect(t.widget<EditableText>(find.byType(EditableText).last).controller.text, '85');
+    });
+
     testWidgets('a new Saved Meal is built from what was logged today', (t) async {
       await open(t);
       await t.runAsync(() async {

@@ -92,8 +92,8 @@ class _HomeBodyState extends State<HomeBody> {
         final eaten = totals[Nutrient.energyKcal]!.sum;
         final target = t?.kcal ?? 0;
         final settings = d[8] as AppSettings;
-        final available = target + settings.burntInLeft(burnt);
-        final left = available - eaten;
+        final available = settings.caloriesAvailable(target, burnt: burnt);
+        final left = settings.caloriesLeft(target, burnt: burnt, eaten: eaten);
         final used = available <= 0 ? 0.0 : eaten / available;
 
         Widget stat(String label, Nutrient n, int? goal, Color color) {

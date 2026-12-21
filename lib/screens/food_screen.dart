@@ -209,8 +209,8 @@ class FoodDailyState extends State<FoodDaily> {
 
   Widget _summary(List<FoodLogEntry> entries, double eaten, double burnt, int? target, AppSettings settings, DateTime? lastEaten) {
     final sugar = sugarOf(entries);
-    final available = target == null ? null : target + settings.burntInLeft(burnt);
-    final left = available == null ? null : available - eaten;
+    final available = target == null ? null : settings.caloriesAvailable(target, burnt: burnt);
+    final left = target == null ? null : settings.caloriesLeft(target, burnt: burnt, eaten: eaten);
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
       decoration: const BoxDecoration(
@@ -252,10 +252,24 @@ class FoodDailyState extends State<FoodDaily> {
   }
 
   /// Carbs, Sugar, Protein and Fat of the day. Sugar is amber over the Sugar Target.
+  /// A total that leaves out N/A values shows how many below it; for sugar, the "Sugar incomplete" line does that.
   Widget _numberRow(Map<Nutrient, NutrientTotal> totals, SugarTotal sugar, int limit) {
     String text(Nutrient n) =>
         totals[n]!.valueCount == 0 && totals[n]!.naCount > 0 ? 'N/A' : '${formatAmount(totals[n]!.sum)} g';
-    Widget cell(String label, String value, {bool over = false, int flex = 4}) => Expanded(
+    int leftOut(Nutrient n) => totals[n]!.valueCount == 0 ? 0 : totals[n]!.naCount;
+    final anyLeftOut = [Nutrient.carbohydrateG, Nutrient.proteinG, Nutrient.fatG].any((n) => leftOut(n) > 0);
+    // In every cell or in none, and always one line, so that the numbers stay on one height.
+    Widget marker(int na) => SizedBox(
+          height: MediaQuery.textScalerOf(context).scale(16),
+          child: na == 0
+              ? null
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text('$na N/A', style: AppText.caption.copyWith(fontSize: 11)),
+                ),
+        );
+    Widget cell(String label, String value, {bool over = false, int flex = 4, int na = 0}) => Expanded(
           flex: flex,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(label,
@@ -266,16 +280,17 @@ class FoodDailyState extends State<FoodDaily> {
             Text(value,
                 style: AppText.cardTitle.copyWith(
                     fontWeight: FontWeight.w700, color: over ? AppColors.warningDeep : AppColors.ink)),
+            if (anyLeftOut) marker(na),
           ]),
         );
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: Row(crossAxisAlignment: CrossAxisAlignment.end, spacing: 8, children: [
-        cell('Carbs', text(Nutrient.carbohydrateG)),
+        cell('Carbs', text(Nutrient.carbohydrateG), na: leftOut(Nutrient.carbohydrateG)),
         // Wider, so that its label stays on one line.
         cell('Sugar · limit $limit', '${formatAmount(sugar.grams)} g', over: sugar.isOver(limit), flex: 5),
-        cell('Protein', text(Nutrient.proteinG)),
-        cell('Fat', text(Nutrient.fatG)),
+        cell('Protein', text(Nutrient.proteinG), na: leftOut(Nutrient.proteinG)),
+        cell('Fat', text(Nutrient.fatG), na: leftOut(Nutrient.fatG)),
       ]),
     );
   }
@@ -341,8 +356,9 @@ class FoodDailyState extends State<FoodDaily> {
         behavior: HitTestBehavior.opaque,
         onTap: () => _add(slot.id),
         child: Container(
-          height: height,
-          padding: EdgeInsets.only(left: 16, right: 2),
+          // Higher when large text needs more lines.
+          constraints: BoxConstraints(minHeight: height),
+          padding: const EdgeInsets.only(left: 16, right: 2),
           child: Row(children: [
             Expanded(
               child: Text.rich(TextSpan(style: AppText.cardTitle, children: [
@@ -482,11 +498,17 @@ class FoodDailyState extends State<FoodDaily> {
       );
     }
     final kcal = es.fold(0.0, (t, e) => t + (e.amount(Nutrient.energyKcal) ?? 0));
+    final noSugar = es.where((e) => e.amount(Nutrient.sugarG) == null).length;
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppRadius.card)),
       child: Column(children: [
-        _slotHeader(slot, '${formatAmount(kcal)} kcal · ${formatAmount(sugarOf(es).grams)} g sugar', height: 48, canCopy: canCopy),
+        _slotHeader(
+            slot,
+            '${formatAmount(kcal)} kcal · ${formatAmount(sugarOf(es).grams)} g sugar'
+            '${noSugar == 0 ? '' : ' · $noSugar N/A'}',
+            height: 48,
+            canCopy: canCopy),
         for (final e in es) _entryRow(e),
       ]),
     );

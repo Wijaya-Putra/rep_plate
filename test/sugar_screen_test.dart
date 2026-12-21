@@ -1,4 +1,5 @@
 import 'package:drift/native.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rep_plate/app_layer.dart';
@@ -77,6 +78,42 @@ void main() {
     expect(find.text('Sugar · limit 80'), findsOneWidget);
   });
 
+  testWidgets('Diary: a total that leaves out N/A values says how many, also on a small screen with large text', (tester) async {
+    final app = open(tester);
+    await tester.runAsync(() async {
+      final food = await app.nutrition.addFood('Teh manis', FoodSource.label,
+          {Nutrient.energyKcal: 100, Nutrient.carbohydrateG: 25, Nutrient.sugarG: 24, Nutrient.fatG: 0});
+      await app.foodLog.log(food, grams: 100, at: noon, slot: 0);
+      await app.foodLog.log(food, grams: 100, at: noon, slot: 1);
+      await app.foodLog.quickAdd('Buffet', {Nutrient.energyKcal: 650, Nutrient.fatG: 30}, at: noon, slot: 0);
+      await app.foodLog.quickAdd('Cake', {Nutrient.energyKcal: 300, Nutrient.fatG: 10}, at: noon, slot: 0);
+    });
+    await tester.pumpWidget(ShadApp(home: FoodTab(app: app, now: noon)));
+    await settle(tester);
+    // Carbs only: protein has no value at all, fat has them all, and sugar has its own line.
+    expect(find.text('2 N/A'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('2 N/A')).dx, tester.getTopLeft(find.text('50 g')).dx);
+    expect(tester.getTopLeft(find.text('50 g')).dy, tester.getTopLeft(find.text('40 g')).dy);
+    expect(find.text('N/A'), findsOneWidget);
+    expect(rich('Breakfast · 1,050 kcal · 24 g sugar · 2 N/A'), findsOneWidget);
+    expect(rich('Lunch · 100 kcal · 24 g sugar'), findsOneWidget);
+
+    tester.view.physicalSize = const Size(320, 568);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    final marker = tester.getRect(find.text('2 N/A')), sugar = tester.getRect(find.text('48 g'));
+    expect(marker.right, lessThanOrEqualTo(sugar.left));
+    // The whole Meal Slot header is readable: its card is as high as its text.
+    final header = find.textContaining('24 g sugar · 2 N/A', findRichText: true);
+    await tester.scrollUntilVisible(header, 100,
+        scrollable: find.descendant(of: find.byType(FoodDaily), matching: find.byType(Scrollable)).first);
+    final text = tester.renderObject<RenderParagraph>(find.descendant(of: header, matching: find.byType(RichText), matchRoot: true));
+    expect(text.didExceedMaxLines, isFalse);
+    expect(text.size.height, greaterThanOrEqualTo(text.getMaxIntrinsicHeight(text.size.width)));
+  });
+
   testWidgets('Diary: "Sugar incomplete" says how many Foods and Quick Adds have no sugar value', (tester) async {
     final app = open(tester);
     await tester.runAsync(() async {
@@ -86,7 +123,7 @@ void main() {
     await tester.pumpWidget(ShadApp(home: FoodTab(app: app, now: noon)));
     await settle(tester);
     expect(find.text('Sugar incomplete · 1 Food has no sugar value'), findsOneWidget);
-    expect(rich('Breakfast · 340 kcal · 0 g sugar'), findsOneWidget);
+    expect(rich('Breakfast · 340 kcal · 0 g sugar · 1 N/A'), findsOneWidget);
     expect(find.text('0 g'), findsOneWidget); // the sugar of the day
     expect(find.text('N/A'), findsNWidgets(3)); // carbs, protein and fat have no value at all
 
