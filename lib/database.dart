@@ -70,7 +70,7 @@ class Profiles extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Profiles, WeightEntries, Foods, MealSlots, FoodLogEntries, Exercises, Servings, EntryServings,
+@DriftDatabase(tables: [Profiles, WeightEntries, Foods, MealSlots, SkippedMealSlots, FoodLogEntries, Exercises, Servings, EntryServings,
     TargetOverrides, Workouts, WorkoutExercises, WorkoutSets, SavedMeals, SavedMealItems, Recipes, RecipeIngredients,
     Routines, RoutineExercises, RoutineSets, ReviewSettingsRows, AutoBackupRows, AppSettingsRows])
 class AppDatabase extends _$AppDatabase {

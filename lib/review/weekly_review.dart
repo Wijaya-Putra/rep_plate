@@ -44,6 +44,7 @@ class WeeklyReviewResult {
     required this.calorieTarget,
     required this.highAccuracyShare,
     required this.trendChangeKg,
+    required this.skipped,
   });
 
   /// Local midnight of the first day; the week is 7 days.
@@ -64,6 +65,11 @@ class WeeklyReviewResult {
 
   /// Weight trend at the end of the week minus the trend before it; null without two trend points.
   final double? trendChangeKg;
+
+  /// The Skipped Meal Slots of the week: each Meal Slot in the user's order with the days it was skipped.
+  final List<(MealSlot, List<DateTime>)> skipped;
+
+  int get skippedCount => skipped.fold(0, (n, s) => n + s.$2.length);
 
   double? get avgKcal => averages[Nutrient.energyKcal];
   double? get avgProteinG => averages[Nutrient.proteinG];
@@ -167,6 +173,7 @@ class WeeklyReview {
       calorieTarget: (await _targets.today())?.kcal,
       highAccuracyShare: kcal == 0 ? null : highKcal / kcal,
       trendChangeKg: inWeek.isEmpty || baseline == null ? null : inWeek.last.kg - baseline.kg,
+      skipped: await _foodLog.skippedIn(start, end),
     );
   }
 }

@@ -72,6 +72,10 @@ class _WeeklyReviewScreenState extends State<WeeklyReviewScreen> {
                 _value('Volume', '${r.volumeKg.round()} kg'),
                 AppTile(title: 'Average daily energy', subtitle: '$kcal$target'),
                 _value('Average protein', protein),
+                AppTile(
+                    title: 'Skipped Meal Slots',
+                    subtitle: r.skipped.isEmpty ? null : [for (final (slot, days) in r.skipped) '${slot.name} × ${days.length}'].join(', '),
+                    trailing: Text('${r.skippedCount}', style: AppText.cardTitle)),
                 _value('Weight trend change', _kg(r.trendChangeKg)),
                 _value('Energy from High-accuracy entries', high),
               ]),

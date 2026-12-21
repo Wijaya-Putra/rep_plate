@@ -114,6 +114,7 @@ void testScreenSize(String name) {
       await app.foodLog.log(food, grams: 1250, at: DateTime.now().subtract(const Duration(days: 1)), slot: slot);
       await app.savedMeals.create('Sarapan standar hari latihan dengan tambahan protein', [(food.id, 1250), (food.id, 85)]);
       savedMeal = (await app.savedMeals.all()).single;
+      await app.foodLog.skip(DateTime.now(), 3);
       serving = await app.nutrition.addServing(food, '1 piring besar penuh sekali', 1250, weighed: false);
       await app.foodLog.logServing(food, serving, count: 2, at: DateTime.now(), slot: slot);
       entry = (await app.foodLog.entries(DateTime.now())).last;
@@ -187,6 +188,7 @@ void testScreenSize(String name) {
       'Popup copy meal': () => _Open((c) => showCopyMeal(c, app, day: DateTime.now(), slot: 3, today: DateTime.now())),
       'Popup Meal Slot options': () => _Open((c) => showMealSlotOptions(c, app, day: DateTime.now(), slot: const MealSlot(id: 0, name: 'Second breakfast after the morning run', position: 0), today: DateTime.now(), canCopy: true)),
       'Popup Meal Slot options empty': () => _Open((c) => showMealSlotOptions(c, fresh, day: DateTime.now(), slot: const MealSlot(id: 3, name: 'Snack', position: 3), today: DateTime.now(), canCopy: false)),
+      'Popup Meal Slot options skipped': () => _Open((c) => showMealSlotOptions(c, app, day: DateTime.now(), slot: const MealSlot(id: 3, name: 'Snack', position: 3), today: DateTime.now(), canCopy: true)),
       'FoodPicker': () => FoodPickerScreen(app: app),
       'FoodPicker results': () => FoodPickerScreen(app: app),
       'FoodPicker no results': () => FoodPickerScreen(app: app),

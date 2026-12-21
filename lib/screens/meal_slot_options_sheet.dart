@@ -8,14 +8,15 @@ import 'format_home.dart';
 import 'saved_meals_screen.dart';
 import 'ui.dart';
 
-enum _Option { save, copy }
+enum _Option { skip, undoSkip, save, copy }
 
-/// The actions of the Meal Slot [slot] on [day]: save its Foods as a Saved Meal, or copy a meal into it.
+/// The actions of the Meal Slot [slot] on [day]: skip it when it is empty, save its Foods as a Saved Meal, or copy a meal into it.
 /// [canCopy] tells if the last days have a meal to copy.
 Future<void> showMealSlotOptions(BuildContext context, AppLayer app,
     {required DateTime day, required MealSlot slot, required DateTime today, required bool canCopy}) async {
   final items = await app.savedMeals.itemsLoggedOn(day, slot: slot.id);
   final entries = (await app.foodLog.entries(day)).where((e) => e.slotId == slot.id);
+  final skipped = (await app.foodLog.skippedOn(day)).contains(slot.id);
   if (!context.mounted) return;
   final leftOut = [
     if (entries.any((e) => e.isQuickAdd)) 'Quick Adds',
@@ -28,6 +29,21 @@ Future<void> showMealSlotOptions(BuildContext context, AppLayer app,
       const SizedBox(height: 2),
       Text(dayLabel(day), style: AppText.bodySmall),
       const SizedBox(height: 8),
+      if (skipped)
+        _OptionRow(
+          icon: LucideIcons.undo2,
+          title: 'Undo skip',
+          subtitle: '${slot.name} is marked as skipped',
+          onTap: () => Navigator.pop(sheet, _Option.undoSkip),
+        )
+      else
+        _OptionRow(
+          icon: LucideIcons.x,
+          title: 'Skip ${slot.name}',
+          subtitle: entries.isEmpty ? 'Counts as skipped, not as forgotten' : 'Only an empty Meal Slot can be skipped',
+          onTap: entries.isEmpty ? () => Navigator.pop(sheet, _Option.skip) : null,
+        ),
+      const ColoredBox(color: AppColors.divider, child: SizedBox(height: 1)),
       _OptionRow(
         icon: LucideIcons.bookmark,
         title: 'Save as Saved Meal',
@@ -43,10 +59,16 @@ Future<void> showMealSlotOptions(BuildContext context, AppLayer app,
         subtitle: canCopy ? 'From another day' : 'No food in the last 30 days',
         onTap: canCopy ? () => Navigator.pop(sheet, _Option.copy) : null,
       ),
+      const SizedBox(height: 8),
+      const Text('Adding a food to a skipped Meal Slot clears the skip.', style: AppText.bodySmall),
     ]),
   );
   if (choice == null || !context.mounted) return;
   switch (choice) {
+    case _Option.skip:
+      await app.foodLog.skip(day, slot.id);
+    case _Option.undoSkip:
+      await app.foodLog.undoSkip(day, slot.id);
     case _Option.save:
       final name = await openSavedMealForm(context, app, null, items: items);
       if (name != null && context.mounted) showToast(context, 'Saved $name');

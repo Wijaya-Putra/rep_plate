@@ -113,6 +113,9 @@ class FoodDailyState extends State<FoodDaily> {
   /// The Eating Window when on; entries outside it get a soft marker.
   EatingWindow? _window;
 
+  /// Ids of the Meal Slots skipped on [_day].
+  Set<int> _skipped = const {};
+
   @override
   void initState() {
     super.initState();
@@ -133,6 +136,7 @@ class FoodDailyState extends State<FoodDaily> {
         app.foodLog.recentDays(_day),
         app.settings.read(),
         app.foodLog.lastEatenBefore(widget.now ?? DateTime.now()),
+        app.foodLog.skippedOn(_day),
       ]);
 
   void _reload() => setState(() {
@@ -343,7 +347,9 @@ class FoodDailyState extends State<FoodDaily> {
             Expanded(
               child: Text.rich(TextSpan(style: AppText.cardTitle, children: [
                 TextSpan(text: slot.name),
-                if (detail != null) TextSpan(text: ' · $detail', style: AppText.bodySmall.copyWith(fontWeight: FontWeight.w500)),
+                if (_skipped.contains(slot.id))
+                  const WidgetSpan(alignment: PlaceholderAlignment.middle, child: _SkippedChip())
+                else if (detail != null) TextSpan(text: ' · $detail', style: AppText.bodySmall.copyWith(fontWeight: FontWeight.w500)),
               ])),
             ),
             _optionsButton(slot, canCopy),
@@ -432,6 +438,7 @@ class FoodDailyState extends State<FoodDaily> {
           final burnt = d == null ? 0.0 : d[3] as double;
           final settings = d == null ? null : d[5] as AppSettings;
           final lastEaten = d == null ? null : d[6] as DateTime?;
+          _skipped = d == null ? const {} : d[7] as Set<int>;
           _window = settings != null && settings.eatingWindowOn ? settings.eatingWindow : null;
           double kcalOf(Iterable<FoodLogEntry> es) => es.fold(0.0, (t, e) => t + (e.amount(Nutrient.energyKcal) ?? 0));
           final empty = entries.isEmpty;
@@ -484,6 +491,19 @@ class FoodDailyState extends State<FoodDaily> {
       ]),
     );
   }
+}
+
+/// The grey "Skipped" label after the name of a Skipped Meal Slot.
+class _SkippedChip extends StatelessWidget {
+  const _SkippedChip();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(left: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(11)),
+        child: Text('Skipped', style: AppText.caption.copyWith(fontWeight: FontWeight.w600, color: AppColors.inkMuted)),
+      );
 }
 
 /// 1 px dashed outline of a 14 px rounded box.
