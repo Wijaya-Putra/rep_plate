@@ -29,7 +29,8 @@ class AppSettings {
       required this.weightReminderDay,
       required this.weightReminderMinute,
       required this.eatingWindowOn,
-      required this.eatingWindow});
+      required this.eatingWindow,
+      required this.addBurntToLeft});
 
   final Duration defaultRest;
   final bool keepScreenOn;
@@ -38,7 +39,13 @@ class AppSettings {
   final bool foodReminderOn, weightReminderOn;
   final bool eatingWindowOn;
   final EatingWindow eatingWindow;
+
+  /// "Add Calories Burnt to calories left". Use [burntInLeft], so every screen shows the same calories left.
+  final bool addBurntToLeft;
   final int foodReminderMinute1, foodReminderMinute2, weightReminderDay, weightReminderMinute;
+
+  /// The part of a day's [burnt] kcal that adds to the calories left.
+  double burntInLeft(double burnt) => addBurntToLeft ? burnt : 0;
 }
 
 /// Reads and saves the app options. Nothing saved means the default of each column.
@@ -65,6 +72,7 @@ class Settings {
       eatingWindowOn: s?.eatingWindowOn ?? false,
       eatingWindow:
           EatingWindow(start: s?.eatingWindowStart ?? 12 * 60, length: s?.eatingWindowLength ?? 8 * 60),
+      addBurntToLeft: s?.addBurntToLeft ?? true,
     );
   }
 
@@ -81,7 +89,8 @@ class Settings {
       int? weightReminderDay,
       int? weightReminderMinute,
       bool? eatingWindowOn,
-      EatingWindow? eatingWindow}) async {
+      EatingWindow? eatingWindow,
+      bool? addBurntToLeft}) async {
     await _db.transaction(() async {
       await _db.into(_db.appSettingsRows).insertOnConflictUpdate(AppSettingsRowsCompanion.insert(
           id: const Value(1),
@@ -96,7 +105,8 @@ class Settings {
           weightReminderMinute: Value.absentIfNull(weightReminderMinute),
           eatingWindowOn: Value.absentIfNull(eatingWindowOn),
           eatingWindowStart: Value.absentIfNull(eatingWindow?.start),
-          eatingWindowLength: Value.absentIfNull(eatingWindow?.length)));
+          eatingWindowLength: Value.absentIfNull(eatingWindow?.length),
+          addBurntToLeft: Value.absentIfNull(addBurntToLeft)));
       if (weekStartDay != null) {
         await _db.into(_db.reviewSettingsRows).insertOnConflictUpdate(
             ReviewSettingsRowsCompanion.insert(id: const Value(1), weekStartDay: Value(weekStartDay)));

@@ -37,6 +37,8 @@ class AppSettingsRows extends Table {
   /// Minutes after midnight, and the eating minutes.
   IntColumn get eatingWindowStart => integer().withDefault(const Constant(12 * 60))();
   IntColumn get eatingWindowLength => integer().withDefault(const Constant(8 * 60))();
+  /// Whether the calories left for a day include Calories Burnt.
+  BoolColumn get addBurntToLeft => boolean().withDefault(const Constant(true))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -72,7 +74,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'rep_plate'));
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

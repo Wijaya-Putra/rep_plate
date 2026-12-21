@@ -68,6 +68,18 @@ void main() {
     expect(find.byType(AboutScreen), findsOneWidget);
   });
 
+  testWidgets('the Calories Burnt switch is on by default and saves', (tester) async {
+    await open(tester);
+    final tile = find.ancestor(of: find.text('Add Calories Burnt to calories left'), matching: find.byType(AppTile));
+    bool shown() =>
+        tester.widget<ShadSwitch>(find.descendant(of: tile, matching: find.byType(ShadSwitch))).value;
+    expect(shown(), isTrue);
+    await tester.tap(find.text('Add Calories Burnt to calories left'));
+    await settle(tester);
+    expect(shown(), isFalse);
+    expect((await tester.runAsync(app.settings.read))!.addBurntToLeft, isFalse);
+  });
+
   testWidgets('the first day of the week moves the week strip, the calendar and the date picker', (tester) async {
     await open(tester);
     await tester.tap(find.text('First day of the week'));
@@ -100,12 +112,12 @@ void main() {
     await open(tester);
     expect(find.text('12:30 and 19:30'), findsOneWidget);
     expect(find.text('Mondays at 07:00'), findsOneWidget);
-    Iterable<bool> switches() => tester.widgetList<ShadSwitch>(find.byType(ShadSwitch)).map((s) => s.value).skip(1);
+    Iterable<bool> switches() => tester.widgetList<ShadSwitch>(find.byType(ShadSwitch)).map((s) => s.value).skip(2);
     expect(switches(), [false, false]);
 
-    await tester.tap(find.byType(ShadSwitch).at(1));
-    await settle(tester);
     await tester.tap(find.byType(ShadSwitch).at(2));
+    await settle(tester);
+    await tester.tap(find.byType(ShadSwitch).at(3));
     await settle(tester);
     expect(switches(), [true, true]);
 

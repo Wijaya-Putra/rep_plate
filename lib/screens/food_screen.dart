@@ -203,7 +203,7 @@ class FoodDailyState extends State<FoodDaily> {
   }
 
   Widget _summary(double eaten, double burnt, int? target, AppSettings? settings, DateTime? lastEaten) {
-    final available = target == null ? null : target + burnt;
+    final available = target == null ? null : target + (settings?.burntInLeft(burnt) ?? burnt);
     final left = available == null ? null : available - eaten;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
