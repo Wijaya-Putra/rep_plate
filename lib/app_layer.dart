@@ -187,5 +187,13 @@ class AppLayer extends ChangeNotifier {
     );
   }
 
+  /// Sugar of the day, week or month of [anchor] against the Sugar Target. Days after [today] do not count.
+  Future<SugarStats> sugarStats(FoodPeriod period, DateTime anchor, {required DateTime today}) async => SugarStats(
+        [
+          for (final (d, sugar) in await foodLog.sugarByDay(period, anchor)) (d, d.isAfter(today) ? null : sugar),
+        ],
+        (await settings.read()).sugarTargetG,
+      );
+
   Future<void> close() => _db.close();
 }
