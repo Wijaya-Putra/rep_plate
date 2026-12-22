@@ -74,10 +74,16 @@ class _StatisticsPageState extends State<StatisticsPage> {
     for (final e in exercises.values) {
       final r = await app.trainingStats.records(e.id);
       final best = r.bestWeightKg;
-      final reps = r.mostRepsAtWeight.values.fold(0, (a, b) => a > b ? a : b);
+      final bestSet = r.bestSet;
+      if (best == null && bestSet == null) continue; // no record yet
+      final reps = r.mostRepsAtWeight[best];
       final history = await app.trainingStats.history(e.id); // newest first
-      final session = history.where((h) => h.sets.any((s) => best != null ? s.weightKg == best : s.reps == reps));
-      prs.add(_Pr(e.name, best != null ? '${formatKg(best)} × ${r.mostRepsAtWeight[best] ?? ''}' : '$reps reps',
+      final session = history.where((h) => h.sets.any((s) => best != null
+          ? s.weightKg == best
+          : e.type.hasReps
+              ? s.reps == bestSet!.reps
+              : s.id == bestSet!.id));
+      prs.add(_Pr(e.name, best != null ? '${formatKg(best)}${reps == null ? '' : ' × $reps'}' : setText(bestSet!),
           session.isEmpty ? null : session.first.startedAt));
     }
     prs.sort((a, b) => (b.date ?? DateTime(0)).compareTo(a.date ?? DateTime(0))); // newest first
@@ -130,7 +136,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
-                        'Last ${s.workouts.length} workouts · '
+                        'Last ${s.workouts.length == 1 ? 'workout' : countOf(s.workouts.length, 'workout', 'workouts')} · '
                         '${_measure == WeekMeasure.duration ? 'average ${(values.reduce((a, b) => a + b) / values.length).round()} min' : 'warm-up sets left out'}',
                         style: AppText.bodySmall),
                   ),
@@ -165,13 +171,20 @@ class _StatisticsPageState extends State<StatisticsPage> {
                         Expanded(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 1),
-                            child: FractionallySizedBox(
-                              widthFactor: 0.7,
-                              child: Container(
-                                height: top == 0 ? 2 : max(2.0, v / top * 120),
-                                decoration: BoxDecoration(
-                                  color: i == values.length - 1 ? AppColors.primary : AppColors.primaryBarSoft,
-                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+                            // Few Workouts have wide columns; their bars stay narrow.
+                            child: Center(
+                              heightFactor: 1,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 40),
+                                child: FractionallySizedBox(
+                                  widthFactor: 0.7,
+                                  child: Container(
+                                    height: top == 0 ? 2 : max(2.0, v / top * 120),
+                                    decoration: BoxDecoration(
+                                      color: i == values.length - 1 ? AppColors.primary : AppColors.primaryBarSoft,
+                                      borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -189,7 +202,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
               ),
               const SizedBox(height: 4),
               const AppSectionLabel('Personal Records'),
-              AppGroup(children: [
+              if (s.records.isEmpty)
+                const AppCard(child: Text('No records yet', style: AppText.bodySmall))
+              else AppGroup(children: [
                 for (final r in s.records)
                   ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 56),
@@ -265,8 +280,14 @@ class _CalendarPageState extends State<CalendarPage> {
     final app = widget.app;
     final food = await app.foodLog.entries(day);
     final totals = food.isEmpty ? null : await app.foodLog.dayTotals(day);
-    String g(Nutrient n) => formatAmount(totals![n]!.sum);
-    final kcal = totals == null ? null : '${thousands(totals[Nutrient.energyKcal]!.sum)} kcal';
+    // As in the Food Diary: N/A when no entry has a value, else the total and how many N/A it leaves out.
+    String total(Nutrient n, String Function(double sum) text) {
+      final t = totals![n]!;
+      return t.isNA ? 'N/A' : '${text(t.sum)}${t.leftOut == 0 ? '' : ' (${t.leftOut} N/A)'}';
+    }
+
+    String g(Nutrient n) => total(n, formatAmount);
+    final kcal = totals == null ? null : total(Nutrient.energyKcal, (v) => '${thousands(v)} kcal');
     final workouts = [
       for (final w in await app.workoutLog.pastWorkouts())
         if (dateOnly(w.startedAt) == day)

@@ -68,4 +68,62 @@ void main() {
     await tester.pump();
     expect(find.textContaining('200 kcal'), findsOneWidget);
   });
+
+  final bars = find.byWidgetPredicate((w) =>
+      w is Container && w.decoration is BoxDecoration &&
+      (w.decoration! as BoxDecoration).borderRadius == const BorderRadius.vertical(top: Radius.circular(3)));
+
+  testWidgets('Statistics with one Workout says "Last workout" and has a narrow bar', (tester) async {
+    await tester.runAsync(() => bench([(SetType.normal, 80, 5)]));
+    await show(tester, StatisticsPage(app: app));
+    expect(find.text('Last workout · warm-up sets left out'), findsOneWidget);
+    expect(tester.getSize(bars).width, inInclusiveRange(10, 40));
+
+    await tester.runAsync(() => bench([(SetType.normal, 80, 5)]));
+    await show(tester, StatisticsPage(key: UniqueKey(), app: app));
+    expect(find.text('Last 2 workouts · warm-up sets left out'), findsOneWidget);
+  });
+
+  testWidgets('Statistics leaves out an Exercise without a record; a timed one shows its best time', (tester) async {
+    await tester.runAsync(() async {
+      final w = await app.workoutLog.startWorkout();
+      for (final (name, type, seconds, kg, km) in [
+        ('Plank', ExerciseType.duration, null, null, null),
+        ('Side plank', ExerciseType.duration, 90, null, null),
+        ('Carry', ExerciseType.weightDistance, null, 40.0, 0.1),
+      ]) {
+        final e = await app.training.createExercise(name: name, type: type);
+        await app.workoutLog.addSet(await app.workoutLog.addExercise(w, e.id),
+            durationSeconds: seconds, weightKg: kg, distanceKm: km);
+      }
+      await app.workoutLog.finishWorkout(w, tickAll: true);
+    });
+    await show(tester, StatisticsPage(app: app));
+    expect(find.text('Plank'), findsNothing);
+    expect(find.text('0 reps'), findsNothing);
+    expect(find.text('1:30'), findsOneWidget);
+    expect(find.text('40 kg'), findsOneWidget);
+  });
+
+  testWidgets('Statistics without any record says so', (tester) async {
+    await tester.runAsync(() => bench([]));
+    await show(tester, StatisticsPage(app: app));
+    expect(find.text('No records yet'), findsOneWidget);
+  });
+
+  testWidgets('Calendar shows N/A for food without values, and how many a total leaves out', (tester) async {
+    await tester.runAsync(() async {
+      clock.time = DateTime(2026, 12, 7, 18);
+      await bench([(SetType.normal, 80, 5)]);
+      await app.foodLog.quickAdd('Meal', {Nutrient.energyKcal: 500}, at: DateTime(2026, 12, 7, 12), slot: 0);
+    });
+    final now = DateTime(2026, 12, 7);
+    await show(tester, CalendarPage(app: app, now: now));
+    expect(find.text('500 kcal · P N/A · C N/A · F N/A'), findsOneWidget);
+
+    await tester.runAsync(() => app.foodLog.quickAdd('Egg', {Nutrient.energyKcal: 70, Nutrient.proteinG: 6},
+        at: DateTime(2026, 12, 7, 13), slot: 0));
+    await show(tester, CalendarPage(key: UniqueKey(), app: app, now: now));
+    expect(find.text('570 kcal · P 6 (1 N/A) · C N/A · F N/A'), findsOneWidget);
+  });
 }

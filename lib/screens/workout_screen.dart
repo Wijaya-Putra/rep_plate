@@ -184,7 +184,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         return ColoredBox(
           color: AppColors.card,
           child: SafeArea(
-            child: Column(
+            child: AboveKeyboard(builder: (context, roomy) => Column(
               children: [
                 Container(
                   height: 56,
@@ -222,17 +222,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   ),
                 ),
                 _Stats(workout: w),
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      bottom: MediaQuery.viewInsetsOf(context).bottom,
-                    ),
-                    child: list,
-                  ),
-                ),
-                _RestBar(app: app),
+                Expanded(child: list),
+                if (roomy) _RestBar(app: app),
               ],
-            ),
+            )),
           ),
         );
       },
@@ -243,7 +236,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 /// Marks a Workout that no longer exists (deleted while this screen closes).
 final _deleted = Workout(-1, DateTime(0), null, const []);
 
-/// Duration, Volume and Sets of the Workout. Volume and Sets count Sets that are ticked.
+/// Duration, Volume and Sets of the Workout. Volume and Sets count Sets that are ticked; Volume follows [setVolumeKg].
 class _Stats extends StatelessWidget {
   const _Stats({required this.workout});
 
@@ -271,12 +264,11 @@ class _Stats extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final done = [
-      for (final e in workout.exercises) ...e.sets.where((s) => s.done),
+      for (final e in workout.exercises)
+        for (final s in e.sets.where((s) => s.done))
+          setVolumeKg(e.exercise.type, s.type, weightKg: s.weightKg, reps: s.reps),
     ];
-    final volume = done.fold(
-      0.0,
-      (t, s) => t + (s.weightKg ?? 0) * (s.reps ?? 0),
-    );
+    final volume = done.fold(0.0, (t, v) => t + v);
     final fixed = workout.duration;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -993,6 +985,7 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
   final _kcal = TextEditingController();
   final _duration = TextEditingController();
   String _durationBefore = '';
+  bool _badKcal = false;
 
   /// The estimate for the typed duration; null when the kcal were typed by hand earlier.
   int? _estimate;
@@ -1012,6 +1005,9 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
   void initState() {
     super.initState();
     _duration.addListener(_durationChanged);
+    _kcal.addListener(() {
+      if (_badKcal) setState(() => _badKcal = false);
+    });
   }
 
   /// A valid new duration moves the estimate. The kcal field follows it unless the user typed their own.
@@ -1135,6 +1131,7 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
             controller: _kcal,
             unit: 'kcal',
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            error: _badKcal ? caloriesMessage : null,
           ),
           if (estimate != null) ...[
             const SizedBox(height: 14),
@@ -1169,7 +1166,7 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
               if (time == null) return;
               final typed = parseNumber(_kcal.text);
               if (_kcal.text.trim().isNotEmpty && (typed == null || typed < 0)) {
-                return;
+                return setState(() => _badKcal = true);
               }
               await _saveDuration(w, time);
               // An unchanged estimate stays an estimate; a typed value replaces it.

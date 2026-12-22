@@ -204,6 +204,52 @@ void main() {
       expect(find.text('Open'), findsOneWidget);
     });
 
+    testWidgets('the live Volume leaves out warm-up Sets and assistance, as the saved Volume does', (t) async {
+      final w = await open(t); // 60 kg × 5 is ticked
+      await t.runAsync(() async {
+        final dip = await app.training.createExercise(name: 'Dip', type: ExerciseType.assistedBodyweight);
+        for (final (id, type, kg) in [(bench, SetType.warmUp, 40.0), (dip.id, SetType.normal, 20.0)]) {
+          final item = await app.workoutLog.addExercise(w, id);
+          await app.workoutLog.tickSet(await app.workoutLog.addSet(item, type: type, weightKg: kg, reps: 10));
+        }
+      });
+      await settle(t);
+      expect(find.text('300 kg'), findsOneWidget);
+      expect((await t.runAsync(() => app.trainingStats.summary(w)))!.volumeKg, 1125, reason: '300 + the unticked 825');
+    });
+
+    testWidgets('bad Calories Burnt text shows an error under the field, which goes when the text changes', (t) async {
+      final w = await open(t);
+      await t.tap(find.text('Finish'));
+      await settle(t);
+      await t.tap(find.text('Tick all and finish'));
+      await settle(t);
+      await t.enterText(find.byType(ShadInput).at(1), '1.2.3');
+      await t.ensureVisible(find.text('Save workout'));
+      await t.tap(find.text('Save workout'));
+      await settle(t);
+      final error = find.text('Type the calories in kcal');
+      expect(error, findsOneWidget);
+      expect(t.getRect(error).top, greaterThanOrEqualTo(t.getRect(find.byType(ShadInput).at(1)).bottom));
+      expect(find.text('Workout complete'), findsOneWidget);
+      await t.enterText(find.byType(ShadInput).at(1), '123');
+      await t.pump();
+      expect(error, findsNothing);
+      await t.ensureVisible(find.text('Save workout'));
+      await t.tap(find.text('Save workout'));
+      await settle(t);
+      expect((await t.runAsync(() => app.workoutLog.workout(w)))!.caloriesBurntOverride, 123);
+    });
+
+    testWidgets('with the keyboard open the rest bar sits on it and the Sets end at the bar', (t) async {
+      await open(t); // a rest runs
+      final height = t.view.physicalSize.height;
+      t.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await t.pump();
+      expect(t.getRect(find.byType(ListView)).bottom, t.getRect(find.text('Skip')).center.dy - 34 - 4);
+      expect(t.getRect(find.text('Skip')).center.dy, height - 300 - 34);
+    });
+
     testWidgets('the summary stays at the top while the Workout scrolls', (t) async {
       await open(t);
       final before = t.getTopLeft(find.text('Volume')).dy;

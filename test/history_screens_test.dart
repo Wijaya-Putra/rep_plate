@@ -171,4 +171,26 @@ void main() {
     entries = (await t.runAsync(app.review.weightEntries))!;
     expect([for (final e in entries) e.kg], [78.3]);
   });
+
+  testWidgets('a Set without values shows as – in the past Workout and as the previous Set', (t) async {
+    late int past, running;
+    await t.runAsync(() async {
+      final bench = await app.training.createExercise(name: 'Bench Test', type: ExerciseType.weightReps);
+      past = await app.workoutLog.startWorkout();
+      final e = await app.workoutLog.addExercise(past, bench.id);
+      await app.workoutLog.addSet(e, type: SetType.warmUp);
+      await app.workoutLog.addSet(e);
+      clock.time = clock.time.add(const Duration(hours: 1));
+      await app.workoutLog.finishWorkout(past, tickAll: true);
+      running = await app.workoutLog.startWorkout();
+      await app.workoutLog.addSet(await app.workoutLog.addExercise(running, bench.id));
+    });
+    await show(t, WorkoutDetailScreen(app: app, workoutId: past));
+    expect(find.text('–'), findsOneWidget);
+    expect(find.text('W –'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    await show(t, WorkoutScreen(app: app, workoutId: running));
+    expect(find.text('–'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
 }

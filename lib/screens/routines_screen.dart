@@ -310,6 +310,9 @@ class _RoutineScreenState extends State<RoutineScreen> {
                     type: t,
                     number: s.type == SetType.normal ? ++number : null,
                     onTypeChanged: (type) => setState(() => s.type = type),
+                    onChanged: () {
+                      if (_rangeError) setState(() => _rangeError = false);
+                    },
                     onRemove: () => setState(() => e.sets.remove(s)),
                   ),
                 if (_rangeError && e.sets.any((s) => !s.rangeIsValid))
@@ -413,6 +416,7 @@ class _TargetSetRow extends StatefulWidget {
     required this.number,
     required this.range,
     required this.onTypeChanged,
+    required this.onChanged,
     required this.onRemove,
   });
 
@@ -425,6 +429,9 @@ class _TargetSetRow extends StatefulWidget {
   /// 1, 2, 3... for normal Sets; null for warm-up, drop and failure Sets.
   final int? number;
   final ValueChanged<SetType> onTypeChanged;
+
+  /// Called after a value of [set] changed.
+  final VoidCallback onChanged;
   final VoidCallback onRemove;
 
   @override
@@ -513,7 +520,10 @@ class _TargetSetRowState extends State<_TargetSetRow> {
                 height: 40,
                 kind: kind,
                 filled: true,
-                onChanged: () => write(controller.text),
+                onChanged: () {
+                  write(controller.text);
+                  widget.onChanged();
+                },
               ),
             ),
           AppIconButton(

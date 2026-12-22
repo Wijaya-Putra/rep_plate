@@ -132,8 +132,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
     return [
       AppCard(
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
-          _stat('Best set', records.bestSet == null ? '–' : _setText(records.bestSet!)),
-          _stat('Est. 1RM', oneRepMax == null ? '–' : '${thousands(oneRepMax)} kg'),
+          _stat('Best set', records.bestSet == null ? noValue : _setText(records.bestSet!)),
+          _stat('Est. 1RM', oneRepMax == null ? noValue : '${thousands(oneRepMax)} kg'),
           _stat('Workouts', '${history.length}'),
         ]),
       ),
@@ -165,7 +165,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [
                 Text('${dayLabel(h.startedAt)} · ${h.name}', style: AppText.cardTitle.copyWith(fontSize: 14)),
-                Text(h.sets.map(_setText).where((s) => s.isNotEmpty).join(' · '),
+                Text(h.sets.map(_setText).join(' · '),
                     style: AppText.bodySmall.copyWith(fontSize: 14)),
               ]),
             ),

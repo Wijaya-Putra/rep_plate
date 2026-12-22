@@ -331,7 +331,7 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
       return showToast(context, setTimeMessage);
     }
     final kcal = parseNumber(kcalText);
-    if (kcalText.isNotEmpty && (kcal == null || kcal < 0)) return showToast(context, 'Type the calories in kcal');
+    if (kcalText.isNotEmpty && (kcal == null || kcal < 0)) return showToast(context, caloriesMessage);
     final navigator = Navigator.of(context);
     await app.workoutLog.saveWorkout(
       w.id,

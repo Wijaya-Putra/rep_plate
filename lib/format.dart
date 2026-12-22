@@ -57,17 +57,28 @@ const setTimeMessage = 'Enter a time such as 1:45';
 /// The message for a Workout duration that is not m:ss.
 const durationMessage = 'Enter the duration as m:ss, such as 52:30';
 
-/// The values of a Set: "80×5", "12 reps", "1:30", "1:30×5 km".
+/// The message for Calories Burnt that is not a number of 0 or more.
+const caloriesMessage = 'Type the calories in kcal';
+
+/// Shows in the place of a value of a Set that is not filled in.
+const noValue = '–';
+
+/// Target reps: "8 reps", or "12-15 reps" for a Rep Range.
+String targetRepsText(int? min, int? max) =>
+    min == null ? noValue : '$min${max == null || max == min ? '' : '-$max'} reps';
+
+/// The values of a Set: "80×5", "12 reps", "1:30", "1:30×5 km". A Set without values is [noValue].
 /// [weightUnit] adds "kg", and without [repsUnit] reps alone are a plain number.
 String setText(WorkoutSet s,
     {String separator = '×', bool weightUnit = false, bool repsUnit = true, bool distanceFirst = false}) {
   final time = s.durationSeconds == null ? null : setTimeText(s.durationSeconds);
   final distance = s.distanceKm == null ? null : '${exactNumber(s.distanceKm!)} km';
-  return [
+  final values = [
     if (s.weightKg != null) weightUnit ? formatKg(s.weightKg!) : exactNumber(s.weightKg!),
     if (s.reps != null) repsUnit && s.weightKg == null ? '${s.reps} reps' : '${s.reps}',
     if (distanceFirst) ...[?distance, ?time] else ...[?time, ?distance],
-  ].join(separator);
+  ];
+  return values.isEmpty ? noValue : values.join(separator);
 }
 
 /// Hours of a fast as h:mm: "14:20" for 14 hours and 20 minutes.
