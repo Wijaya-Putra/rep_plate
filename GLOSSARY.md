@@ -10,11 +10,15 @@ _Avoid_: Ingredient (except inside a Recipe), product, item
 
 **Serving**:
 A named amount of a Food with a fixed gram weight, such as "1 potong = 25 g".
-_Avoid_: Portion, unit
+_Avoid_: Portion (alone), unit
 
 **Saved Food**:
-A Food that you keep because you eat it often. It has a default Serving, so one tap logs your usual portion.
-_Avoid_: Favorite, portion template (the Serving is the template)
+A Food that you keep because you eat it often. One tap logs its Usual Portion.
+_Avoid_: Favorite, portion template
+
+**Usual Portion**:
+The weight in grams of a Food that you normally eat. It is optional, and it is not a Serving: it has no name.
+_Avoid_: Default Serving
 
 **Saved Meal**:
 A named, reusable group of Foods with amounts that you eat together, such as "My breakfast". It is for one Meal Slot.
@@ -96,11 +100,11 @@ _Avoid_: Work, tonnage, load
 
 **Estimated 1-Rep Max**:
 The weight that you can probably lift one time, calculated from the weight and reps of a Set that is not a warm-up.
-_Avoid_: 1RM (in prose), max
+_Avoid_: max. "Est. 1RM" is allowed only as a short label on screen, not in prose.
 
 **Personal Record**:
 Your best result for an Exercise.
-_Avoid_: PR (in prose), max
+_Avoid_: max. "PR" is allowed only as a short label on screen, not in prose.
 
 ## Goal and review
 
@@ -133,6 +137,10 @@ _Avoid_: Target weight (Calorie Target is a different thing)
 
 **Weight Entry**:
 One body-weight measurement on a date.
+
+**Current Weight**:
+The kg of your newest Weight Entry, or the weight in your profile when you have no Weight Entry. Everything that depends on your body weight uses it: the Calorie Target, the protein target, Calories Burnt, Goal Weight and the finish date.
+_Avoid_: Profile weight, latest weight
 
 **Weekly Review**:
 The summary of one week of eating, training, and weight trend, with an AI Prompt for coaching.
