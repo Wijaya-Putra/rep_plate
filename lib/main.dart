@@ -134,6 +134,7 @@ class _AppShellState extends State<AppShell> {
           ),
         ),
         SafeArea(
+          top: false,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             ActiveWorkoutBar(app: app),
             Container(

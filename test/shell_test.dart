@@ -1,10 +1,14 @@
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
+import 'package:rep_plate/design.dart';
 import 'package:rep_plate/main.dart';
 import 'package:rep_plate/screens/home_screen.dart';
+import 'package:rep_plate/screens/onboarding_screen.dart';
+import 'package:rep_plate/screens/ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 const profile = Profile(sex: Sex.female, ageYears: 25, heightCm: 165, weightKg: 60.5,
@@ -38,6 +42,58 @@ void main() {
     expect(fired, 0);
     await app.saveProfile(profile);
     expect(fired, 1);
+  });
+
+  /// A phone with a status bar of 48 and a gesture bar of 24, or [left] of camera cut-out in landscape.
+  void phone(WidgetTester t, Size size, {double top = 48, double left = 0}) {
+    t.view.physicalSize = size;
+    t.view.devicePixelRatio = 1;
+    t.view.padding = t.view.viewPadding = FakeViewPadding(top: top, bottom: 24, left: left);
+    addTearDown(t.view.reset);
+  }
+
+  Future<void> openShell(WidgetTester t) async {
+    final app = memoryApp();
+    addTearDown(() => t.runAsync(app.close));
+    await t.runAsync(() => app.saveProfile(profile));
+    await t.pumpWidget(RepPlateApp(app: app));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await t.pump();
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await t.pump();
+  }
+
+  testWidgets('the bottom bar has no empty strip above it: the tabs end where it starts', (t) async {
+    phone(t, const Size(800, 914));
+    await openShell(t);
+    expect(t.getRect(find.byType(HomeBody)).bottom, 914 - 24 - 64);
+  });
+
+  testWidgets('status bar icons are dark on the light app and light on the blue splash', (t) async {
+    phone(t, const Size(800, 914));
+    await t.pumpWidget(ShadApp(home: const SplashScreen(), builder: appBuilder));
+    await t.pump();
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light);
+    await t.pumpWidget(const SizedBox());
+    await openShell(t);
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.dark);
+  });
+
+  testWidgets('in landscape the column is in the middle and the cut-out takes no room inside it', (t) async {
+    phone(t, const Size(914, 411), top: 24, left: 50);
+    await openShell(t);
+    final home = t.getRect(find.byType(HomeBody));
+    expect((home.left, home.right), (157, 757));
+    expect(t.getRect(find.byType(AppHeroCard)).left, 157 + 16);
+    expect(t.getRect(find.byType(AppHeroCard)).right, 757 - 16);
+  });
+
+  testWidgets('a landscape column that reaches the cut-out starts next to it', (t) async {
+    phone(t, const Size(640, 360), top: 24, left: 50);
+    await openShell(t);
+    final home = t.getRect(find.byType(HomeBody));
+    expect((home.left, home.right), (50, 640));
+    expect(t.getRect(find.byType(AppHeroCard)).left, 50 + 16);
   });
 
   testWidgets('4 tabs switch and each keeps its state', (tester) async {

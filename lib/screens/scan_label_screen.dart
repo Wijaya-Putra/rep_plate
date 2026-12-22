@@ -222,11 +222,14 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_allowed == null) return const ColoredBox(color: AppColors.night, child: SizedBox.expand());
     if (_allowed == false) return _explanation();
-    return ColoredBox(
-      color: AppColors.night,
-      child: SafeArea(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: lightStatusIcons,
+      child: ColoredBox(color: AppColors.night, child: _allowed == null ? const SizedBox.expand() : _camera()),
+    );
+  }
+
+  Widget _camera() => SafeArea(
         child: Column(children: [
           SizedBox(
             height: 56,
@@ -253,7 +256,5 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
             ]),
           ),
         ]),
-      ),
-    );
-  }
+      );
 }

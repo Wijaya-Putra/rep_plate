@@ -109,6 +109,15 @@ void main() {
       await tap(t, find.text('Diary'));
     }
 
+    testWidgets('portion chips are as wide as their text and share a line', (t) async {
+      await t.runAsync(addTempe);
+      await open(t, () => EntryScreen(app: app, foodName: 'Tempe', food: tempe, day: day, slot: 1, now: noon));
+      final chips = [for (final g in ['50 g', '100 g', '150 g']) t.getRect(find.text(g))];
+      expect(chips.map((r) => r.center.dy).toSet(), hasLength(1));
+      expect(chips[1].left - chips[0].right, 14 + 8 + 14);
+      expect(t.getSize(find.ancestor(of: find.text('50 g'), matching: find.byType(GestureDetector)).first).height, 40);
+    });
+
     testWidgets('Log food: pick a Serving from the list and set how many', (t) async {
       await t.runAsync(() async {
         await addTempe();

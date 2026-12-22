@@ -39,18 +39,19 @@ Fonts (SIL Open Font License, in `assets/fonts`): Inter is the theme font. Barlo
 Buttons 52 high, radius 12, 16/600 (ghost 44). Outline button has white fill and #E2E8F0 border. Card: white, radius 18, no shadow. Input: 48 high, white, 1 px #E2E8F0, radius 12. Dialogs: radius 22, but no screen uses one: every pop-up is a sheet. The shadcn widgets pick this up.
 
 ## Widgets (`lib/screens/ui.dart`)
-- `AppPage(title|titleWidget, subtitle, actions, body, fab, footer, close)`: pushed screen = white 56 px bar with back button and 18/600 title. Tab root (cannot pop) = large 28/700 title on the page color; `subtitle` shows a small line above (Home date). `footer` pins an `AppBottomBar` (Save button). `close` shows an X in place of the back arrow, for a form.
+- `AppPage(title|titleWidget, subtitle, actions, body, fab, footer, close)`: pushed screen = white 56 px bar with back button and 18/600 title. Tab root (cannot pop) = large 28/700 title on the page color; `subtitle` shows a small line above (Home date). `footer` pins an `AppBottomBar` (Save button); it sits on the keyboard when that is open, and goes on a screen too low for both (landscape). `close` shows an X in place of the back arrow, for a form.
 - `AppBottomBar(child)`: white bar with top rule.
+- `AboveKeyboard(builder)`: the part of a page above the keyboard, for a page that is not an `AppPage`.
 - `AppButton(label, onPressed, kind: primary|dark|outline|destructive|text|tint, icon, small, expand)`: full width, 52 high (small = 44).
 - `AppSegmented<T>(value, options: [(v,'Label')], onChanged)`: Sex / Goal toggle, options 44 high.
 - `AppUnderlineTabs<T>(value, options, onChanged)`: Diary / Stats and Routines / History tabs under a header.
-- `AppField(label, controller, unit, placeholder, keyboardType, inputFormatters)`: label above a 48 px input, optional unit at the end. A time as m:ss uses `mmssKeyboard` and `MmssFormatter`. For form validation use `ShadInputFormField`; it has the same look through the theme.
+- `AppField(label, controller, unit, placeholder, keyboardType, inputFormatters, error)`: label above a 48 px input, optional unit at the end, `error` in red under it. A time as m:ss uses `mmssKeyboard` and `MmssFormatter`. For form validation use `ShadInputFormField`; it has the same look through the theme.
 - `AppSectionLabel(text)`: small grey heading.
 - `AppGroup(children)`: white rounded group with 1 px dividers. Fill with `AppTile`.
 - `AppTile(title, subtitle, icon, trailing, onTap, destructive)`: row, 48 high (56 with subtitle). Chevron shows when `onTap` is set. `icon` gives the blue icon chip.
 - `AppIconChip(icon, destructive, dark, size)`: 32 px chip. Workout rows use `dark` with `size: 36`.
 - `AppCard(child)`: white card, radius 18. `AppHeroCard(child, onTap)`: blue card, white text.
-- `AppStat(value, unit, size, color)`: big number with small unit. `bigNumber(value, unit, size, unitSize)`: the same with a free unit size. `AppStatCard(label, value, unit, caption, fraction, color)`: Protein / Carbs / Fat style card. `AppProgressBar(fraction, color, track, height)`.
+- `AppStat(value, unit, size, color)`: big number with small unit. `bigNumber(value, unit, size, unitSize)`: the same with a free unit size. `AppStatCard(label, value, unit, caption, note, fraction, color)`: Protein / Carbs / Fat style card; `note` says how many N/A values the total leaves out. `AppProgressBar(fraction, color, track, height)`.
 - `showAppSheet(context, builder)`: bottom sheet (scrim, 24 px top radius, grab handle), as in the Workout complete mockup.
 - `pickOne(context, title, options, selected: current)`: a sheet of options, through `showOptionSheet`. Leave `selected` out for a sheet of actions. `destructive` names the option that removes something; it is red. `pickWeekday(context, title, current)`: the same sheet for a day of the week.
 - `confirmDialog(..., destructive: true)`: a confirm sheet with a red button, through `showConfirmSheet`.

@@ -578,11 +578,15 @@ class _PortionChips extends StatelessWidget {
             child: Container(
               constraints: const BoxConstraints(minHeight: 40),
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              alignment: Alignment.center,
               decoration: BoxDecoration(
                   color: AppColors.primaryTint, borderRadius: BorderRadius.circular(AppRadius.input)),
-              child: Text(label,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.primaryInk)),
+              // As wide as the text: an alignment on the box would fill the whole line.
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Text(label,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.primaryInk)),
+              ),
             ),
           ),
         );

@@ -1,3 +1,6 @@
+import 'dart:math';
+
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -99,16 +102,37 @@ const _dialog = ShadDialogTheme(
   descriptionTextAlign: TextAlign.start,
 );
 
-/// Wraps the whole app: Inter for every Text, and a phone-width column in the middle of wide screens.
-Widget appBuilder(BuildContext context, Widget? child) => ColoredBox(
+/// Status bar icons for a light page. The whole app has it; a dark page puts [lightStatusIcons] over it.
+const darkStatusIcons = SystemUiOverlayStyle(
+    statusBarColor: AppColors.transparent, statusBarIconBrightness: Brightness.dark, statusBarBrightness: Brightness.light);
+
+/// Status bar icons for a dark or blue page.
+const lightStatusIcons = SystemUiOverlayStyle(
+    statusBarColor: AppColors.transparent, statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark);
+
+/// Wraps the whole app: Inter for every Text, dark status bar icons, and a phone-width column in the middle
+/// of wide screens. The column moves aside for a camera cut-out at the left or right, so no page has to.
+Widget appBuilder(BuildContext context, Widget? child) {
+  final screen = MediaQuery.sizeOf(context).width;
+  final inset = MediaQuery.paddingOf(context);
+  final width = max(0.0, min(600.0, screen - inset.horizontal));
+  final double left = ((screen - width) / 2).clamp(inset.left, max(inset.left, screen - inset.right - width)).toDouble();
+  return AnnotatedRegion<SystemUiOverlayStyle>(
+    value: darkStatusIcons,
+    child: ColoredBox(
       color: AppColors.page,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+      child: Padding(
+        padding: EdgeInsets.only(left: left, right: max(0, screen - left - width)),
+        child: MediaQuery.removePadding(
+          context: context,
+          removeLeft: true,
+          removeRight: true,
           child: DefaultTextStyle.merge(style: const TextStyle(fontFamily: 'Inter'), child: child!),
         ),
       ),
-    );
+    ),
+  );
+}
 
 /// [weekStartDay] is the first day of the week in every calendar.
 ShadThemeData appTheme({int weekStartDay = DateTime.monday}) {

@@ -128,19 +128,40 @@ class AppPage extends StatelessWidget {
     return ColoredBox(
       color: AppColors.page,
       child: SafeArea(
-        child: Column(children: [
-          header,
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: AboveKeyboard(
+          builder: (context, roomy) => Column(children: [
+            header,
+            Expanded(
               child: Stack(children: [
                 Positioned.fill(child: body),
                 if (fab != null) Positioned(right: 16, bottom: 16, child: fab!),
               ]),
             ),
-          ),
-          if (footer != null) AppBottomBar(child: footer!),
-        ]),
+            if (footer != null && roomy) AppBottomBar(child: footer!),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// The part of a page above the keyboard. [builder] gets false when an open keyboard leaves so little height
+/// (a phone in landscape) that a pinned bar must go until the keyboard closes.
+class AboveKeyboard extends StatelessWidget {
+  const AboveKeyboard({super.key, required this.builder});
+
+  final Widget Function(BuildContext context, bool roomy) builder;
+
+  /// A header, a bar and a few lines of content.
+  static const _roomy = 260.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    return LayoutBuilder(
+      builder: (context, box) => Padding(
+        padding: EdgeInsets.only(bottom: keyboard),
+        child: builder(context, keyboard == 0 || box.maxHeight - keyboard >= _roomy),
       ),
     );
   }
@@ -353,12 +374,15 @@ class AppProgressBar extends StatelessWidget {
 /// Macro / stat card: small [label], big [value] with [unit], optional [caption] and bar.
 class AppStatCard extends StatelessWidget {
   const AppStatCard(
-      {super.key, required this.label, required this.value, this.unit, this.caption, this.fraction, this.color = AppColors.primary});
+      {super.key, required this.label, required this.value, this.unit, this.caption, this.note, this.fraction, this.color = AppColors.primary});
 
   final String label;
   final String value;
   final String? unit;
   final String? caption;
+
+  /// A small line below the caption. Empty text keeps its height, so cards next to each other line up.
+  final String? note;
   final double? fraction;
   final Color color;
 
@@ -371,6 +395,7 @@ class AppStatCard extends StatelessWidget {
           const SizedBox(height: 4),
           AppStat(value, unit: unit, size: 30),
           if (caption != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(caption!, style: AppText.caption)),
+          if (note != null) Text(note!, style: AppText.caption, maxLines: 1),
           if (fraction != null) Padding(padding: const EdgeInsets.only(top: 8), child: AppProgressBar(fraction!, color: color)),
         ]),
       );
@@ -517,6 +542,7 @@ class AppUnderlineTabs<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
+        width: double.infinity, // a Column would centre narrow tabs
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.border))),
         child: SingleChildScrollView(
@@ -588,8 +614,11 @@ class AppField extends StatelessWidget {
       this.keyboardType,
       this.inputFormatters,
       this.onChanged,
+      this.error,
       this.readOnly = false});
 
+  /// A message in red under the input.
+  final String? error;
   final String label;
   final TextEditingController? controller;
   final String? placeholder;
@@ -612,6 +641,12 @@ class AppField extends StatelessWidget {
           readOnly: readOnly,
           trailing: unit == null ? null : Text(unit!, style: AppText.body.copyWith(fontSize: 14, color: AppColors.inkMuted, fontWeight: FontWeight.w400)),
         ),
+        if (error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Semantics(
+                liveRegion: true, child: Text(error!, style: AppText.bodySmall.copyWith(color: AppColors.destructive))),
+          ),
       ]);
 }
 

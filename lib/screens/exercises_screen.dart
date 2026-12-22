@@ -208,104 +208,107 @@ class _ExerciseBrowserState extends State<ExerciseBrowser> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => widget.onTap(e),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 60),
-          padding: EdgeInsets.fromLTRB(
-            16,
-            0,
-            widget.selected == null ? 12 : 16,
-            0,
+        // The clip makes the round corners: a border with two colors cannot be painted with a radius.
+        child: ClipRRect(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(first ? AppRadius.card : 0),
+            bottom: Radius.circular(last ? AppRadius.card : 0),
           ),
-          decoration: BoxDecoration(
-            color: AppColors.card,
-            border: Border(
-              top: first
-                  ? BorderSide.none
-                  : const BorderSide(color: AppColors.divider),
-              left: picked
-                  ? const BorderSide(color: AppColors.primary, width: 4)
-                  : BorderSide.none,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 60),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              0,
+              widget.selected == null ? 12 : 16,
+              0,
             ),
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(first ? AppRadius.card : 0),
-              bottom: Radius.circular(last ? AppRadius.card : 0),
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              border: Border(
+                top: first
+                    ? BorderSide.none
+                    : const BorderSide(color: AppColors.divider),
+                left: picked
+                    ? const BorderSide(color: AppColors.primary, width: 4)
+                    : BorderSide.none,
+              ),
             ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: picked ? AppColors.selectedTint : AppColors.divider,
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  e.name.isEmpty ? '' : e.name[0].toUpperCase(),
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: picked ? AppColors.primaryDark : AppColors.inkMuted,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      e.name,
-                      style: AppText.body,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (sub.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(sub, style: AppText.bodySmall),
-                      ),
-                  ],
-                ),
-              ),
-              if (widget.onInfo != null)
-                Semantics(
-                  container: true,
-                  child: AppIconButton(
-                    icon: LucideIcons.info,
-                    tooltip: 'Details of ${e.name}',
-                    onPressed: () => widget.onInfo!(e),
-                    color: AppColors.inkMuted,
-                  ),
-                ),
-              if (widget.selected == null)
-                const Icon(
-                  LucideIcons.chevronRight,
-                  size: 18,
-                  color: AppColors.inkFaint,
-                )
-              else
+            child: Row(
+              children: [
                 Container(
-                  width: 22,
-                  height: 22,
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: picked ? AppColors.primary : AppColors.card,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: picked ? AppColors.primary : AppColors.placeholder,
-                      width: 2,
+                    color: picked ? AppColors.selectedTint : AppColors.divider,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    e.name.isEmpty ? '' : e.name[0].toUpperCase(),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: picked ? AppColors.primaryDark : AppColors.inkMuted,
                     ),
                   ),
-                  child: picked
-                      ? const Icon(
-                          LucideIcons.check,
-                          size: 14,
-                          color: AppColors.card,
-                        )
-                      : null,
                 ),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        e.name,
+                        style: AppText.body,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (sub.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(sub, style: AppText.bodySmall),
+                        ),
+                    ],
+                  ),
+                ),
+                if (widget.onInfo != null)
+                  Semantics(
+                    container: true,
+                    child: AppIconButton(
+                      icon: LucideIcons.info,
+                      tooltip: 'Details of ${e.name}',
+                      onPressed: () => widget.onInfo!(e),
+                      color: AppColors.inkMuted,
+                    ),
+                  ),
+                if (widget.selected == null)
+                  const Icon(
+                    LucideIcons.chevronRight,
+                    size: 18,
+                    color: AppColors.inkFaint,
+                  )
+                else
+                  Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      color: picked ? AppColors.primary : AppColors.card,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: picked ? AppColors.primary : AppColors.placeholder,
+                        width: 2,
+                      ),
+                    ),
+                    child: picked
+                        ? const Icon(
+                            LucideIcons.check,
+                            size: 14,
+                            color: AppColors.card,
+                          )
+                        : null,
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -316,6 +319,7 @@ class _ExerciseBrowserState extends State<ExerciseBrowser> {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
     child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch, // else the filter pills sit in the middle
       children: [
         ShadInput(
           leading: const Icon(

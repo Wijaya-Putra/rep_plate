@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -16,15 +17,18 @@ class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => const ColoredBox(
-        color: AppColors.primary,
-        child: SizedBox.expand(
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            // On blue, the blue square of the logo does not show: only the white dumbbell and plate.
-            AppLogo(size: 120),
-            SizedBox(height: 12),
-            Text('Rep & Plate', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.white)),
-          ]),
+  Widget build(BuildContext context) => const AnnotatedRegion<SystemUiOverlayStyle>(
+        value: lightStatusIcons,
+        child: ColoredBox(
+          color: AppColors.primary,
+          child: SizedBox.expand(
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              // On blue, the blue square of the logo does not show: only the white dumbbell and plate.
+              AppLogo(size: 120),
+              SizedBox(height: 12),
+              Text('Rep & Plate', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.white)),
+            ]),
+          ),
         ),
       );
 }
