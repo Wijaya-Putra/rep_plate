@@ -73,7 +73,7 @@ void main() {
   Future<void> profile(WidgetTester t) => t.runAsync(() => app.saveProfile(const Profile(
       sex: Sex.male, ageYears: 30, heightCm: 180, weightKg: 80, activity: ActivityLevel.moderate, goal: Goal.lose, rateKgPerWeek: 0.5)));
 
-  testWidgets('Weekly Review has thousands separators and a full date', (t) async {
+  testWidgets('Weekly Review has thousands separators and its days', (t) async {
     await profile(t);
     await workout(t, 125, 10);
     await t.runAsync(() async {
@@ -81,9 +81,10 @@ void main() {
       await app.foodLog.log(feast, grams: 100, at: DateTime(2026, 12, 8, 12), slot: 0);
     });
     await show(t, WeeklyReviewScreen(app: app));
-    expect(find.text('Week of 7 Dec 2026'), findsOneWidget);
-    expect(find.text('1,250 kg'), findsOneWidget);
-    expect(find.text('2,600 kcal of 2,209 kcal target'), findsOneWidget);
+    expect(find.text('Mon 7 – Sun 13 Dec'), findsOneWidget);
+    expect(find.text('Volume: 1,250 kg'), findsOneWidget);
+    expect(find.text('2,600 kcal'), findsOneWidget);
+    expect(find.text('avg per day · target 2,209'), findsOneWidget);
   });
 
   testWidgets('Volume of the active Workout has a thousands separator', (t) async {

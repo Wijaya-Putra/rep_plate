@@ -31,7 +31,7 @@ class FoodMonth {
 
 /// [eaten] has one key for each day with an entry; its value is null when no entry of the day has calories.
 /// [burnt] is the Calories Burnt of each day with a Workout.
-/// A day is over when its 'AppSettings.caloriesLeft' are below zero.
+/// A day is over when it is not 'AppSettings.isOnTarget'.
 FoodMonth foodMonthOf(DateTime month, Map<DateTime, double?> eaten,
     {required Map<DateTime, double> burnt, required int? target, required AppSettings settings, required DateTime today}) {
   final end = DateTime(month.year, month.month + 1);
@@ -53,7 +53,7 @@ FoodMonth foodMonthOf(DateTime month, Map<DateTime, double?> eaten,
 
   var under = 0, over = 0, streak = 0, best = 0;
   for (var d = DateTime(month.year, month.month); d.isBefore(end); d = DateTime(d.year, d.month, d.day + 1)) {
-    final isOver = target != null && settings.caloriesLeft(target, burnt: burnt[d] ?? 0, eaten: eaten[d] ?? 0) < 0;
+    final isOver = target != null && !settings.isOnTarget(target, burnt: burnt[d] ?? 0, eaten: eaten[d] ?? 0);
     if (!eaten.containsKey(d)) {
       streak = 0;
     } else if (isOver) {
