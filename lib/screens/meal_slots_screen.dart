@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'alert_popup.dart';
 import 'sheets.dart';
 import 'ui.dart';
@@ -116,22 +117,16 @@ Future<({int? moveTo})?> confirmRemoveSlot(BuildContext context, MealSlot slot, 
         : '${slot.name} has ${countOf(count, 'food entry. Move it', 'food entries. Move them')} to:',
     extra: count == 0
         ? null
-        : ShadRadioGroup<int>(
-            initialValue: initial,
-            onChanged: (v) => moveTo = v,
-            spacing: 0,
-            items: [
+        : StatefulBuilder(
+            builder: (context, setState) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               for (final s in others)
-                ShadRadio(
+                SheetOptionRow(
                   value: s.id,
-                  size: 22,
-                  circleSize: 12,
-                  radioPadding: EdgeInsets.zero,
-                  padding: const EdgeInsets.only(left: 12),
-                  label: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 13), child: Text(s.name, style: AppText.input)),
+                  label: s.name,
+                  selected: s.id == moveTo,
+                  onTap: () => setState(() => moveTo = s.id),
                 ),
-            ],
+            ]),
           ),
     confirm: count == 0 ? 'Remove' : 'Remove and move entries',
     destructive: true,

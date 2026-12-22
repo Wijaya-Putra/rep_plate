@@ -96,7 +96,7 @@ class _ServingFormScreenState extends State<ServingFormScreen> {
             gap,
             appFormField('Weight', _grams, unit: 'g', keyboardType: decimalKeyboard, validator: (s) {
               final v = parseNumber(s);
-              return v == null || v <= 0 || v > 10000 ? 'Enter grams from 0 to 10000' : null;
+              return v == null || v <= 0 || v > 10000 ? 'Enter grams from 0 to ${thousands(10000)}' : null;
             }),
             gap,
             const Text('How you got the weight', style: AppText.label),

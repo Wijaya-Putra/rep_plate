@@ -147,16 +147,7 @@ class WorkoutDetailScreen extends StatelessWidget {
     pushScreen<void>(context, WorkoutScreen(app: app, workoutId: id));
   }
 
-  /// "80×5", "12 reps", "1:30", "40×2 km".
-  static String _set(WorkoutSet s) {
-    final text = [
-      if (s.weightKg != null) exactNumber(s.weightKg!),
-      if (s.reps != null) s.weightKg == null ? '${s.reps} reps' : '${s.reps}',
-      if (s.durationSeconds != null) setTimeText(s.durationSeconds),
-      if (s.distanceKm != null) '${exactNumber(s.distanceKm!)} km',
-    ].join('×');
-    return s.type == SetType.warmUp ? 'W $text' : text;
-  }
+  static String _set(WorkoutSet s) => s.type == SetType.warmUp ? 'W ${setText(s)}' : setText(s);
 
   Widget _chip(String text, {bool record = false, Color? fill, Color? ink}) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -335,7 +326,7 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
     final durationText = _duration.text.trim(), kcalText = _kcal.text.trim();
     // An unchanged field keeps the stored value; a new day starts empty, with zero.
     final duration = durationText == _durationBefore ? w.duration! : parseMmss(durationText, allowZero: true);
-    if (duration == null) return showToast(context, 'Enter the duration as m:ss, such as 52:30');
+    if (duration == null) return showToast(context, durationMessage);
     if (_exercises.any((e) => e.exercise.type.hasDuration && e.sets.any((s) => !isSetTime(s.time.text)))) {
       return showToast(context, setTimeMessage);
     }
@@ -382,7 +373,7 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
   }
 
   Future<void> _exerciseOptions(_DraftExercise e) async {
-    final choice = await pickOne<bool>(context, e.exercise.name, [(true, 'Remove Exercise')]);
+    final choice = await pickOne<bool>(context, e.exercise.name, [(true, 'Remove Exercise')], destructive: true);
     if (choice != true || !mounted) return;
     setState(() {
       _removed.addAll(e.sets);
@@ -399,10 +390,10 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
     final s = e.sets[i];
     final t = e.exercise.type;
     final fields = [
-      if (t.hasWeight) (s.weight, 'Weight', 'KG', true),
-      if (t.hasReps) (s.reps, 'Reps', 'REPS', false),
-      if (t.hasDuration) (s.time, 'Time', 'm:ss', false),
-      if (t.hasDistance) (s.distance, 'Distance', 'KM', true),
+      if (t.hasWeight) (s.weight, 'Weight', 'KG', NumKind.decimal),
+      if (t.hasReps) (s.reps, 'Reps', 'REPS', NumKind.whole),
+      if (t.hasDuration) (s.time, 'Time', 'm:ss', NumKind.time),
+      if (t.hasDistance) (s.distance, 'Distance', 'KM', NumKind.decimal),
     ];
     return Padding(
       key: ObjectKey(s),
@@ -422,14 +413,13 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
             ),
           ),
         ),
-        for (final (controller, label, hint, decimal) in fields)
+        for (final (controller, label, hint, kind) in fields)
           Expanded(
             child: NumInput(
               controller: controller,
               label: '$label, set ${i + 1}',
               placeholder: hint,
-              decimal: decimal,
-              time: controller == s.time,
+              kind: kind,
               filled: true,
               onChanged: () {},
             ),
@@ -508,7 +498,8 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
                           controller: _duration,
                           unit: 'm:ss',
                           placeholder: '0:00',
-                          keyboardType: TextInputType.datetime),
+                          keyboardType: mmssKeyboard,
+                          inputFormatters: const [MmssFormatter()]),
                     ),
                   ]),
                   for (final e in _exercises) KeyedSubtree(key: ObjectKey(e.sets), child: _exercise(e)),
@@ -518,7 +509,7 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
                     controller: _kcal,
                     unit: 'kcal',
                     placeholder: _estimate == null ? null : '~${thousands(_estimate!)} (estimate)',
-                    keyboardType: TextInputType.number,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   ),
                   AppButton('Delete workout', kind: AppButtonKind.text, onPressed: _delete),
                 ]),

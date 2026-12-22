@@ -54,8 +54,7 @@ class _WeeklyReviewScreenState extends State<WeeklyReviewScreen> {
   Future<void> _save(ReviewSettings s) => _run(() => widget.app.weeklyReview.saveSettings(s));
 
   Future<void> _pickDay(String title, int current, ValueChanged<int> onPicked) async {
-    final day = await pickOne<int>(context, title, [for (var i = 1; i <= 7; i++) (i, weekdayNames[i - 1])],
-        selected: current);
+    final day = await pickWeekday(context, title, current);
     if (day != null) onPicked(day);
   }
 
@@ -64,8 +63,6 @@ class _WeeklyReviewScreenState extends State<WeeklyReviewScreen> {
     final text = kg.abs().toStringAsFixed(1);
     return '${text == '0.0' ? '' : kg > 0 ? '+' : '−'}$text kg';
   }
-
-  String _count(int n, String one) => '$n $one${n == 1 ? '' : 's'}';
 
   /// A group of the week: its big number, and the smaller numbers below it.
   Widget _group(String title, String value, [List<String> details = const []]) => AppCard(
@@ -106,8 +103,8 @@ class _WeeklyReviewScreenState extends State<WeeklyReviewScreen> {
           'High-accuracy energy: ${r.highAccuracyShare == null ? 'N/A' : '${(r.highAccuracyShare! * 100).round()} %'}',
         ]),
         _group('Days on target', r.daysOnTarget == null || r.loggedDays == 0 ? 'N/A' : '${r.daysOnTarget} of ${r.loggedDays}'),
-        _group('Training', _count(r.workouts, 'Workout'), [
-          '${formatHms(r.trainingTime)} · ${_count(r.personalRecords, 'PR')}',
+        _group('Training', countOf(r.workouts, 'Workout', 'Workouts'), [
+          '${formatHms(r.trainingTime)} · ${countOf(r.personalRecords, 'PR', 'PRs')}',
           'Volume: ${thousands(r.volumeKg)} kg',
         ]),
         _group('Weight', _change(r.trendChangeKg), [

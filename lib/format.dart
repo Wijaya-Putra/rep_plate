@@ -2,6 +2,8 @@
 /// Display text can round and has thousands separators; text in an input is [plainNumber].
 library;
 
+import 'database.dart' show WorkoutSet;
+
 /// A number as the user types it, for an input: "25" for 25.0, "2.5", and '' for null.
 String plainNumber(num? v) => v == null ? '' : v.toString().replaceAll(RegExp(r'\.0$'), '');
 
@@ -52,6 +54,22 @@ bool isSetTime(String text) => text.trim().isEmpty || parseSetTime(text) != null
 /// The message for input that [isSetTime] refuses.
 const setTimeMessage = 'Enter a time such as 1:45';
 
+/// The message for a Workout duration that is not m:ss.
+const durationMessage = 'Enter the duration as m:ss, such as 52:30';
+
+/// The values of a Set: "80×5", "12 reps", "1:30", "1:30×5 km".
+/// [weightUnit] adds "kg", and without [repsUnit] reps alone are a plain number.
+String setText(WorkoutSet s,
+    {String separator = '×', bool weightUnit = false, bool repsUnit = true, bool distanceFirst = false}) {
+  final time = s.durationSeconds == null ? null : setTimeText(s.durationSeconds);
+  final distance = s.distanceKm == null ? null : '${exactNumber(s.distanceKm!)} km';
+  return [
+    if (s.weightKg != null) weightUnit ? formatKg(s.weightKg!) : exactNumber(s.weightKg!),
+    if (s.reps != null) repsUnit && s.weightKg == null ? '${s.reps} reps' : '${s.reps}',
+    if (distanceFirst) ...[?distance, ?time] else ...[?time, ?distance],
+  ].join(separator);
+}
+
 /// Hours of a fast as h:mm: "14:20" for 14 hours and 20 minutes.
 String fastingText(Duration d) => '${d.inHours}:${_two(d.inMinutes % 60)}';
 
@@ -84,6 +102,9 @@ const weekdayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'S
 const monthNames = [
   'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'
 ];
+
+/// "1 food entry", "1,204 food entries".
+String countOf(int n, String one, String many) => '${thousands(n)} ${n == 1 ? one : many}';
 
 /// "body only" -> "Body only".
 String capitalize(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);

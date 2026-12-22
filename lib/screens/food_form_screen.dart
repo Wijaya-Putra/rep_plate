@@ -620,7 +620,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
                 validator: (s) {
                   if (s.trim().isEmpty) return null;
                   final v = parseNumber(s);
-                  return v == null || v <= 0 || v > 10000 ? 'Enter grams from 0 to 10000, or leave empty' : null;
+                  return v == null || v <= 0 || v > 10000 ? 'Enter grams from 0 to ${thousands(10000)}, or leave empty' : null;
                 }),
             const SizedBox(height: 12),
             const Text('Where the numbers came from', style: AppText.label),

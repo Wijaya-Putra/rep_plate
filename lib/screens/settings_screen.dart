@@ -30,8 +30,7 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<void> _pickDay(BuildContext context, int current) async {
-    final day = await pickOne(context, 'First day of the week', [for (final (i, d) in weekdayNames.indexed) (i + 1, d)],
-        selected: current);
+    final day = await pickWeekday(context, 'First day of the week', current);
     if (day != null) await app.settings.save(weekStartDay: day);
   }
 
@@ -60,9 +59,7 @@ class SettingsScreen extends StatelessWidget {
     ]);
     if (day == null || !context.mounted) return;
     if (day) {
-      final picked =
-          await pickOne(context, 'Reminder day', [for (final (i, d) in weekdayNames.indexed) (i + 1, d)],
-              selected: s.weightReminderDay);
+      final picked = await pickWeekday(context, 'Reminder day', s.weightReminderDay);
       if (picked != null) await app.settings.save(weightReminderDay: picked);
     } else {
       final minute = await _pickMinute(context, s.weightReminderMinute);

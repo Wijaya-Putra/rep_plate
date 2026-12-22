@@ -175,7 +175,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
       if (i > 0) ('up', 'Move up'),
       if (i < list.length - 1) ('down', 'Move down'),
       ('remove', 'Remove Exercise'),
-    ]);
+    ], destructive: 'remove');
     if (!mounted) return;
     switch (choice) {
       case 'up':
@@ -457,21 +457,21 @@ class _TargetSetRowState extends State<_TargetSetRow> {
     final s = widget.set;
     final t = widget.type;
     final mark = s.type.mark ?? '${widget.number}';
-    final fields = <(TextEditingController, String, bool, void Function(String))>[
-      if (t.hasWeight) (_weight, 'Weight', true, (v) => s.weightKg = parseNumber(v)),
-      if (t.hasReps) (_reps, widget.range ? 'Min reps' : 'Reps', false, (v) => s.reps = int.tryParse(v.trim())),
-      if (t.hasReps && widget.range) (_maxReps, 'Max reps', false, (v) => s.maxReps = int.tryParse(v.trim())),
+    final fields = <(TextEditingController, String, NumKind, void Function(String))>[
+      if (t.hasWeight) (_weight, 'Weight', NumKind.decimal, (v) => s.weightKg = parseNumber(v)),
+      if (t.hasReps) (_reps, widget.range ? 'Min reps' : 'Reps', NumKind.whole, (v) => s.reps = int.tryParse(v.trim())),
+      if (t.hasReps && widget.range) (_maxReps, 'Max reps', NumKind.whole, (v) => s.maxReps = int.tryParse(v.trim())),
       if (t.hasDuration)
         (
           _time,
           'Time',
-          false,
+          NumKind.time,
           (v) {
             s.badTime = isSetTime(v) ? null : v;
             if (s.badTime == null) s.durationSeconds = parseSetTime(v);
           },
         ),
-      if (t.hasDistance) (_distance, 'Distance', true, (v) => s.distanceKm = parseNumber(v)),
+      if (t.hasDistance) (_distance, 'Distance', NumKind.decimal, (v) => s.distanceKm = parseNumber(v)),
     ];
     return SizedBox(
       height: 48,
@@ -503,16 +503,15 @@ class _TargetSetRowState extends State<_TargetSetRow> {
               ),
             ),
           ),
-          for (final (controller, label, decimal, write) in fields)
+          for (final (controller, label, kind, write) in fields)
             Expanded(
               child: NumInput(
                 controller: controller,
                 label: '$label, set $mark',
-                placeholder: controller == _time ? 'm:ss' : '',
+                placeholder: kind == NumKind.time ? 'm:ss' : '',
                 width: double.infinity,
                 height: 40,
-                decimal: decimal,
-                time: controller == _time,
+                kind: kind,
                 filled: true,
                 onChanged: () => write(controller.text),
               ),

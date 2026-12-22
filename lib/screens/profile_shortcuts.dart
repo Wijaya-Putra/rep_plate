@@ -7,7 +7,6 @@ import '../app_layer.dart';
 import '../dates.dart';
 import '../design.dart';
 import '../format.dart';
-import 'alert_popup.dart' show countOf;
 import 'exercises_screen.dart';
 import 'food_screen.dart';
 import 'history_screens.dart';

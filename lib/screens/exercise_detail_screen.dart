@@ -9,13 +9,8 @@ import 'ui.dart';
 
 /// A Set such as "80×5", "12 reps" or "5 km × 25:00".
 String _setText(WorkoutSet s) => s.weightKg != null && s.reps != null
-    ? '${exactNumber(s.weightKg!)}×${s.reps}'
-    : [
-        if (s.weightKg != null) formatKg(s.weightKg!),
-        if (s.reps != null) '${s.reps} reps',
-        if (s.distanceKm != null) '${exactNumber(s.distanceKm!)} km',
-        if (s.durationSeconds != null) setTimeText(s.durationSeconds),
-      ].join(' × ');
+    ? setText(s)
+    : setText(s, weightUnit: true, distanceFirst: true, separator: ' × ');
 
 enum _View { history, records, howTo }
 

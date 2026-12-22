@@ -1,7 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../design.dart';
+import '../format.dart';
 import 'sheets.dart';
 
 /// A page route without Material. Replaces MaterialPageRoute.
@@ -539,6 +541,42 @@ class AppUnderlineTabs<T> extends StatelessWidget {
       );
 }
 
+/// The keyboard for a time as m:ss: the date and time keyboard of Android has a colon. Use it with [MmssFormatter].
+const mmssKeyboard = TextInputType.datetime;
+
+/// Input of a time as m:ss: digits and one colon.
+/// The keyboard has one key for "/" and ":", and a tap types "/", so every separator becomes the colon.
+class MmssFormatter extends TextInputFormatter {
+  const MmssFormatter();
+
+  static final _separator = RegExp(r'[:/., -]');
+  static final _digit = RegExp(r'[0-9]');
+
+  static String _clean(String text) {
+    final out = StringBuffer();
+    var colon = false;
+    for (final c in text.split('')) {
+      if (_digit.hasMatch(c)) out.write(c);
+      if (!colon && _separator.hasMatch(c)) {
+        out.write(':');
+        colon = true;
+      }
+    }
+    return out.toString();
+  }
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final text = _clean(newValue.text);
+    if (text == newValue.text) return newValue;
+    // The text before the cursor stays before it.
+    int move(int offset) => offset < 0 ? offset : _clean(newValue.text.substring(0, offset)).length;
+    final s = newValue.selection;
+    return TextEditingValue(
+        text: text, selection: s.copyWith(baseOffset: move(s.baseOffset), extentOffset: move(s.extentOffset)));
+  }
+}
+
 /// Text input with a 13 px label above, 48 px white box, 12 px radius and an optional [unit] at the end.
 class AppField extends StatelessWidget {
   const AppField(
@@ -548,6 +586,7 @@ class AppField extends StatelessWidget {
       this.placeholder,
       this.unit,
       this.keyboardType,
+      this.inputFormatters,
       this.onChanged,
       this.readOnly = false});
 
@@ -556,6 +595,7 @@ class AppField extends StatelessWidget {
   final String? placeholder;
   final String? unit;
   final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
   final ValueChanged<String>? onChanged;
   final bool readOnly;
 
@@ -567,6 +607,7 @@ class AppField extends StatelessWidget {
           controller: controller,
           placeholder: placeholder == null ? null : Text(placeholder!),
           keyboardType: keyboardType,
+          inputFormatters: inputFormatters,
           onChanged: onChanged,
           readOnly: readOnly,
           trailing: unit == null ? null : Text(unit!, style: AppText.body.copyWith(fontSize: 14, color: AppColors.inkMuted, fontWeight: FontWeight.w400)),
@@ -657,8 +698,14 @@ Future<({int hour, int minute})?> pickTime(BuildContext context, DateTime initia
 }
 
 /// Asks the user to pick one of [options]; null when dismissed. [selected] is the current value, null for actions.
-Future<T?> pickOne<T>(BuildContext context, String title, List<(T, String)> options, {T? selected}) =>
-    showOptionSheet<T>(context, title: title, options: options, selected: selected);
+/// [destructive] is the option that removes something; it is red.
+Future<T?> pickOne<T>(BuildContext context, String title, List<(T, String)> options,
+        {T? selected, T? destructive}) =>
+    showOptionSheet<T>(context, title: title, options: options, selected: selected, destructive: destructive);
+
+/// Asks for a day of the week (DateTime.monday..sunday); null when dismissed.
+Future<int?> pickWeekday(BuildContext context, String title, int current) =>
+    pickOne<int>(context, title, [for (final (i, d) in weekdayNames.indexed) (i + 1, d)], selected: current);
 
 /// 1.5 px dashed line across its width.
 class DashedLine extends StatelessWidget {

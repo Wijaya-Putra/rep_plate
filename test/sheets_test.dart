@@ -35,7 +35,7 @@ void main() {
   testWidgets('the selected row has the check and the light blue fill, and screen readers hear it', (tester) async {
     final semantics = tester.ensureSemantics();
     await _open(tester, (c) => showOptionSheet<String>(c,
-        title: 'Set type', options: const [('n', 'Normal'), ('w', 'Warm-up'), ('remove', 'Remove Set')], selected: 'w'));
+        title: 'Set type', options: const [('n', 'Normal'), ('w', 'Warm-up'), ('remove', 'Remove Set')], selected: 'w', destructive: 'remove'));
     Finder fill(String v) => find.descendant(
         of: find.byKey(ValueKey('sheet-option-$v')),
         matching: find.byWidgetPredicate((w) => w is ColoredBox && w.color == AppColors.selectedTint));
@@ -46,6 +46,15 @@ void main() {
     expect(tester.getSemantics(find.text('Normal')), isSemantics(isButton: true, hasSelectedState: true, isSelected: false));
     expect(tester.getSemantics(find.text('Remove Set')), isSemantics(isButton: true, hasSelectedState: false));
     semantics.dispose();
+  });
+
+  testWidgets('only the caller makes a row destructive: a name that starts with "Remove" is a normal choice', (tester) async {
+    await _open(tester, (c) => pickOne<int>(c, 'Meal Slot', const [(1, 'Remove later'), (2, 'Lunch'), (3, 'Clear')],
+        selected: 1, destructive: 3));
+    Color? color(String label) => tester.widget<Text>(find.text(label)).style!.color;
+    expect(find.byKey(const ValueKey('sheet-check-1')), findsOneWidget);
+    expect([for (final l in ['Remove later', 'Lunch', 'Clear']) color(l)],
+        [AppColors.ink, AppColors.ink, AppColors.destructive]);
   });
 
   testWidgets('a sheet of actions shows no selection', (tester) async {

@@ -8,8 +8,10 @@ import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
 import 'package:rep_plate/design.dart';
 import 'package:rep_plate/screens/exercise_detail_screen.dart';
+import 'package:rep_plate/screens/exercise_options.dart';
 import 'package:rep_plate/screens/history_screens.dart';
 import 'package:rep_plate/screens/routines_screen.dart';
+import 'package:rep_plate/screens/ui.dart';
 import 'package:rep_plate/screens/workout_screen.dart';
 import 'package:rep_plate/screens/workout_tab.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -129,7 +131,7 @@ void main() {
       await show(t, WorkoutDetailScreen(app: app, workoutId: w));
       expect(find.text('1:40'), findsOneWidget);
       await show(t, ExerciseDetailScreen(app: app, exercise: e));
-      expect(find.text('1:40'), findsNWidgets(2)); // the best Set and the session
+      expect(find.text('1:40'), findsNWidgets(2)); // the best Set and the Workout
       await tap(t, find.text('Records'));
       expect(find.text('1:40'), findsOneWidget);
       await show(t, EditWorkoutScreen(app: app, workoutId: w));
@@ -214,6 +216,69 @@ void main() {
       await close(t);
     });
 
+    testWidgets('a bad time blocks the tick and Finish with a message, until it is fixed', (t) async {
+      final semantics = t.ensureSemantics();
+      final w = await workout(t, await exercise(t), seconds: null, running: true);
+      Future<Workout> stored() async => (await t.runAsync(() => app.workoutLog.workout(w)))!;
+      await show(t, WorkoutScreen(app: app, workoutId: w));
+      await t.enterText(find.byType(EditableText), '100');
+      await tap(t, find.bySemanticsLabel('Mark set 1 done'));
+      expect(find.text(_message), findsOneWidget);
+      expect((await sets(t, w)).single.done, isFalse);
+      await t.pump(const Duration(seconds: 6));
+
+      await tap(t, find.text('Finish'));
+      expect(find.text(_message), findsOneWidget);
+      expect(find.textContaining("isn't ticked"), findsNothing);
+      expect((await stored()).duration, isNull);
+
+      await t.enterText(find.byType(EditableText), '1:40');
+      await tap(t, find.bySemanticsLabel('Mark set 1 done'));
+      expect((await sets(t, w)).single.done, isTrue);
+      await tap(t, find.text('Finish'));
+      expect(find.text('Workout complete'), findsOneWidget);
+      expect(await seconds(t, w), [100]);
+      semantics.dispose();
+      await close(t);
+    });
+
+    testWidgets('Finish also sees the bad time of a Set that is scrolled away; a removed Set does not count', (t) async {
+      final w = await workout(t, await exercise(t), running: true);
+      await t.runAsync(() async {
+        final item = (await app.workoutLog.workout(w)).exercises.single.id;
+        await app.workoutLog.tickSet((await app.workoutLog.workout(w)).exercises.single.sets.single.id);
+        for (var i = 0; i < 4; i++) {
+          final e = await app.training.createExercise(name: 'Zz $i', type: ExerciseType.weightReps);
+          final other = await app.workoutLog.addExercise(w, e.id);
+          for (var j = 0; j < 8; j++) {
+            await app.workoutLog.tickSet(await app.workoutLog.addSet(other, weightKg: 50, reps: 5));
+          }
+        }
+        expect(item, isPositive);
+      });
+      await show(t, WorkoutScreen(app: app, workoutId: w), size: const Size(400, 700));
+      await t.enterText(find.byType(EditableText).first, '100');
+      await leaveField(t);
+      expect(find.text(_message), findsOneWidget);
+      await t.pump(const Duration(seconds: 6));
+      await t.drag(find.byType(ListView), const Offset(0, -1500));
+      await settle(t);
+      expect(find.text('Timed Test'), findsNothing);
+      await tap(t, find.text('Finish'));
+      expect(find.text(_message), findsOneWidget);
+      expect(find.text('Workout complete'), findsNothing);
+
+      await t.drag(find.byType(ListView), const Offset(0, 3000));
+      await settle(t);
+      expect(find.text('100'), findsOneWidget); // the text is still there to fix
+      await t.runAsync(() async =>
+          app.workoutLog.removeSet((await app.workoutLog.workout(w)).exercises.first.sets.single.id));
+      await settle(t);
+      await tap(t, find.text('Finish'));
+      expect(find.text('Workout complete'), findsOneWidget);
+      await close(t);
+    });
+
     testWidgets('a time fits its field on a small phone with large text', (t) async {
       await t.runAsync(() => (FontLoader('Inter')
             ..addFont(Future.value(ByteData.sublistView(File('assets/fonts/Inter.ttf').readAsBytesSync()))))
@@ -225,6 +290,81 @@ void main() {
       final field = find.byType(EditableText).last;
       final position = Scrollable.of(t.element(find.descendant(of: field, matching: find.byType(CompositedTransformTarget)).first)).position;
       expect(position.maxScrollExtent, 0);
+      await close(t);
+    });
+  });
+
+  // The date and time keyboard of Android has one key for "/" and ":". One tap types "/"; a quick second tap
+  // puts ":" in its place.
+  group('the "/ :" key types a colon', () {
+    TextEditingValue value(WidgetTester t, Finder field) => t.widget<EditableText>(field).controller.value;
+
+    /// What the keyboard sends: [text] with the cursor at "|".
+    Future<void> send(WidgetTester t, String text) async {
+      t.testTextInput.updateEditingValue(TextEditingValue(
+          text: text.replaceFirst('|', ''), selection: TextSelection.collapsed(offset: text.indexOf('|'))));
+      await t.pump();
+    }
+
+    testWidgets('with one tap or a double tap, at the end or in the middle, and the cursor stays right', (t) async {
+      final w = await workout(t, await exercise(t), seconds: null, running: true);
+      await show(t, WorkoutScreen(app: app, workoutId: w));
+      final field = find.byType(EditableText);
+      await t.showKeyboard(field);
+
+      /// Starts from [before] and sends each text of [steps]; the field then has [after]. "|" is the cursor.
+      Future<void> check(String before, List<String> steps, String after) async {
+        await send(t, before);
+        for (final s in steps) {
+          await send(t, s);
+        }
+        final v = value(t, field);
+        expect('${v.text.substring(0, v.selection.end)}|${v.text.substring(v.selection.end)}', after,
+            reason: '$before $steps');
+      }
+
+      await check('1|', ['1/|', '1:4|', '1:45|'], '1:45|'); // one tap
+      await check('1|', ['1/|', '1:|', '1:4|', '1:45|'], '1:45|'); // the second tap replaces the "/"
+      await check('1|', ['1/|', '1::|', '1:4|', '1:45|'], '1:45|'); // or adds to the colon
+      await check('1|', ['1/|', '1:/|'], '1:|');
+      await check('1|45', ['1/|45'], '1:|45');
+      await check('1:|45', ['1:/|45'], '1:|45');
+      await check('1:4|5', ['1:4/|5'], '1:4|5');
+      await check('1|45', ['1a|45'], '1|45');
+      for (final sign in ['.', ',', '-', ' ', '/']) {
+        await check('|', ['1$sign|', '1${sign}45|'], '1:45|');
+      }
+      await settle(t);
+      expect(await seconds(t, w), [105]);
+      await close(t);
+    });
+
+    testWidgets('in Edit workout', (t) async {
+      final w = await workout(t, await exercise(t));
+      await show(t, EditWorkoutScreen(app: app, workoutId: w));
+      for (final i in [1, 2]) {
+        await t.enterText(find.byType(EditableText).at(i), '2//05'); // Duration, then the Set
+        expect(value(t, find.byType(EditableText).at(i)).text, '2:05');
+      }
+    });
+
+    testWidgets('in the Routine editor', (t) async {
+      final r = await routine(t, await exercise(t));
+      await show(t, RoutineScreen(app: app, routineId: r));
+      await t.enterText(find.byType(EditableText).last, '2/05');
+      expect(value(t, find.byType(EditableText).last).text, '2:05');
+    });
+
+    testWidgets('in the Workout complete sheet and the custom rest time', (t) async {
+      final w = await workout(t, await exercise(t));
+      await show(t, SingleChildScrollView(child: WorkoutCompleteSheet(app: app, workoutId: w)));
+      await t.enterText(find.byType(EditableText).first, '2/05');
+      expect(value(t, find.byType(EditableText).first).text, '2:05');
+
+      await show(t, Builder(builder: (c) => AppButton('Open', onPressed: () => pickRestTime(c, 'Default', Duration.zero))));
+      await tap(t, find.text('Open'));
+      await t.enterText(find.byType(EditableText), '2/05');
+      expect(value(t, find.byType(EditableText)).text, '2:05');
       await close(t);
     });
   });

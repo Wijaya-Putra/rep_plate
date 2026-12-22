@@ -460,13 +460,13 @@ class _EntryScreenState extends State<EntryScreen> {
               appFormField('Amount', _grams,
                   unit: 'g',
                   keyboardType: decimalKeyboard,
-                  validator: (s) => positive(s, 10000, 'Enter grams from 0 to 10000'))
+                  validator: (s) => positive(s, 10000, 'Enter grams from 0 to ${thousands(10000)}'))
             else ...[
               _Stepper(
                   controller: _grams,
                   unit: 'g',
                   step: 10,
-                  validator: (s) => positive(s, 10000, 'Enter grams from 0 to 10000')),
+                  validator: (s) => positive(s, 10000, 'Enter grams from 0 to ${thousands(10000)}')),
               const SizedBox(height: 10),
               _PortionChips(usual: _food?.usualGrams, onPick: (g) => _grams.text = plainNumber(g)),
               _link('+ Save as a serving size', _newServing),

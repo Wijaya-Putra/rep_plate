@@ -44,7 +44,7 @@ Buttons 52 high, radius 12, 16/600 (ghost 44). Outline button has white fill and
 - `AppButton(label, onPressed, kind: primary|dark|outline|destructive|text|tint, icon, small, expand)`: full width, 52 high (small = 44).
 - `AppSegmented<T>(value, options: [(v,'Label')], onChanged)`: Sex / Goal toggle, options 44 high.
 - `AppUnderlineTabs<T>(value, options, onChanged)`: Diary / Stats and Routines / History tabs under a header.
-- `AppField(label, controller, unit, placeholder, keyboardType)`: label above a 48 px input, optional unit at the end. For form validation use `ShadInputFormField`; it has the same look through the theme.
+- `AppField(label, controller, unit, placeholder, keyboardType, inputFormatters)`: label above a 48 px input, optional unit at the end. A time as m:ss uses `mmssKeyboard` and `MmssFormatter`. For form validation use `ShadInputFormField`; it has the same look through the theme.
 - `AppSectionLabel(text)`: small grey heading.
 - `AppGroup(children)`: white rounded group with 1 px dividers. Fill with `AppTile`.
 - `AppTile(title, subtitle, icon, trailing, onTap, destructive)`: row, 48 high (56 with subtitle). Chevron shows when `onTap` is set. `icon` gives the blue icon chip.
@@ -52,7 +52,7 @@ Buttons 52 high, radius 12, 16/600 (ghost 44). Outline button has white fill and
 - `AppCard(child)`: white card, radius 18. `AppHeroCard(child, onTap)`: blue card, white text.
 - `AppStat(value, unit, size, color)`: big number with small unit. `bigNumber(value, unit, size, unitSize)`: the same with a free unit size. `AppStatCard(label, value, unit, caption, fraction, color)`: Protein / Carbs / Fat style card. `AppProgressBar(fraction, color, track, height)`.
 - `showAppSheet(context, builder)`: bottom sheet (scrim, 24 px top radius, grab handle), as in the Workout complete mockup.
-- `pickOne(context, title, options, selected: current)`: a sheet of options, through `showOptionSheet`. Leave `selected` out for a sheet of actions.
+- `pickOne(context, title, options, selected: current)`: a sheet of options, through `showOptionSheet`. Leave `selected` out for a sheet of actions. `destructive` names the option that removes something; it is red. `pickWeekday(context, title, current)`: the same sheet for a day of the week.
 - `confirmDialog(..., destructive: true)`: a confirm sheet with a red button, through `showConfirmSheet`.
 - `pickDate`, `pickTime`: sheets. `showToast(context, message)`, `AppIconButton(icon, tooltip, onPressed, color)` (44 px), `AppLoading`, `DashedLine(color)` (target line in charts).
 - `fitLabel(label)`: a button label that shrinks and does not overflow.

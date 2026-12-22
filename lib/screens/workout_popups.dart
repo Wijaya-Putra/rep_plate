@@ -37,7 +37,6 @@ Future<bool?> askUnticked(BuildContext context, int count) => _ask<bool?>(
 
 /// Asks before the Workout in progress [w] is discarded, and says what is lost.
 Future<bool> confirmDiscard(BuildContext context, Workout w) async {
-  String count(int n, String one) => '${thousands(n)} $one${n == 1 ? '' : 's'}';
   final minutes = DateTime.now().difference(w.startedAt).inMinutes;
   final ticked = [
     for (final e in w.exercises) ...e.sets.where((s) => s.done),
@@ -49,7 +48,7 @@ Future<bool> confirmDiscard(BuildContext context, Workout w) async {
     tint: AppColors.destructiveTint,
     title: 'Discard this workout?',
     body:
-        "${count(minutes, 'minute')} and ${count(ticked, 'ticked set')} will be lost. This can't be undone.",
+        "${countOf(minutes, 'minute', 'minutes')} and ${countOf(ticked, 'ticked set', 'ticked sets')} will be lost. This can't be undone.",
     choices: const [
       (true, 'Discard workout', AppButtonKind.destructive),
       (false, 'Keep going', AppButtonKind.text),

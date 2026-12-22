@@ -119,7 +119,7 @@ class _QuickAddScreenState extends State<QuickAddScreen> {
       unit: 'g', placeholder: placeholder, autofocus: autofocus, keyboardType: decimalKeyboard, validator: (s) {
         if (s.trim().isEmpty) return null;
         final v = parseNumber(s);
-        return v != null && v >= 0 && v <= 10000 ? null : 'Enter 0 to 10000';
+        return v != null && v >= 0 && v <= 10000 ? null : 'Enter 0 to ${thousands(10000)}';
       });
 
   @override

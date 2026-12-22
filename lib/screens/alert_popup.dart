@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../design.dart';
-import '../format.dart';
 import 'sheets.dart';
 import 'ui.dart';
 
@@ -35,9 +34,6 @@ Future<bool> showAlertPopup(BuildContext context,
       ]);
   return ok == true;
 }
-
-/// "1 food entry", "1,204 food entries".
-String countOf(int n, String one, String many) => '${thousands(n)} ${n == 1 ? one : many}';
 
 /// "a", "a and b", "a, b and c".
 String joinAnd(List<String> parts) => parts.length < 2

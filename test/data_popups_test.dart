@@ -283,7 +283,11 @@ void main() {
       await tap(tester, find.byIcon(LucideIcons.trash2).last);
       expect(find.text('Remove Snack?'), findsOneWidget);
       expect(find.text('Snack has 2 food entries. Move them to:'), findsOneWidget);
+      final slots = (await tester.runAsync(app.foodLog.mealSlots))!;
+      expect(find.byKey(ValueKey('sheet-check-${slots[2].id}')), findsOneWidget); // the slot before it
       await tap(tester, find.text('Lunch').last);
+      expect(find.byKey(ValueKey('sheet-check-${slots[1].id}')), findsOneWidget);
+      expect(find.byKey(ValueKey('sheet-check-${slots[2].id}')), findsNothing);
       await tap(tester, find.text('Remove and move entries'));
       expect(await names(tester), ['Breakfast', 'Lunch', 'Dinner']);
       final entry = (await tester.runAsync(() => app.foodLog.entries(DateTime(2026, 11, 2))))!.single;

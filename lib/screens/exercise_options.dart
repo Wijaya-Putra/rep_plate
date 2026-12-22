@@ -210,7 +210,8 @@ class _RestSheetState extends State<_RestSheet> {
         label: 'Custom',
         controller: _custom,
         placeholder: 'm:ss',
-        keyboardType: TextInputType.datetime,
+        keyboardType: mmssKeyboard,
+        inputFormatters: const [MmssFormatter()],
       ),
       if (_error != null) Text(_error!, style: AppText.bodySmall.copyWith(color: AppColors.destructive)),
       if (widget.remember != null)

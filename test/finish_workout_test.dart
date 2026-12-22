@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
 import 'package:rep_plate/design.dart';
+import 'package:rep_plate/screens/history_screens.dart';
 import 'package:rep_plate/screens/home_screen.dart';
 import 'package:rep_plate/screens/ui.dart';
 import 'package:rep_plate/screens/workout_screen.dart';
@@ -221,6 +222,59 @@ void main() {
       await t.tap(find.text('Save workout'));
       await settle(t);
       expect((await t.runAsync(() => app.workoutLog.workout(w)))!.duration, const Duration(minutes: 45, seconds: 30));
+    });
+
+    for (final button in ['Save workout', 'Skip calories']) {
+      testWidgets('$button with a bad duration shows a message, stays open and saves nothing', (t) async {
+        final w = await open(t);
+        await t.tap(find.text('Finish'));
+        await settle(t);
+        await t.tap(find.text('Tick all and finish'));
+        await settle(t);
+        await t.enterText(find.byType(ShadInput).first, '45');
+        await t.ensureVisible(find.text(button));
+        await t.tap(find.text(button));
+        await settle(t);
+        expect(find.text('Enter the duration as m:ss, such as 52:30'), findsOneWidget);
+        expect(find.text('Workout complete'), findsOneWidget);
+        expect((await t.runAsync(() => app.workoutLog.workout(w)))!.duration!.inMinutes, 12);
+        await t.enterText(find.byType(ShadInput).first, '45:00');
+        await t.pump(const Duration(seconds: 6));
+        await t.pump(const Duration(seconds: 1)); // the message has gone
+        await t.tap(find.text(button));
+        await settle(t);
+        expect((await t.runAsync(() => app.workoutLog.workout(w)))!.duration, const Duration(minutes: 45));
+      });
+    }
+
+    testWidgets('a Workout of less than a second can be saved with its own duration', (t) async {
+      final w = await open(t);
+      await t.runAsync(() => app.workoutLog.setDuration(w, Duration.zero));
+      await t.pumpWidget(const SizedBox());
+      await t.pumpWidget(ShadApp(
+          theme: appTheme(),
+          home: Builder(
+              builder: (c) => AppButton('Sheet',
+                  onPressed: () => showAppSheet<void>(c, (_) => WorkoutCompleteSheet(app: app, workoutId: w))))));
+      await t.tap(find.text('Sheet'));
+      await settle(t);
+      await t.tap(find.text('Save workout'));
+      await settle(t);
+      expect(find.text('Workout complete'), findsNothing);
+    });
+
+    testWidgets('Calories Burnt has a decimal keyboard, here and in Edit workout', (t) async {
+      final w = await open(t);
+      await t.tap(find.text('Finish'));
+      await settle(t);
+      await t.tap(find.text('Tick all and finish'));
+      await settle(t);
+      const decimal = TextInputType.numberWithOptions(decimal: true);
+      expect(t.widget<ShadInput>(find.byType(ShadInput).at(1)).keyboardType, decimal);
+      await t.pumpWidget(const SizedBox());
+      await t.pumpWidget(ShadApp(theme: appTheme(), home: EditWorkoutScreen(app: app, workoutId: w)));
+      await settle(t);
+      expect(t.widget<ShadInput>(find.byType(ShadInput).last).keyboardType, decimal);
     });
 
     testWidgets('a bad duration is not saved', (t) async {

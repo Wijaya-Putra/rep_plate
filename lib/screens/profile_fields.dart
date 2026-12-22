@@ -140,7 +140,8 @@ class AboutFields extends StatelessWidget {
 
   Future<void> _photo(BuildContext context) async {
     if (draft.photo != null) {
-      final choice = await pickOne<String>(context, 'Photo', [('pick', 'Choose photo'), ('remove', 'Remove photo')]);
+      final choice = await pickOne<String>(context, 'Photo', [('pick', 'Choose photo'), ('remove', 'Remove photo')],
+          destructive: 'remove');
       if (choice == null) return;
       if (choice == 'remove') {
         draft.photo = null;

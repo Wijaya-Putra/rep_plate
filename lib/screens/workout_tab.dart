@@ -309,7 +309,7 @@ class RoutineDetailScreen extends StatelessWidget {
       if (i > 0) ('up', 'Move up'),
       if (i < r.exercises.length - 1) ('down', 'Move down'),
       ('remove', 'Remove Exercise'),
-    ]);
+    ], destructive: 'remove');
     switch (choice) {
       case 'up':
         await app.routines.moveExercise(e.id, i - 1);

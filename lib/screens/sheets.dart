@@ -14,26 +14,26 @@ List<Widget> _head(String title, String? subtitle, {bool center = false}) => [
       const SizedBox(height: 12),
     ];
 
-/// A sheet of 58 px option rows. The [selected] row is marked. A tap returns the value; null when dismissed.
-/// Leave [selected] out for a sheet of actions.
+/// A sheet of 58 px option rows. The [selected] row is marked and the [destructive] one is red.
+/// A tap returns the value; null when dismissed. Leave [selected] out for a sheet of actions.
 Future<T?> showOptionSheet<T>(BuildContext context,
-        {required String title, String? subtitle, required List<(T, String)> options, T? selected}) =>
-    showAppSheet<T>(
-      context,
-      (context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        ..._head(title, subtitle),
-        for (final (value, label) in options)
-          SheetOptionRow(
-            value: value,
-            label: label,
-            selected: selected == null || _isDestructive(label) ? null : value == selected,
-            destructive: _isDestructive(label),
-            onTap: () => Navigator.pop(context, value),
-          ),
-      ]),
-    );
-
-bool _isDestructive(String label) => const ['Remove', 'Delete', 'Discard'].any(label.startsWith);
+    {required String title, String? subtitle, required List<(T, String)> options, T? selected, T? destructive}) {
+  bool isDestructive(T value) => destructive != null && value == destructive;
+  return showAppSheet<T>(
+    context,
+    (context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      ..._head(title, subtitle),
+      for (final (value, label) in options)
+        SheetOptionRow(
+          value: value,
+          label: label,
+          selected: selected == null || isDestructive(value) ? null : value == selected,
+          destructive: isDestructive(value),
+          onTap: () => Navigator.pop(context, value),
+        ),
+    ]),
+  );
+}
 
 /// A row of a sheet, at least 58 px high. The selected one has a check and a light blue fill across the sheet.
 class SheetOptionRow extends StatelessWidget {

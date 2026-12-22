@@ -5,6 +5,8 @@ import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
 import 'package:rep_plate/screens/food_form_screen.dart';
 import 'package:rep_plate/screens/food_log_screen.dart';
+import 'package:rep_plate/screens/quick_add_screen.dart';
+import 'package:rep_plate/screens/serving_form_screen.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 final day = DateTime(2026, 12, 10);
@@ -149,6 +151,36 @@ void main() {
       await tap(t, find.text('Servings'));
       await tap(t, find.text('Save changes'));
       expect((await t.runAsync(entries))!.single.amountText, '1 × 1 potong (85 g)');
+    });
+
+    testWidgets('a message about a limit shows 10,000 with a separator', (t) async {
+      late FoodLogEntry entry;
+      await t.runAsync(() async {
+        await addTempe();
+        await app.foodLog.log(tempe, grams: 150, at: noon, slot: 1);
+        entry = (await entries()).single;
+      });
+      Future<void> check(Widget screen, String field, String save, String message) async {
+        t.view.physicalSize = const Size(390, 2400);
+        t.view.devicePixelRatio = 1;
+        await t.pumpWidget(const SizedBox());
+        await t.pumpWidget(ShadApp(home: screen));
+        await settle(t);
+        final input = find.descendant(
+            of: find.ancestor(of: find.text(field), matching: find.byType(ShadInputFormField)).first,
+            matching: find.byType(EditableText));
+        await t.enterText(input, '20000');
+        await tap(t, find.text(save));
+        expect(find.text(message), findsOneWidget, reason: '$screen');
+      }
+
+      addTearDown(t.view.reset);
+      addTearDown(() => t.runAsync(app.close));
+      const grams = 'Enter grams from 0 to 10,000';
+      await check(EntryScreen(app: app, foodName: 'Tempe', entry: entry, now: noon), 'Amount', 'Save changes', grams);
+      await check(FoodFormScreen(app: app, food: tempe), 'Usual portion', 'Save changes', '$grams, or leave empty');
+      await check(QuickAddScreen(app: app, slot: 1), 'Protein', 'Add to Lunch', 'Enter 0 to 10,000');
+      await check(ServingFormScreen(app: app, food: tempe), 'Weight', 'Save serving', grams);
     });
 
     testWidgets('Edit food: lists Servings, edits one, and deletes the Food', (t) async {
