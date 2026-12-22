@@ -216,6 +216,24 @@ void main() {
   });
 
   group('Delete selected', () {
+    /// How a button shows that it is off.
+    double opacity(WidgetTester tester, String label) => tester
+        .widget<Opacity>(find.ancestor(of: find.text(label), matching: find.byType(Opacity)).first)
+        .opacity;
+
+    testWidgets('its buttons look disabled until there is something to delete', (tester) async {
+      await open(tester, () => DeleteDataScreen(app: app));
+      expect(opacity(tester, 'Delete selected'), 0.5);
+      await tap(tester, find.text('Workouts'));
+      expect(opacity(tester, 'Delete selected'), 1);
+
+      await tap(tester, find.text('Delete all data…'));
+      expect(opacity(tester, 'Delete everything'), 0.5);
+      await tester.enterText(find.byType(EditableText).last, 'DELETE');
+      await tester.pumpAndSettle();
+      expect(opacity(tester, 'Delete everything'), 1);
+    });
+
     testWidgets('says how many food entries go and what stays', (tester) async {
       await open(tester, () => DeleteDataScreen(app: app),
           fill: () => logFood(app, 'Lunch', at: [DateTime(2026, 11, 2), DateTime(2026, 11, 3)]));
@@ -275,6 +293,25 @@ void main() {
       await tester.enterText(find.byType(EditableText), 'Afternoon snack');
       await tap(tester, find.text('Save'));
       expect(await names(tester), ['Breakfast', 'Lunch', 'Dinner', 'Afternoon snack']);
+    });
+
+    testWidgets('a name that another Meal Slot has is refused, for a new one and for a rename', (tester) async {
+      await open(tester, () => MealSlotsScreen(app: app));
+      final message = find.text('You already have a Meal Slot with this name.');
+      await tap(tester, find.text('Add Meal Slot'));
+      await tester.enterText(find.byType(EditableText), ' lunch ');
+      await tap(tester, find.text('Save'));
+      expect(message, findsOneWidget);
+      await tap(tester, find.text('Cancel'));
+
+      await tap(tester, find.byIcon(LucideIcons.pencil).last);
+      await tester.enterText(find.byType(EditableText), 'LUNCH');
+      await tap(tester, find.text('Save'));
+      expect(message, findsOneWidget);
+      await tester.enterText(find.byType(EditableText), 'snack'); // its own name
+      await tap(tester, find.text('Save'));
+      expect(message, findsNothing);
+      expect(await names(tester), ['Breakfast', 'Lunch', 'Dinner', 'snack']);
     });
 
     testWidgets('remove moves the entries to the chosen slot', (tester) async {

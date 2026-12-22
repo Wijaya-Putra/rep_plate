@@ -52,7 +52,7 @@ void main() {
     addTearDown(t.view.reset);
   }
 
-  Future<void> openShell(WidgetTester t) async {
+  Future<AppLayer> openShell(WidgetTester t) async {
     final app = memoryApp();
     addTearDown(() => t.runAsync(app.close));
     await t.runAsync(() => app.saveProfile(profile));
@@ -61,6 +61,7 @@ void main() {
     await t.pump();
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await t.pump();
+    return app;
   }
 
   testWidgets('the bottom bar has no empty strip above it: the tabs end where it starts', (t) async {
@@ -96,6 +97,40 @@ void main() {
     expect(t.getRect(find.byType(AppHeroCard)).left, 50 + 16);
   });
 
+  testWidgets('a tab keeps its large title after a data change in a pushed screen', (t) async {
+    phone(t, const Size(400, 914));
+    final app = await openShell(t);
+    final back = find.byWidgetPredicate((w) => w is AppIconButton && w.tooltip == 'Back', skipOffstage: false);
+    pushScreen<void>(t.element(find.byType(HomeBody)), const AppPage(title: 'Pushed', body: SizedBox()));
+    await t.pumpAndSettle();
+    expect(back, findsOneWidget);
+    await t.runAsync(() => app.review.logWeight(61));
+    for (var i = 0; i < 3; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await t.pump();
+    }
+    Navigator.of(t.element(find.text('Pushed'))).pop();
+    await t.pumpAndSettle();
+    expect(find.text('Pushed'), findsNothing);
+    expect(back, findsNothing);
+  });
+
+  testWidgets('the date sheet has no empty row above the first week', (t) async {
+    phone(t, const Size(400, 914));
+    await t.pumpWidget(ShadApp(
+        theme: appTheme(),
+        builder: appBuilder,
+        home: Builder(
+            builder: (c) => AppButton('Pick',
+                onPressed: () => pickDate(c,
+                    title: 'Date',
+                    initial: DateTime(2026, 12, 9),
+                    first: DateTime(2020),
+                    last: DateTime(2026, 12, 31))))));
+    await t.tap(find.text('Pick'));
+    await t.pumpAndSettle();
+    expect(t.getRect(find.text('1').first).top - t.getRect(find.text('Mo')).bottom, lessThan(40));
+  });
   testWidgets('4 tabs switch and each keeps its state', (tester) async {
     final app = memoryApp();
     addTearDown(() => tester.runAsync(app.close));

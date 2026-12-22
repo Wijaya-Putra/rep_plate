@@ -209,7 +209,7 @@ class _HomeBodyState extends State<HomeBody> {
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                  const Text('Volume this week', style: AppText.cardTitle),
+                  const Flexible(child: Text('Volume this week', style: AppText.cardTitle)),
                   bigNumber(thousands(series.last), ' kg', size: 26, unitSize: 15, unitColor: AppColors.inkMuted),
                 ]),
                 const SizedBox(height: 8),
@@ -274,7 +274,7 @@ class _WeekBars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = series.reduce(max);
-    return Row(children: [
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       for (final (i, v) in series.indexed)
         Expanded(
           child: Padding(
@@ -301,11 +301,14 @@ class _WeekBars extends StatelessWidget {
                 // Week i is (series.length - 1 - i) weeks before this week.
                 final s = startOfWeek(DateTime(now.year, now.month, now.day - 7 * (series.length - 1 - i)), weekStartDay(context));
                 final last = i == series.length - 1;
-                return Text('${s.day}/${s.month}',
-                    style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: last ? FontWeight.w700 : FontWeight.w400,
-                        color: last ? AppColors.ink : AppColors.inkMuted));
+                return FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('${s.day}/${s.month}',
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: last ? FontWeight.w700 : FontWeight.w400,
+                          color: last ? AppColors.ink : AppColors.inkMuted)),
+                );
               }),
             ]),
           ),

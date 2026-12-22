@@ -212,6 +212,35 @@ void main() {
       handle.dispose();
     });
 
+    /// Whether the corners of a row are cut round: (top, bottom).
+    (bool, bool) rounded(WidgetTester t, String name) {
+      final clip = find.ancestor(of: find.text(name).last, matching: find.byType(ClipRRect));
+      if (clip.evaluate().isEmpty) return (false, false);
+      final r = t.widget<ClipRRect>(clip.first).borderRadius as BorderRadius;
+      return (r.topLeft.x == AppRadius.card, r.bottomLeft.x == AppRadius.card);
+    }
+
+    testWidgets('the Replace list has round corners, and its picked row has the mark of the other sheets', (t) async {
+      await open(t);
+      await options(t);
+      await tap(t, find.text('Replace exercise'));
+      await t.enterText(find.byType(EditableText).first, 'Zz');
+      await settle(t);
+      expect((rounded(t, 'Zz Fly'), rounded(t, 'Zz Press')), ((true, false), (false, true)));
+      final check = find.byIcon(LucideIcons.check).hitTestable();
+      expect(check, findsOneWidget);
+      expect(t.getRect(check).center.dy, closeTo(t.getRect(find.text('Zz Fly').last).center.dy, 16));
+      await tap(t, find.text('Zz Press').last);
+      expect(t.getRect(check).center.dy, closeTo(t.getRect(find.text('Zz Press').last).center.dy, 16));
+    });
+
+    testWidgets('the Reorder list has round corners', (t) async {
+      await open(t);
+      await options(t);
+      await tap(t, find.text('Reorder exercises'));
+      expect((rounded(t, 'Zz Bench'), rounded(t, 'Zz Fly')), ((true, false), (false, true)));
+    });
+
     testWidgets('the rest time sheet saves the picked time for the Exercise', (t) async {
       final handle = t.ensureSemantics();
       final w = await open(t);

@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -162,5 +163,30 @@ void main() {
     expect(find.text('CALORIES OVER'), findsOneWidget);
     expect(find.text('CALORIES LEFT'), findsNothing);
     expect(find.text('11,628 kcal', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('with large text the week labels stay on one line and the bars share one baseline', (t) async {
+    t.view.physicalSize = const Size(411, 2400);
+    t.view.devicePixelRatio = 1;
+    t.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    final clock = _Clock();
+    final app = AppLayer(AppDatabase(NativeDatabase.memory()), clock: clock);
+    addTearDown(() => t.runAsync(app.close));
+    await t.runAsync(() async {
+      await app.saveProfile(_profile);
+      final w = await app.workoutLog.startWorkout();
+      clock.time = clock.time.add(const Duration(hours: 1));
+      await app.workoutLog.finishWorkout(w);
+    });
+    await t.pumpWidget(ShadApp(home: HomeBody(app: app, now: DateTime(2027, 1, 28))));
+    await settle(t);
+    final week = find.text('25/1');
+    expect(week, findsOneWidget);
+    expect(t.renderObject<RenderParagraph>(find.descendant(of: week, matching: find.byType(RichText))).size.height, lessThan(20));
+    final bars = find.byWidgetPredicate((w) => w is FractionallySizedBox && w.widthFactor == 0.62);
+    expect(bars, findsNWidgets(8));
+    expect({for (var i = 0; i < 8; i++) t.getRect(bars.at(i)).bottom}, hasLength(1));
   });
 }

@@ -42,7 +42,9 @@ Buttons 52 high, radius 12, 16/600 (ghost 44). Outline button has white fill and
 - `AppPage(title|titleWidget, subtitle, actions, body, fab, footer, close)`: pushed screen = white 56 px bar with back button and 18/600 title. Tab root (cannot pop) = large 28/700 title on the page color; `subtitle` shows a small line above (Home date). `footer` pins an `AppBottomBar` (Save button); it sits on the keyboard when that is open, and goes on a screen too low for both (landscape). `close` shows an X in place of the back arrow, for a form.
 - `AppBottomBar(child)`: white bar with top rule.
 - `AboveKeyboard(builder)`: the part of a page above the keyboard, for a page that is not an `AppPage`.
-- `AppButton(label, onPressed, kind: primary|dark|outline|destructive|text|tint, icon, small, expand)`: full width, 52 high (small = 44).
+- `showBottomToast(toaster, toast, above)`: a message above the keyboard; `showToast` uses it for plain text.
+- `AppListRow(first, last, child)`: round corners for a list that is built row by row.
+- `AppButton(label, onPressed, kind: primary|dark|outline|destructive|text|destructiveText|tint, icon, small, expand)`: full width, 52 high (small = 44). No `onPressed`: dimmed.
 - `AppSegmented<T>(value, options: [(v,'Label')], onChanged)`: Sex / Goal toggle, options 44 high.
 - `AppUnderlineTabs<T>(value, options, onChanged)`: Diary / Stats and Routines / History tabs under a header.
 - `AppField(label, controller, unit, placeholder, keyboardType, inputFormatters, error)`: label above a 48 px input, optional unit at the end, `error` in red under it. A time as m:ss uses `mmssKeyboard` and `MmssFormatter`. For form validation use `ShadInputFormField`; it has the same look through the theme.

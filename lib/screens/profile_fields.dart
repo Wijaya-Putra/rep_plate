@@ -211,7 +211,8 @@ class AboutFields extends StatelessWidget {
             initialValue: draft.activity,
             minWidth: box.maxWidth,
             maxWidth: box.maxWidth,
-            selectedOptionBuilder: (context, a) => Text(a.label, overflow: TextOverflow.ellipsis),
+            selectedOptionBuilder: (context, a) =>
+                Text(a.label, style: AppText.input, maxLines: 1, overflow: TextOverflow.ellipsis),
             options: [for (final a in ActivityLevel.values) ShadOption(value: a, child: Text(a.label))],
             onChanged: (a) {
               draft.activity = a!;

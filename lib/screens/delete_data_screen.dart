@@ -133,14 +133,8 @@ class _DeleteDataScreenState extends State<DeleteDataScreen> {
     return AppPage(
       title: 'Delete data',
       footer: Column(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
-        SizedBox(
-          width: double.infinity,
-          height: 52,
-          child: ShadButton.destructive(
-            onPressed: _selected.isEmpty ? null : () => _run(all: false),
-            child: const Text('Delete selected'),
-          ),
-        ),
+        AppButton('Delete selected',
+            kind: AppButtonKind.destructive, onPressed: _selected.isEmpty ? null : () => _run(all: false)),
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _run(all: true),
@@ -172,9 +166,12 @@ class _DeleteDataScreenState extends State<DeleteDataScreen> {
                       baseline: TextBaseline.alphabetic,
                       child: GestureDetector(
                         onTap: () => pushScreen<void>(context, BackupScreen(app: widget.app)),
-                        child: Text('Export a backup',
-                            style: AppText.bodySmall.copyWith(
-                                fontSize: 14, height: 20 / 14, color: AppColors.destructiveInk, fontWeight: FontWeight.w600)),
+                        // The text around it already scales it.
+                        child: MediaQuery.withNoTextScaling(
+                          child: Text('Export a backup',
+                              style: AppText.bodySmall.copyWith(
+                                  fontSize: 14, height: 20 / 14, color: AppColors.destructiveInk, fontWeight: FontWeight.w600)),
+                        ),
                       ),
                     ),
                     const TextSpan(text: ' first.'),

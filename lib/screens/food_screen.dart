@@ -518,11 +518,15 @@ class _SkippedChip extends StatelessWidget {
   const _SkippedChip();
 
   @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(left: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(11)),
-        child: Text('Skipped', style: AppText.caption.copyWith(fontWeight: FontWeight.w600, color: AppColors.inkMuted)),
+  Widget build(BuildContext context) => MediaQuery.withNoTextScaling(
+        // The text around it already scales it.
+        child: Container(
+          margin: const EdgeInsets.only(left: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(11)),
+          child:
+              Text('Skipped', style: AppText.caption.copyWith(fontWeight: FontWeight.w600, color: AppColors.inkMuted)),
+        ),
       );
 }
 

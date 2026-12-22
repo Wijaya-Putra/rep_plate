@@ -27,10 +27,12 @@ String dayInSentence(DateTime d, DateTime now) {
   return word == 'Today' || word == 'Yesterday' ? word.toLowerCase() : word;
 }
 
-/// "85 g · 162 kcal" for a Serving of a Food with [per100g].
+/// "85 g · 162 kcal" for a Serving of a Food with [per100g]. The weight is exact, as the user typed it: "37.5 g".
 String servingLine(Serving s, Nutrients per100g) {
   final kcal = per100g[Nutrient.energyKcal];
-  return '${formatAmount(s.grams)} g · ${kcal == null ? 'N/A' : '${formatAmount(kcal * s.grams / 100)} kcal'}';
+  // Two decimals: the Serving of a logged entry comes from a division.
+  final grams = exactNumber(double.parse(s.grams.toStringAsFixed(2)));
+  return '$grams g · ${kcal == null ? 'N/A' : '${formatAmount(kcal * s.grams / 100)} kcal'}';
 }
 
 /// White "Delete ..." button at the end of an edit screen.

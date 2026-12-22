@@ -260,10 +260,13 @@ class StatsBars extends StatelessWidget {
                   height: 15,
                   child: OverflowBox(
                     maxWidth: 40,
-                    child: Text(
-                      // A month has no room for every day: it labels one day in seven.
-                      !month ? weekdayAbbrs[d.weekday - 1] : (i % 7 == 0 ? '${d.day}' : ''),
-                      style: TextStyle(fontSize: 11, color: d.isAfter(today) ? AppColors.placeholder : AppColors.inkMuted),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        // A month has no room for every day: it labels one day in seven.
+                        !month ? weekdayAbbrs[d.weekday - 1] : (i % 7 == 0 ? '${d.day}' : ''),
+                        style: TextStyle(fontSize: 11, color: d.isAfter(today) ? AppColors.placeholder : AppColors.inkMuted),
+                      ),
                     ),
                   ),
                 ),

@@ -193,6 +193,10 @@ ShadThemeData appTheme({int weekStartDay = DateTime.monday}) {
       constraints: const BoxConstraints(minHeight: 48),
       decoration: _box(AppColors.card, AppColors.border, AppRadius.input),
     ),
+    selectTheme: ShadSelectTheme(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      decoration: _box(AppColors.card, AppColors.border, AppRadius.input),
+    ),
     calendarTheme: ShadCalendarTheme(weekStartsOn: weekStartDay),
     primaryDialogTheme: _dialog,
     alertDialogTheme: _dialog,

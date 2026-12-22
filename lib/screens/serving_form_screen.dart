@@ -9,10 +9,13 @@ import 'ui.dart';
 
 /// Adds a Serving to [food], such as "1 potong = 25 g", or edits [serving]. Pops with the saved Serving.
 class ServingFormScreen extends StatefulWidget {
-  const ServingFormScreen({super.key, required this.app, required this.food, this.grams, this.serving});
+  const ServingFormScreen({super.key, required this.app, required this.food, this.per100g, this.grams, this.serving});
 
   final AppLayer app;
   final Food food;
+
+  /// Values that are typed in the Food form and not saved yet. Null: those of [food].
+  final Nutrients? per100g;
 
   /// Weight to start with, such as the amount typed on the Log food screen.
   final double? grams;
@@ -71,7 +74,7 @@ class _ServingFormScreenState extends State<ServingFormScreen> {
   @override
   Widget build(BuildContext context) {
     const gap = SizedBox(height: 14);
-    final kcal = widget.food.per100g[Nutrient.energyKcal];
+    final kcal = (widget.per100g ?? widget.food.per100g)[Nutrient.energyKcal];
     final g = parseNumber(_grams.text);
     final name = _name.text.trim();
     return AppPage(

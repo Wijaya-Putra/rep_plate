@@ -258,35 +258,38 @@ class _ReplaceExerciseState extends State<ReplaceExerciseScreen> {
       if (e.id != widget.logged.exercise.id) e,
   ];
 
-  Widget _row(Exercise e, {required bool on}) => Semantics(
+  Widget _row(Exercise e, {required bool on, required bool first, required bool last}) => Semantics(
     button: true,
     selected: on,
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => setState(() => _picked = e.id),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 60),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        decoration: const BoxDecoration(
-          color: AppColors.card,
-          border: Border(bottom: BorderSide(color: AppColors.divider)),
-        ),
-        child: Row(
-          spacing: 12,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(e.name, style: AppText.body),
-                  Text([?e.primaryMuscles.firstOrNull, ?e.equipment].map(capitalize).join(' · '),
-                      style: AppText.bodySmall),
-                ],
+      child: AppListRow(
+        first: first,
+        last: last,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 60),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          decoration: BoxDecoration(
+            color: on ? AppColors.selectedTint : AppColors.card,
+            border: last ? null : const Border(bottom: BorderSide(color: AppColors.divider)),
+          ),
+          child: Row(
+            spacing: 12,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(e.name, style: AppText.body),
+                    Text([?e.primaryMuscles.firstOrNull, ?e.equipment].map(capitalize).join(' · '),
+                        style: AppText.bodySmall),
+                  ],
+                ),
               ),
-            ),
-            Icon(on ? LucideIcons.circleDot : LucideIcons.circle,
-                size: 22, color: on ? AppColors.primary : AppColors.placeholder),
-          ],
+              if (on) const Icon(LucideIcons.check, size: 22, color: AppColors.primary),
+            ],
+          ),
         ),
       ),
     ),
@@ -350,7 +353,8 @@ class _ReplaceExerciseState extends State<ReplaceExerciseScreen> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               sliver: SliverList.builder(
                 itemCount: list.length,
-                itemBuilder: (context, i) => _row(list[i], on: list[i].id == picked),
+                itemBuilder: (context, i) =>
+                    _row(list[i], on: list[i].id == picked, first: i == 0, last: i == list.length - 1),
               ),
             ),
           ],
@@ -391,25 +395,29 @@ class ReorderExercisesScreen extends StatelessWidget {
                     if (i > 0) const CustomSemanticsAction(label: 'Move up'): () => move(i, i - 1),
                     if (i < list.length - 1) const CustomSemanticsAction(label: 'Move down'): () => move(i, i + 1),
                   },
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 56),
-                    padding: const EdgeInsets.only(left: 16),
-                    decoration: const BoxDecoration(
-                      color: AppColors.card,
-                      border: Border(bottom: BorderSide(color: AppColors.divider)),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(child: Text(list[i].exercise.name, style: AppText.body)),
-                        ReorderableDragStartListener(
-                          index: i,
-                          child: const SizedBox(
-                            width: 56,
-                            height: 56,
-                            child: Icon(LucideIcons.gripVertical, size: 22, color: AppColors.inkMuted),
+                  child: AppListRow(
+                    first: i == 0,
+                    last: i == list.length - 1,
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 56),
+                      padding: const EdgeInsets.only(left: 16),
+                      decoration: BoxDecoration(
+                        color: AppColors.card,
+                        border: i == list.length - 1 ? null : const Border(bottom: BorderSide(color: AppColors.divider)),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(child: Text(list[i].exercise.name, style: AppText.body)),
+                          ReorderableDragStartListener(
+                            index: i,
+                            child: const SizedBox(
+                              width: 56,
+                              height: 56,
+                              child: Icon(LucideIcons.gripVertical, size: 22, color: AppColors.inkMuted),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

@@ -208,12 +208,9 @@ class _ExerciseBrowserState extends State<ExerciseBrowser> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => widget.onTap(e),
-        // The clip makes the round corners: a border with two colors cannot be painted with a radius.
-        child: ClipRRect(
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(first ? AppRadius.card : 0),
-            bottom: Radius.circular(last ? AppRadius.card : 0),
-          ),
+        child: AppListRow(
+          first: first,
+          last: last,
           child: Container(
             constraints: const BoxConstraints(minHeight: 60),
             padding: EdgeInsets.fromLTRB(

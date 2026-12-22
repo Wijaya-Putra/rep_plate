@@ -331,4 +331,22 @@ void main() {
     await settle(tester);
     expect((await tester.runAsync(() => app.foodLog.entries(DateTime(2026, 12, 10))))!.single.grams, 200);
   });
+
+  testWidgets('with large text the Skipped label grows once, not twice', (t) async {
+    t.view.physicalSize = const Size(390, 1600);
+    t.view.devicePixelRatio = 1;
+    t.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    final app = AppLayer(AppDatabase(NativeDatabase.memory()));
+    addTearDown(() => t.runAsync(app.close));
+    await t.runAsync(() async {
+      final rice = await app.nutrition.addFood('Rice', FoodSource.label, {Nutrient.energyKcal: 200});
+      await app.foodLog.log(rice, grams: 100, at: DateTime(2026, 12, 10, 12), slot: 1);
+      await app.foodLog.skip(DateTime(2026, 12, 10), 2);
+    });
+    await t.pumpWidget(ShadApp(home: FoodTab(app: app, now: DateTime(2026, 12, 10))));
+    await settle(t);
+    expect(t.getRect(find.text('Skipped')).height, closeTo(12 * 1.5, 1));
+  });
 }

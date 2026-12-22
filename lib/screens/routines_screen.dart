@@ -353,6 +353,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
       close: true,
       actions: [
         ShadButton.ghost(
+          enabled: list != null,
           onPressed: list == null ? null : _save,
           child: const Text('Save', style: TextStyle(color: AppColors.primary, fontSize: 15)),
         ),

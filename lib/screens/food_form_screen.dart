@@ -139,11 +139,9 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
     if (!mounted || entries.isEmpty) return;
     setState(() => _added.addAll([for (final (id, foodId) in entries) (id: id, foodId: foodId, slot: slot)]));
     final toaster = ShadToaster.of(context);
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    toaster.show(ShadToast(
+    // Above the Done bar.
+    showBottomToast(toaster, above: 76, ShadToast(
       alignment: Alignment.bottomCenter,
-      // Above the Done bar, which sits on the keyboard when that is open.
-      offset: Offset(16, (keyboard > 0 ? keyboard : MediaQuery.viewPaddingOf(context).bottom) + 92),
       backgroundColor: AppColors.ink,
       border: ShadBorder.none,
       radius: BorderRadius.circular(14),
@@ -499,9 +497,13 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
     if (mounted) setState(() => _servings = s);
   }
 
+  /// The calories as typed, for the Serving sizes.
+  Nutrients get _typedEnergy => {Nutrient.energyKcal: ?parseNumber(_values[Nutrient.energyKcal]!.text)};
+
   /// Adds a Serving when [s] is null.
   Future<void> _editServing(Serving? s) async {
-    await pushScreen<Serving>(context, ServingFormScreen(app: widget.app, food: widget.food!, serving: s));
+    await pushScreen<Serving>(
+        context, ServingFormScreen(app: widget.app, food: widget.food!, per100g: _typedEnergy, serving: s));
     await _loadServings();
   }
 
@@ -661,8 +663,11 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
               const SizedBox(height: 8),
               AppGroup(children: [
                 for (final s in _servings)
-                  AppTile(
-                      title: s.name, subtitle: servingLine(s, widget.food!.per100g), onTap: () => _editServing(s)),
+                  ListenableBuilder(
+                    listenable: _values[Nutrient.energyKcal]!,
+                    builder: (context, _) =>
+                        AppTile(title: s.name, subtitle: servingLine(s, _typedEnergy), onTap: () => _editServing(s)),
+                  ),
                 AppTile(title: '+ Add serving', trailing: const SizedBox.shrink(), onTap: () => _editServing(null)),
               ]),
               const SizedBox(height: 12),

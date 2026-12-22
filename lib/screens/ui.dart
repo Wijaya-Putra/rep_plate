@@ -92,7 +92,8 @@ class AppPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final canPop = Navigator.of(context).canPop();
+    // The route of this page, not Navigator.canPop(): that is also true for a tab below a pushed screen.
+    final canPop = ModalRoute.canPopOf(context) ?? false;
     final header = canPop
         ? Container(
             height: 56,
@@ -196,7 +197,11 @@ class AppIconButton extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         label: tooltip,
         child: ShadIconButton.ghost(
-            width: 44, height: 44, icon: Icon(icon, size: 22, color: color ?? AppColors.ink), onPressed: onPressed),
+            width: 44,
+            height: 44,
+            icon: Icon(icon, size: 22, color: color ?? AppColors.ink),
+            enabled: onPressed != null,
+            onPressed: onPressed),
       );
 }
 
@@ -209,7 +214,30 @@ class AppLoading extends StatelessWidget {
 }
 
 void showToast(BuildContext context, String message) =>
-    ShadToaster.of(context).show(ShadToast(description: Text(message)));
+    showBottomToast(ShadToaster.of(context), ShadToast(description: Text(message)));
+
+/// Shows [toast] at the bottom, above the keyboard, and [above] higher when the page has a bar there.
+void showBottomToast(ShadToasterState toaster, ShadToast toast, {double above = 0}) =>
+    toaster.show(_AboveKeyboardToast(toast, above));
+
+/// The toaster ignores the keyboard. This toast keeps itself above it, also when it opens or closes later.
+class _AboveKeyboardToast extends ShadToast {
+  _AboveKeyboardToast(this.toast, this.above) : super(alignment: toast.alignment, duration: toast.duration);
+
+  final ShadToast toast;
+  final double above;
+
+  @override
+  State<ShadToast> createState() => _AboveKeyboardToastState();
+}
+
+class _AboveKeyboardToastState extends State<ShadToast> {
+  @override
+  Widget build(BuildContext context) {
+    final _AboveKeyboardToast(:toast, :above) = widget as _AboveKeyboardToast;
+    return Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom + above), child: toast);
+  }
+}
 
 /// Asks for confirmation; true when the user taps [confirm].
 Future<bool> confirmDialog(BuildContext context,
@@ -300,6 +328,25 @@ class AppGroup extends StatelessWidget {
             c,
           ],
         ]),
+      );
+}
+
+/// Round corners for the first and the last row of a list that is built row by row, so it looks like an [AppGroup].
+/// A clip, because a border with two colors cannot be painted with a radius.
+class AppListRow extends StatelessWidget {
+  const AppListRow({super.key, required this.first, required this.last, required this.child});
+
+  final bool first;
+  final bool last;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(first ? AppRadius.card : 0),
+          bottom: Radius.circular(last ? AppRadius.card : 0),
+        ),
+        child: child,
       );
 }
 
@@ -441,10 +488,11 @@ Widget bigNumber(String value, String unit,
       ),
     );
 
-/// Button kinds from the design: primary (blue), dark (ink), outline, destructive (red), text (no fill), tint (light blue).
-enum AppButtonKind { primary, dark, outline, destructive, text, tint }
+/// Button kinds from the design: primary (blue), dark (ink), outline, destructive (red), text (no fill),
+/// destructiveText (red, no fill), tint (light blue).
+enum AppButtonKind { primary, dark, outline, destructive, text, destructiveText, tint }
 
-/// Full-width 52 px button by default. [small] makes it 44 px high (inline).
+/// Full-width 52 px button by default. [small] makes it 44 px high (inline). Without [onPressed] it is dimmed.
 class AppButton extends StatelessWidget {
   const AppButton(this.label,
       {super.key, this.onPressed, this.kind = AppButtonKind.primary, this.icon, this.small = false, this.expand = true});
@@ -461,13 +509,18 @@ class AppButton extends StatelessWidget {
     final leading = icon == null ? null : Icon(icon, size: 20);
     final text = fitLabel(Text(label));
     final height = small ? 44.0 : null;
+    final on = onPressed != null; // ShadButton does not dim for a missing onPressed
     final w = switch (kind) {
-      AppButtonKind.primary => ShadButton(onPressed: onPressed, leading: leading, height: height, child: text),
-      AppButtonKind.dark => ShadButton.secondary(onPressed: onPressed, leading: leading, height: height, child: text),
-      AppButtonKind.outline => ShadButton.outline(onPressed: onPressed, leading: leading, height: height, child: text),
+      AppButtonKind.primary =>
+        ShadButton(enabled: on, onPressed: onPressed, leading: leading, height: height, child: text),
+      AppButtonKind.dark =>
+        ShadButton.secondary(enabled: on, onPressed: onPressed, leading: leading, height: height, child: text),
+      AppButtonKind.outline =>
+        ShadButton.outline(enabled: on, onPressed: onPressed, leading: leading, height: height, child: text),
       AppButtonKind.destructive =>
-        ShadButton.destructive(onPressed: onPressed, leading: leading, height: height, child: text),
+        ShadButton.destructive(enabled: on, onPressed: onPressed, leading: leading, height: height, child: text),
       AppButtonKind.tint => ShadButton(
+          enabled: on,
           onPressed: onPressed,
           leading: leading,
           height: height,
@@ -475,7 +528,15 @@ class AppButton extends StatelessWidget {
           hoverBackgroundColor: AppColors.primaryBarSoft,
           foregroundColor: AppColors.primaryDark,
           child: text),
-      AppButtonKind.text => ShadButton.ghost(onPressed: onPressed, leading: leading, child: text),
+      AppButtonKind.text => ShadButton.ghost(enabled: on, onPressed: onPressed, leading: leading, child: text),
+      AppButtonKind.destructiveText => ShadButton.ghost(
+          enabled: on,
+          onPressed: onPressed,
+          leading: leading,
+          foregroundColor: AppColors.destructive,
+          hoverForegroundColor: AppColors.destructive,
+          hoverBackgroundColor: AppColors.destructiveTint,
+          child: text),
     };
     return expand ? SizedBox(width: double.infinity, child: w) : w;
   }
@@ -681,9 +742,14 @@ Future<T?> showAppSheet<T>(BuildContext context, Widget Function(BuildContext) b
                         margin: const EdgeInsets.only(bottom: 14),
                         decoration: BoxDecoration(color: AppColors.handle, borderRadius: BorderRadius.circular(3)))),
                 // The padding is inside the scroll view, so that the fill of a selected row can reach the edges.
+                // The sheet is below the status bar. A grid, such as the one of ShadCalendar, would leave room for it.
                 Flexible(
-                    child: SingleChildScrollView(
-                        padding: const EdgeInsets.symmetric(horizontal: sheetPadding), child: builder(context))),
+                    child: MediaQuery.removePadding(
+                        context: context,
+                        removeTop: true,
+                        child: SingleChildScrollView(
+                            padding: const EdgeInsets.symmetric(horizontal: sheetPadding),
+                            child: Builder(builder: builder)))),
               ]),
             ),
           ),

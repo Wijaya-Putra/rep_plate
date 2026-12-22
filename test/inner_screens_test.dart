@@ -130,4 +130,23 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(AppBottomBar), findsOneWidget);
   });
+
+  testWidgets('the Servings of Edit food follow the typed calories and show the exact weight', (t) async {
+    final food = await app.nutrition.addFood('Tempe', FoodSource.label, {Nutrient.energyKcal: 500});
+    await app.nutrition.addServing(food, '1 potong', 37.5, weighed: true);
+    t.view.physicalSize = const Size(600, 3000);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(ShadApp(theme: appTheme(), home: FoodFormScreen(app: app, food: food), builder: appBuilder));
+    await t.pumpAndSettle();
+    expect(find.text('37.5 g · 188 kcal'), findsOneWidget);
+    await t.enterText(find.text('500'), '200');
+    await t.pumpAndSettle();
+    expect(find.text('37.5 g · 75 kcal'), findsOneWidget);
+    await t.tap(find.text('+ Add serving'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(EditableText).at(1), '50');
+    await t.pumpAndSettle();
+    expect(find.text('≈ 100 kcal'), findsOneWidget);
+  });
 }

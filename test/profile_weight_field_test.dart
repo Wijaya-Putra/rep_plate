@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rep_plate/design.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
@@ -145,5 +146,17 @@ void main() {
     expect(find.text('Protein stays the same. Fat and carbs follow your calories.'), findsOneWidget);
     expect(find.text('140 g'), findsOneWidget);
     expect(find.byType(EditableText), findsOneWidget, reason: 'only the Calorie Target has a field');
+  });
+
+
+  testWidgets('Activity level looks like the other fields', (tester) async {
+    await setUpApp(tester, []);
+    await tester.pumpWidget(ShadApp(theme: appTheme(), home: ProfileScreen(app: app, initial: man80)));
+    await settle(tester);
+    final select = find.descendant(of: find.byType(ShadSelect<ActivityLevel>), matching: find.byType(ShadDecorator)).first;
+    final input = find.descendant(of: find.widgetWithText(ShadInputFormField, 'Age'), matching: find.byType(ShadInput));
+    final box = find.descendant(of: input, matching: find.byType(ShadDecorator)).first;
+    expect(tester.getRect(select).height, tester.getRect(box).height);
+    expect(tester.widget<ShadDecorator>(select).decoration?.color, AppColors.card);
   });
 }
