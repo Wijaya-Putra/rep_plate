@@ -263,7 +263,7 @@ void main() {
       await t.tap(find.text('Tick all and finish'));
       await settle(t);
       expect(await saved(t, w), [60, 80, 85]);
-      expect(find.text('1,125 kg'), findsOneWidget);
+      expect(find.descendant(of: find.byType(WorkoutCompleteSheet), matching: find.text('1,125 kg')), findsOneWidget);
       final records = find.ancestor(of: find.text('Personal Records'), matching: find.byType(Column)).first;
       expect(find.descendant(of: records, matching: find.text('1')), findsOneWidget);
     });
