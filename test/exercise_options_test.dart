@@ -228,12 +228,12 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('the Custom row saves 1:45 and refuses 0:00 and text', (t) async {
+    testWidgets('the Custom row saves 1:45 and refuses 0:00 and a bad time', (t) async {
       final handle = t.ensureSemantics();
       final w = await open(t);
       await options(t);
       await tap(t, find.text('Rest Timer'));
-      for (final bad in ['0:00', 'abc']) {
+      for (final bad in ['0:00', '90']) {
         await t.enterText(find.descendant(of: find.byKey(const ValueKey('rest-custom')), matching: find.byType(EditableText)), bad);
         await tap(t, find.text('Done'));
         expect(find.text('Enter a time such as 1:45, above 0:00'), findsOneWidget);
