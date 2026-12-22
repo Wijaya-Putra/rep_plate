@@ -42,14 +42,15 @@ class Targets {
   /// The profile at the Current Weight.
   final Future<Profile?> Function() _profile;
 
-  Future<DailyTargets?> today() async => _compute(await _db.select(_db.targetOverrides).getSingleOrNull());
+  Future<DailyTargets?> today() async {
+    final (o, p) = await (_db.select(_db.targetOverrides).getSingleOrNull(), _profile()).wait;
+    return p == null ? null : targetsFor(p, o);
+  }
 
   /// The defaults from the profile and Goal, ignoring every override.
-  Future<DailyTargets?> suggested() => _compute(null);
-
-  Future<DailyTargets?> _compute(TargetOverrideRow? o) async {
+  Future<DailyTargets?> suggested() async {
     final p = await _profile();
-    return p == null ? null : targetsFor(p, o);
+    return p == null ? null : targetsFor(p);
   }
 
   /// Sets [target] by hand. A null [value] resets it to the default.

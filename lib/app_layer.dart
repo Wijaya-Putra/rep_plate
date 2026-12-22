@@ -196,8 +196,8 @@ class AppLayer extends ChangeNotifier {
 
   /// The profile at the Current Weight, for the targets.
   Future<Profile?> _profileNow() async {
-    final p = await profile();
-    return p?.withWeight(await currentWeightKg() ?? p.weightKg);
+    final (p, kg) = await (profile(), currentWeightKg()).wait;
+    return p?.withWeight(kg ?? p.weightKg);
   }
 
   Future<int?> calorieTarget() async => (await targets.today())?.kcal;
@@ -205,8 +205,11 @@ class AppLayer extends ChangeNotifier {
   /// Food stats of the month of [month].
   Future<FoodMonth> foodMonth(DateTime month, {required DateTime today}) async {
     final from = DateTime(month.year, month.month);
-    final days = await foodLog.month(from);
-    final burnt = await trainingStats.caloriesBurntByDay(from, DateTime(month.year, month.month + 1));
+    final (days, burnt, target) = await (
+      foodLog.month(from),
+      trainingStats.caloriesBurntByDay(from, DateTime(month.year, month.month + 1)),
+      calorieTarget(),
+    ).wait;
     return foodMonthOf(
       from,
       {
@@ -214,7 +217,7 @@ class AppLayer extends ChangeNotifier {
           dateOnly(d.day): d.totals[Nutrient.energyKcal]!.valueCount == 0 ? null : d.totals[Nutrient.energyKcal]!.sum,
       },
       burnt: burnt,
-      target: await calorieTarget(),
+      target: target,
       settings: await settings.read(),
       today: today,
     );
