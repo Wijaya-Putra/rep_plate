@@ -24,4 +24,12 @@ void main() {
     expect(_read('res/drawable/launch_background.xml'), contains('@drawable/ic_logo_foreground'));
     expect(File('android/app/src/main/res/drawable/ic_logo_foreground.xml').existsSync(), isTrue);
   });
+
+  test('the notification icon is one white drawable that a release build keeps', () {
+    expect(_read('res/drawable/ic_stat_notify.xml'), allOf(contains('#FFFFFF'), contains('<vector')));
+    expect(_read('res/raw/keep.xml'), contains('tools:keep="@drawable/ic_stat_notify"'));
+    for (final f in ['training/android_rest', 'review/android_review', 'reminders/android_reminder']) {
+      expect(File('lib/${f}_notifier.dart').readAsStringSync(), isNot(contains('ic_launcher')));
+    }
+  });
 }

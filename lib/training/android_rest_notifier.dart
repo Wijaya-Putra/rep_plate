@@ -3,6 +3,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../notification_icon.dart';
 import '../settings.dart';
 import 'rest_timer.dart';
 
@@ -36,7 +37,7 @@ class AndroidRestNotifier implements RestNotifier {
       // Android fixes the sound and vibration of a channel when it is created, so each choice has its own channel.
       notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails('rest_alert_${alert.name}', 'Rest end alert: ${alert.label}',
-              icon: '@mipmap/ic_launcher',
+              icon: notificationIcon,
               playSound: sound,
               sound: alarm ? const UriAndroidNotificationSound('content://settings/system/alarm_alert') : null,
               audioAttributesUsage: alarm ? AudioAttributesUsage.alarm : AudioAttributesUsage.notification,
