@@ -15,7 +15,7 @@ import 'workout_popups.dart';
 String _previous(WorkoutSet s) => [
   if (s.weightKg != null) formatKg(s.weightKg!),
   if (s.reps != null) '${s.reps}',
-  if (s.durationSeconds != null) '${s.durationSeconds! ~/ 60} min',
+  if (s.durationSeconds != null) setTimeText(s.durationSeconds),
   if (s.distanceKm != null) '${exactNumber(s.distanceKm!)} km',
 ].join(' × ');
 
@@ -43,7 +43,7 @@ List<SetColumn> setColumns(ExerciseType t) {
         width: 64,
       ),
     if (t.hasReps) (label: 'REPS', flex: 20, width: 56),
-    if (t.hasDuration) (label: 'MIN', flex: 22, width: 64),
+    if (t.hasDuration) (label: 'TIME', flex: 22, width: 64),
     if (t.hasDistance) (label: 'KM', flex: 22, width: 64),
   ];
   // One field only: it takes the share of two, so the row keeps its width.
@@ -641,20 +641,17 @@ class _SetRow extends StatefulWidget {
 class _SetRowState extends State<_SetRow> {
   late final _weight = TextEditingController(text: plainNumber(widget.set.weightKg));
   late final _reps = TextEditingController(text: plainNumber(widget.set.reps));
-  late final _minutes = TextEditingController(
-    text: plainNumber(
-      widget.set.durationSeconds == null
-          ? null
-          : widget.set.durationSeconds! / 60,
-    ),
-  );
+  late final _time = TextEditingController(text: setTimeText(widget.set.durationSeconds));
+
+  /// The last good time. It stays stored while the text is half typed or bad.
+  late int? _seconds = widget.set.durationSeconds;
   late final _distance = TextEditingController(
     text: plainNumber(widget.set.distanceKm),
   );
 
   @override
   void dispose() {
-    for (final c in [_weight, _reps, _minutes, _distance]) {
+    for (final c in [_weight, _reps, _time, _distance]) {
       c.dispose();
     }
     super.dispose();
@@ -662,15 +659,13 @@ class _SetRowState extends State<_SetRow> {
 
   void _save([SetType? type]) {
     final t = widget.type;
-    final minutes = parseNumber(_minutes.text);
+    _seconds = parseSetTime(_time.text) ?? _seconds;
     widget.onSave(
       widget.set.id,
       type: type ?? widget.set.type,
       weightKg: t.hasWeight ? parseNumber(_weight.text) : null,
       reps: t.hasReps ? int.tryParse(_reps.text.trim()) : null,
-      durationSeconds: t.hasDuration && minutes != null
-          ? (minutes * 60).round()
-          : null,
+      durationSeconds: t.hasDuration && _time.text.trim().isNotEmpty ? _seconds : null,
       distanceKm: t.hasDistance ? parseNumber(_distance.text) : null,
     );
   }
@@ -693,17 +688,17 @@ class _SetRowState extends State<_SetRow> {
     final s = widget.set;
     final p = widget.previous;
     final fields = [
-      if (widget.type.hasWeight) (_weight, p?.weightKg, 'Weight', true),
+      if (widget.type.hasWeight) (_weight, plainNumber(p?.weightKg), 'Weight', true),
       if (widget.type.hasReps)
-        (_reps, s.targetMaxReps == null ? p?.reps : null, 'Reps', false),
-      if (widget.type.hasDuration)
         (
-          _minutes,
-          p?.durationSeconds == null ? null : p!.durationSeconds! / 60,
-          'Minutes',
-          true,
+          _reps,
+          s.targetMaxReps == null ? plainNumber(p?.reps) : '${s.targetMinReps}-${s.targetMaxReps}',
+          'Reps',
+          false,
         ),
-      if (widget.type.hasDistance) (_distance, p?.distanceKm, 'Distance', true),
+      if (widget.type.hasDuration)
+        (_time, p?.durationSeconds == null ? 'm:ss' : setTimeText(p!.durationSeconds), 'Time', false),
+      if (widget.type.hasDistance) (_distance, plainNumber(p?.distanceKm), 'Distance', true),
     ];
     final name = s.type == SetType.warmUp
         ? 'warm-up'
@@ -766,13 +761,16 @@ class _SetRowState extends State<_SetRow> {
                 child: NumInput(
                   controller: f.$1,
                   label: '${f.$3}, set $_mark',
-                  placeholder: f.$1 == _reps && s.targetMaxReps != null
-                      ? '${s.targetMinReps}-${s.targetMaxReps}'
-                      : plainNumber(f.$2),
+                  placeholder: f.$2,
                   width: widget.columns[i].width,
                   decimal: f.$4,
+                  time: f.$1 == _time,
                   filled: !s.done,
                   onChanged: _save,
+                  // Left empty: the old time is gone for good.
+                  onLeave: () {
+                    if (_time.text.trim().isEmpty) _seconds = null;
+                  },
                 ),
               ),
             ),
@@ -812,6 +810,7 @@ class _SetRowState extends State<_SetRow> {
 
 /// A number field of a Set row, also used by the Routine editor. Tap focuses it and shows a number keyboard.
 /// The placeholder is the value of the same Set in the last Workout.
+/// A [time] is typed as m:ss. Bad text turns red and shows a message when the user leaves the field.
 class NumInput extends StatefulWidget {
   const NumInput({
     super.key,
@@ -820,9 +819,11 @@ class NumInput extends StatefulWidget {
     required this.placeholder,
     this.width,
     this.height = 36,
-    required this.decimal,
+    this.decimal = false,
+    this.time = false,
     required this.filled,
     required this.onChanged,
+    this.onLeave,
   });
 
   final TextEditingController controller;
@@ -831,8 +832,12 @@ class NumInput extends StatefulWidget {
   final double? width;
   final double height;
   final bool decimal;
+  final bool time;
   final bool filled;
   final VoidCallback onChanged;
+
+  /// Called when the field loses the focus.
+  final VoidCallback? onLeave;
 
   @override
   State<NumInput> createState() => _NumInputState();
@@ -840,6 +845,21 @@ class NumInput extends StatefulWidget {
 
 class _NumInputState extends State<NumInput> {
   final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_focusChanged);
+  }
+
+  void _focusChanged() {
+    if (!mounted) return;
+    if (!_focus.hasFocus) {
+      widget.onLeave?.call();
+      if (widget.time && !isSetTime(widget.controller.text)) showToast(context, setTimeMessage);
+    }
+    setState(() {}); // the color of a bad time
+  }
 
   @override
   void dispose() {
@@ -863,6 +883,11 @@ class _NumInputState extends State<NumInput> {
       fontWeight: FontWeight.w600,
       color: AppColors.ink,
     );
+    // A time such as 60:00 must fit a narrow column, so its text grows less.
+    final scaler = widget.time
+        ? MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2)
+        : MediaQuery.textScalerOf(context);
+    final bad = widget.time && !_focus.hasFocus && !isSetTime(widget.controller.text);
     return Semantics(
       label: widget.label,
       textField: true,
@@ -885,6 +910,7 @@ class _NumInputState extends State<NumInput> {
                 builder: (context, _) => widget.controller.text.isEmpty
                     ? Text(
                         widget.placeholder,
+                        textScaler: scaler,
                         style: style.copyWith(color: AppColors.placeholder),
                       )
                     : const SizedBox.shrink(),
@@ -892,18 +918,20 @@ class _NumInputState extends State<NumInput> {
               EditableText(
                 controller: widget.controller,
                 focusNode: _focus,
-                style: style,
+                style: bad ? style.copyWith(color: AppColors.destructive) : style,
+                textScaler: scaler,
                 cursorColor: AppColors.primary,
                 backgroundCursorColor: AppColors.border,
                 selectionColor: AppColors.primary.withValues(alpha: 0.25),
                 textAlign: TextAlign.center,
                 maxLines: 1,
-                keyboardType: TextInputType.numberWithOptions(
-                  decimal: widget.decimal,
-                ),
+                // The date and time keyboard of Android has a colon.
+                keyboardType: widget.time
+                    ? TextInputType.datetime
+                    : TextInputType.numberWithOptions(decimal: widget.decimal),
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(
-                    RegExp(widget.decimal ? r'[0-9.,]' : r'[0-9]'),
+                    RegExp(widget.time ? r'[0-9:]' : widget.decimal ? r'[0-9.,]' : r'[0-9]'),
                   ),
                 ],
                 onChanged: (_) => widget.onChanged(),

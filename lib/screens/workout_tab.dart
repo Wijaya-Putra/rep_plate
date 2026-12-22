@@ -328,7 +328,7 @@ class RoutineDetailScreen extends StatelessWidget {
       'SET',
       if (t.hasWeight) 'KG',
       if (t.hasReps) 'REPS',
-      if (t.hasDuration) 'MIN',
+      if (t.hasDuration) 'TIME',
       if (t.hasDistance) 'KM',
     ];
     Widget grid(
@@ -413,7 +413,7 @@ class RoutineDetailScreen extends StatelessWidget {
                 if (t.hasDuration)
                   s.durationSeconds == null
                       ? '-'
-                      : '${plainNumber(s.durationSeconds! / 60)} min',
+                      : setTimeText(s.durationSeconds),
                 if (t.hasDistance)
                   s.distanceKm == null
                       ? '-'

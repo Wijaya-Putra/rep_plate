@@ -114,7 +114,7 @@ void main() {
     await tap(t, find.bySemanticsLabel('Edit workout'));
     // Name, Duration, weight, reps, Calories Burnt.
     await t.enterText(find.byType(EditableText).at(0), 'Chest');
-    await t.enterText(find.byType(EditableText).at(1), '45');
+    await t.enterText(find.byType(EditableText).at(1), '45:00');
     await t.enterText(find.byType(EditableText).at(2), '85');
     await tap(t, find.text('+ Add Set'));
     await tap(t, find.text('Save'));
