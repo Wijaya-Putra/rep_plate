@@ -312,7 +312,7 @@ class _EntryScreenState extends State<EntryScreen> {
   }
 
   Future<void> _pickSlot() async {
-    final id = await pickOne<int>(context, 'Meal Slot', [for (final s in _slotList) (s.id, s.name)]);
+    final id = await pickOne<int>(context, 'Meal Slot', [for (final s in _slotList) (s.id, s.name)], selected: _slot);
     if (id != null) setState(() => _slot = id);
   }
 

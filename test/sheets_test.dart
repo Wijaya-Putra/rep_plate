@@ -32,6 +32,30 @@ void main() {
     expect(result, 'n');
   });
 
+  testWidgets('the selected row has the check and the light blue fill, and screen readers hear it', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _open(tester, (c) => showOptionSheet<String>(c,
+        title: 'Set type', options: const [('n', 'Normal'), ('w', 'Warm-up'), ('remove', 'Remove Set')], selected: 'w'));
+    Finder fill(String v) => find.descendant(
+        of: find.byKey(ValueKey('sheet-option-$v')),
+        matching: find.byWidgetPredicate((w) => w is ColoredBox && w.color == AppColors.selectedTint));
+    expect(fill('w'), findsOneWidget);
+    expect(fill('n'), findsNothing);
+    expect(tester.getSize(fill('w')), Size(tester.view.physicalSize.width / tester.view.devicePixelRatio, 58));
+    expect(tester.getSemantics(find.text('Warm-up')), isSemantics(isButton: true, hasSelectedState: true, isSelected: true));
+    expect(tester.getSemantics(find.text('Normal')), isSemantics(isButton: true, hasSelectedState: true, isSelected: false));
+    expect(tester.getSemantics(find.text('Remove Set')), isSemantics(isButton: true, hasSelectedState: false));
+    semantics.dispose();
+  });
+
+  testWidgets('a sheet of actions shows no selection', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _open(tester, (c) => pickOne<String>(c, 'Bench Press', const [('up', 'Move up'), ('remove', 'Remove Exercise')]));
+    expect(find.byIcon(LucideIcons.check), findsNothing);
+    expect(tester.getSemantics(find.text('Move up')), isSemantics(isButton: true, hasSelectedState: false));
+    semantics.dispose();
+  });
+
   testWidgets('confirm sheet has title, primary button and Cancel; both return a bool', (tester) async {
     bool? result;
     await _open(tester, (c) async {

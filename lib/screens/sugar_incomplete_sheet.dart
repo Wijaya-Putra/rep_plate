@@ -59,19 +59,19 @@ class _SugarIncompleteState extends State<_SugarIncomplete> {
   Future<void> _addToDeleted(FoodLogEntry e) async {
     final text = await showInputSheet(context,
         title: 'Sugar in ${e.foodName}',
-        label: 'Grams per 100 g. This Food was deleted, so its logged entries with this name get it.',
+        label: 'Grams per 100 g. This food was deleted, so its logged entries with this name get it.',
         keyboardType: decimalKeyboard,
         validator: (s) => (parseNumber(s) ?? -1) < 0 ? 'Enter a number of 0 or more' : null);
     if (text != null) await app.foodLog.addSugarToEntries(e, parseNumber(text)!);
   }
 
-  /// "These Foods and Quick Adds have no sugar value. They count as 0 g in your total."
+  /// "These foods and Quick Adds have no sugar value. They count as 0 g in your total."
   String get _text {
     final foods = _sugar.foods.length, quick = _sugar.quickAdds;
     if (foods + quick == 1) {
-      return 'This ${foods == 1 ? 'Food' : 'Quick Add'} has no sugar value. It counts as 0 g in your total.';
+      return 'This ${foods == 1 ? 'food' : 'Quick Add'} has no sugar value. It counts as 0 g in your total.';
     }
-    final what = [if (foods > 0) 'Foods', if (quick > 0) 'Quick Adds'].join(' and ');
+    final what = [if (foods > 0) 'foods', if (quick > 0) 'Quick Adds'].join(' and ');
     return 'These $what have no sugar value. They count as 0 g in your total.';
   }
 

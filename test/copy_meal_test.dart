@@ -130,7 +130,7 @@ void main() {
   testWidgets('no copy when the last days have no food', (tester) async {
     await open(tester);
     await tap(tester, find.bySemanticsLabel('Dinner options'));
-    expect(find.text('No Food in the last 30 days'), findsOneWidget);
+    expect(find.text('No food in the last 30 days'), findsOneWidget);
     await tap(tester, find.text('Copy a meal into Dinner'));
     expect(find.text('Copy a meal'), findsNothing);
     expect(find.text('Copy a meal into Dinner'), findsOneWidget); // the sheet stays
@@ -160,7 +160,7 @@ void main() {
     await open(tester);
     await tap(tester, find.bySemanticsLabel('Lunch options'));
     expect(find.text('Fri 11 Dec'), findsOneWidget);
-    expect(find.text('1 Food · Quick Adds are left out'), findsOneWidget);
+    expect(find.text('1 food · Quick Adds are left out'), findsOneWidget);
 
     await tap(tester, find.text('Save as Saved Meal'));
     expect(find.text('New Saved Meal'), findsOneWidget);

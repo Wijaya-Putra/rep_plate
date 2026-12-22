@@ -90,7 +90,7 @@ class _TargetsScreenState extends State<TargetsScreen> {
                 AppCard(
                   padding: const EdgeInsets.all(16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Suggested from your profile and Goal', style: AppText.label),
+                    const Text('Suggested from your profile and goal', style: AppText.label),
                     const SizedBox(height: 4),
                     Text.rich(TextSpan(
                       style: AppText.stat.copyWith(fontSize: 44, height: 46 / 44),
@@ -118,7 +118,7 @@ class _TargetsScreenState extends State<TargetsScreen> {
                         height: 44,
                         margin: const EdgeInsets.only(top: 6),
                         alignment: Alignment.centerLeft,
-                        child: Text('Change profile or Goal',
+                        child: Text('Change profile or goal',
                             style: AppText.cardTitle.copyWith(fontSize: 14, color: AppColors.primary)),
                       ),
                     ),

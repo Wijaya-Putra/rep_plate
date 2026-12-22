@@ -55,7 +55,7 @@ class WeightScreen extends StatelessWidget {
                     const Text('No Weight Entries yet',
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
                     const SizedBox(height: 8),
-                    const Text('Log your weight to see the 7-day average and your progress toward your Goal.',
+                    const Text('Log your weight to see the 7-day average and your progress toward your goal.',
                         style: TextStyle(fontSize: 14, height: 20 / 14, color: AppColors.inkMuted),
                         textAlign: TextAlign.center),
                   ]),

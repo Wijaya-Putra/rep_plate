@@ -29,8 +29,9 @@ class SettingsScreen extends StatelessWidget {
     if (alert != null) await app.settings.save(restEndAlert: alert);
   }
 
-  Future<void> _pickDay(BuildContext context) async {
-    final day = await pickOne(context, 'First day of the week', [for (final (i, d) in weekdayNames.indexed) (i + 1, d)]);
+  Future<void> _pickDay(BuildContext context, int current) async {
+    final day = await pickOne(context, 'First day of the week', [for (final (i, d) in weekdayNames.indexed) (i + 1, d)],
+        selected: current);
     if (day != null) await app.settings.save(weekStartDay: day);
   }
 
@@ -60,7 +61,8 @@ class SettingsScreen extends StatelessWidget {
     if (day == null || !context.mounted) return;
     if (day) {
       final picked =
-          await pickOne(context, 'Reminder day', [for (final (i, d) in weekdayNames.indexed) (i + 1, d)]);
+          await pickOne(context, 'Reminder day', [for (final (i, d) in weekdayNames.indexed) (i + 1, d)],
+              selected: s.weightReminderDay);
       if (picked != null) await app.settings.save(weightReminderDay: picked);
     } else {
       final minute = await _pickMinute(context, s.weightReminderMinute);
@@ -125,7 +127,7 @@ class SettingsScreen extends StatelessWidget {
                 AppTile(
                     title: 'First day of the week',
                     subtitle: weekdayNames[s.weekStartDay - 1],
-                    onTap: () => _pickDay(context)),
+                    onTap: () => _pickDay(context, s.weekStartDay)),
               ]),
               const SizedBox(height: 6),
               const AppSectionLabel('Reminders'),

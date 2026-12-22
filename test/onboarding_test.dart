@@ -110,7 +110,7 @@ void main() {
     await type(tester, 'Weight', '80');
     await tap(tester, 'Next');
 
-    expect(find.text("What's your Goal?"), findsOneWidget);
+    expect(find.text("What's your goal?"), findsOneWidget);
     // BMR 1780 x 1.55 = 2759, minus 0.5 kg per week (550).
     expect(find.textContaining('2,209', findRichText: true), findsOneWidget);
     expect(find.textContaining('Protein 160 g'), findsOneWidget);

@@ -60,7 +60,10 @@ void main() {
     expect(find.text('93 kg'), findsOneWidget); // 80 x (1 + 5 / 30)
     expect(find.text('2'), findsOneWidget);
     expect(find.text('kg · last 2'), findsOneWidget);
-    expect(find.bySemanticsLabel('Top set weight went from 77.5 kg to 80 kg over 2 sessions'), findsOneWidget);
+    expect(find.text('Workouts'), findsOneWidget);
+    expect(find.text('Recent workouts'), findsOneWidget);
+    expect(find.textContaining(RegExp('sessions', caseSensitive: false)), findsNothing);
+    expect(find.bySemanticsLabel('Top set weight went from 77.5 kg to 80 kg over 2 workouts'), findsOneWidget);
     expect(find.text('Wed 9 Dec · Upper body'), findsOneWidget);
     expect(find.text('60×8 · 80×5'), findsOneWidget);
     expect(find.text('Wed 2 Dec · Push day'), findsOneWidget);
@@ -81,7 +84,7 @@ void main() {
   testWidgets('Exercise screen without Workouts says so', (t) async {
     final plank = (await t.runAsync(() => app.training.createExercise(name: 'My plank', type: ExerciseType.duration)))!;
     await show(t, ExerciseDetailScreen(app: app, exercise: plank));
-    expect(find.text('No sessions yet'), findsOneWidget);
+    expect(find.text('No workouts yet'), findsOneWidget);
     await t.tap(find.text('Records'));
     await t.pump();
     expect(find.text('No records yet'), findsOneWidget);

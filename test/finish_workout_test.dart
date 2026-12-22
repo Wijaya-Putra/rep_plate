@@ -183,7 +183,7 @@ void main() {
       final w = await open(t);
       await t.tap(find.text('Finish'));
       await settle(t);
-      expect(find.text("2 Sets aren't ticked"), findsOneWidget);
+      expect(find.text("2 sets aren't ticked"), findsOneWidget);
       await t.tap(find.text('Keep going'));
       await settle(t);
       expect((await t.runAsync(app.workoutLog.activeWorkout))?.id, w);
@@ -299,7 +299,7 @@ void main() {
 
       await option('Discard workout');
       expect(find.text('Discard this workout?'), findsOneWidget);
-      expect(find.text("12 minutes and 1 ticked Set will be lost. This can't be undone."), findsOneWidget);
+      expect(find.text("12 minutes and 1 ticked set will be lost. This can't be undone."), findsOneWidget);
       await t.tap(find.text('Keep going'));
       await settle(t);
       expect(await t.runAsync(app.workoutLog.activeWorkout), isNotNull);

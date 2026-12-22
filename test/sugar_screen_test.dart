@@ -122,7 +122,7 @@ void main() {
     });
     await tester.pumpWidget(ShadApp(home: FoodTab(app: app, now: noon)));
     await settle(tester);
-    expect(find.text('Sugar incomplete · 1 Food has no sugar value'), findsOneWidget);
+    expect(find.text('Sugar incomplete · 1 food has no sugar value'), findsOneWidget);
     expect(rich('Breakfast · 340 kcal · 0 g sugar · 1 N/A'), findsOneWidget);
     expect(find.text('0 g'), findsOneWidget); // the sugar of the day
     expect(find.text('N/A'), findsNWidgets(3)); // carbs, protein and fat have no value at all
@@ -132,11 +132,11 @@ void main() {
       await app.foodLog.log(tempe, grams: 100, at: noon, slot: 1);
     });
     await settle(tester);
-    expect(find.text('Sugar incomplete · 2 Foods have no sugar value'), findsOneWidget);
+    expect(find.text('Sugar incomplete · 2 foods have no sugar value'), findsOneWidget);
 
     await tester.runAsync(() => app.foodLog.quickAdd('', {Nutrient.energyKcal: 500}, at: noon, slot: 2));
     await settle(tester);
-    expect(find.text('Sugar incomplete · 2 Foods and 1 Quick Add have no sugar value'), findsOneWidget);
+    expect(find.text('Sugar incomplete · 2 foods and 1 Quick Add have no sugar value'), findsOneWidget);
   });
 
   testWidgets('Sugar incomplete sheet: lists the day, and Add sugar opens the Food or Quick Add form', (tester) async {
@@ -163,7 +163,7 @@ void main() {
 
     await tap(find.textContaining('Sugar incomplete ·'));
     expect(find.text('Sugar incomplete'), findsOneWidget);
-    expect(find.text('These Foods and Quick Adds have no sugar value. They count as 0 g in your total.'), findsOneWidget);
+    expect(find.text('These foods and Quick Adds have no sugar value. They count as 0 g in your total.'), findsOneWidget);
     for (final (name, line) in [
       ('Nasi uduk', 'Breakfast · TKPI'),
       ('Tempe goreng', 'Lunch · TKPI'),

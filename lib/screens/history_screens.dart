@@ -102,7 +102,7 @@ class WorkoutHistoryList extends StatelessWidget {
         builder: (context, snapshot) {
           final all = snapshot.data;
           if (all == null) return const AppLoading();
-          if (all.isEmpty) return const Center(child: Text('No finished Workouts yet'));
+          if (all.isEmpty) return const Center(child: Text('No finished workouts yet'));
           final today = now ?? DateTime.now();
           final months = <DateTime, List<RecentWorkout>>{};
           for (final r in all) {
@@ -225,7 +225,7 @@ class WorkoutDetailScreen extends StatelessWidget {
               ],
               const SizedBox(height: 10),
               Text(
-                  'Weights in kg × reps. Warm-up Sets left out of volume.'
+                  'Weights in kg × reps. Warm-up sets left out of volume.'
                   '${kcal == null ? '' : ' ${thousands(kcal)} kcal burnt.'}',
                   style: AppText.caption),
             ]),
@@ -358,7 +358,7 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
 
   Future<void> _delete() async {
     final ok = await confirmDialog(context,
-        title: 'Delete this Workout?', body: 'Its Sets are deleted too.', confirm: 'Delete', destructive: true);
+        title: 'Delete this workout?', body: 'Its sets are deleted too.', confirm: 'Delete', destructive: true);
     if (!ok || !mounted) return;
     final navigator = Navigator.of(context);
     await app.workoutLog.deleteWorkout(widget.workoutId);
@@ -391,7 +391,7 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
   }
 
   Future<void> _setType(_DraftSet s) async {
-    final type = await pickOne<SetType>(context, 'Set type', [for (final t in SetType.values) (t, t.label)]);
+    final type = await pickOne<SetType>(context, 'Set type', [for (final t in SetType.values) (t, t.label)], selected: s.type);
     if (type != null && mounted) setState(() => s.type = type);
   }
 

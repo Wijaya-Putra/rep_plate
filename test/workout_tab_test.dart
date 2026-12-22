@@ -52,9 +52,9 @@ void main() {
     (t) async {
       await open(t, (a) => WorkoutTab(app: a));
       expect(find.text('Start Empty Workout'), findsOneWidget);
-      expect(find.text('Create your first Routine'), findsOneWidget);
+      expect(find.text('Create your first routine'), findsOneWidget);
       expect(find.text('Browse exercises'), findsOneWidget);
-      expect(find.text('No Routines yet'), findsOneWidget);
+      expect(find.text('No routines yet'), findsOneWidget);
     },
   );
 
@@ -71,7 +71,7 @@ void main() {
       final app = await open(t, (a) => WorkoutTab(app: a), routine: true);
       expect(find.text('Push Day'), findsOneWidget);
       expect(find.textContaining('Barbell Bench Press'), findsOneWidget);
-      expect(find.text('No Routines yet'), findsNothing);
+      expect(find.text('No routines yet'), findsNothing);
       await t.tap(find.text('Start Routine'));
       await settle(t);
       expect(find.byType(WorkoutScreen), findsOneWidget);
@@ -84,7 +84,7 @@ void main() {
     t,
   ) async {
     final app = await open(t, (a) => WorkoutTab(app: a));
-    await t.tap(find.text('Create your first Routine'));
+    await t.tap(find.text('Create your first routine'));
     await t.pumpAndSettle();
     await t.enterText(find.byType(EditableText), 'Legs');
     await t.tap(find.text('Save'));
@@ -142,7 +142,7 @@ void main() {
     final app = await open(t, (a) => WorkoutTab(app: a), routine: true);
     await t.tap(find.byIcon(LucideIcons.ellipsis));
     await settle(t);
-    expect(find.text('1 exercise · 3 Sets'), findsOneWidget);
+    expect(find.text('1 exercise · 3 sets'), findsOneWidget);
     await t.tap(find.text('Duplicate'));
     await settle(t);
     expect((await routines(t, app)).map((r) => r.name), ['Push Day', 'Push Day copy']);
@@ -287,7 +287,7 @@ void main() {
 
   testWidgets('New Routine asks a name, then opens the editor', (t) async {
     final app = await open(t, (a) => WorkoutTab(app: a));
-    await t.tap(find.text('Create your first Routine'));
+    await t.tap(find.text('Create your first routine'));
     await settle(t);
     await t.enterText(find.byType(EditableText).last, 'Pull Day');
     await t.tap(find.text('Save'));
@@ -298,7 +298,7 @@ void main() {
 
   testWidgets('New Routine closed without Save leaves no Routine', (t) async {
     final app = await open(t, (a) => WorkoutTab(app: a));
-    await t.tap(find.text('Create your first Routine'));
+    await t.tap(find.text('Create your first routine'));
     await settle(t);
     await t.enterText(find.byType(EditableText).last, 'Pull Day');
     await t.tap(find.text('Save'));

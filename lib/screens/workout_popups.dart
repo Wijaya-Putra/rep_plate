@@ -25,9 +25,9 @@ Future<bool?> askUnticked(BuildContext context, int count) => _ask<bool?>(
   icon: LucideIcons.triangleAlert,
   color: AppColors.warningDeep,
   tint: AppColors.warningTint,
-  title: count == 1 ? "1 Set isn't ticked" : "$count Sets aren't ticked",
+  title: count == 1 ? "1 set isn't ticked" : "$count sets aren't ticked",
   body:
-      "Unticked Sets aren't saved. Tick the ones you did, or finish without them.",
+      "Unticked sets aren't saved. Tick the ones you did, or finish without them.",
   choices: const [
     (true, 'Tick all and finish', AppButtonKind.primary),
     (false, 'Finish without them', AppButtonKind.outline),
@@ -49,7 +49,7 @@ Future<bool> confirmDiscard(BuildContext context, Workout w) async {
     tint: AppColors.destructiveTint,
     title: 'Discard this workout?',
     body:
-        "${count(minutes, 'minute')} and ${count(ticked, 'ticked Set')} will be lost. This can't be undone.",
+        "${count(minutes, 'minute')} and ${count(ticked, 'ticked set')} will be lost. This can't be undone.",
     choices: const [
       (true, 'Discard workout', AppButtonKind.destructive),
       (false, 'Keep going', AppButtonKind.text),

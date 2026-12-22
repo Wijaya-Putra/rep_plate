@@ -320,7 +320,7 @@ class _ReplaceExerciseState extends State<ReplaceExerciseScreen> {
                     TextSpan(children: [
                       const TextSpan(text: 'Replacing '),
                       TextSpan(text: widget.logged.exercise.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                      const TextSpan(text: '. Ticked Sets are kept.'),
+                      const TextSpan(text: '. Ticked sets are kept.'),
                     ]),
                     style: AppText.bodySmall.copyWith(fontSize: 14),
                   ),

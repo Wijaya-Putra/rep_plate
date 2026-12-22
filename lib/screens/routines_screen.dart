@@ -27,7 +27,7 @@ Future<void> showRoutineOptions(BuildContext context, AppLayer app, Routine r) a
       children: [
         Text(r.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         const SizedBox(height: 2),
-        Text('${countOf(r.exercises.length, 'exercise', 'exercises')} · ${countOf(sets, 'Set', 'Sets')}',
+        Text('${countOf(r.exercises.length, 'exercise', 'exercises')} · ${countOf(sets, 'set', 'sets')}',
             style: AppText.bodySmall.copyWith(fontSize: 14)),
         const SizedBox(height: 8),
         row('edit', LucideIcons.pencil, 'Edit Routine'),
@@ -54,7 +54,7 @@ Future<void> showRoutineOptions(BuildContext context, AppLayer app, Routine r) a
 Future<bool> confirmDeleteRoutine(BuildContext context, String name) => showAlertPopup(context,
     icon: popupTrash,
     title: 'Delete $name?',
-    body: 'The Routine is removed. Workouts you already logged with it stay in your history.',
+    body: 'The routine is removed. Workouts you already logged with it stay in your history.',
     confirm: 'Delete Routine',
     destructive: true);
 
@@ -447,7 +447,8 @@ class _TargetSetRowState extends State<_TargetSetRow> {
   }
 
   Future<void> _chooseType() async {
-    final type = await pickOne<SetType>(context, 'Set type', [for (final s in SetType.values) (s, s.label)]);
+    final type = await pickOne<SetType>(context, 'Set type', [for (final s in SetType.values) (s, s.label)],
+        selected: widget.set.type);
     if (type != null && mounted) widget.onTypeChanged(type);
   }
 

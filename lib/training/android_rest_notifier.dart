@@ -31,7 +31,7 @@ class AndroidRestNotifier implements RestNotifier {
     await _plugin.zonedSchedule(
       id: _id,
       title: 'Rest is over',
-      body: 'Start your next Set.',
+      body: 'Start your next set.',
       scheduledDate: tz.TZDateTime.from(at, tz.local),
       // Android fixes the sound and vibration of a channel when it is created, so each choice has its own channel.
       notificationDetails: NotificationDetails(

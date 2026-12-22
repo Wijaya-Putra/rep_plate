@@ -247,7 +247,7 @@ void main() {
       await settle(tester);
       expect(find.text('Delete 50 records?'), findsOneWidget);
       expect(
-          find.text('46 food entries and skips and 1 workout from 1 Nov to 30 Nov 2026, and 3 Routines. '
+          find.text('46 food entries and skips and 1 workout from 1 Nov to 30 Nov 2026, and 3 routines. '
               "Weight and your own foods stay. This can't be undone."),
           findsOneWidget);
     });

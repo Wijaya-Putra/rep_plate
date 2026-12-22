@@ -93,8 +93,8 @@ class WelcomeScreen extends StatelessWidget {
           Text('Log what you eat and what you lift, in one place. Everything stays on this phone.',
               style: AppText.body.copyWith(fontSize: 16, color: AppColors.inkMuted)),
           point(LucideIcons.utensils, 'Scan labels or snap a meal'),
-          point(LucideIcons.dumbbell, 'Log Sets like you do in the gym'),
-          point(LucideIcons.target, 'A daily Calorie Target for your Goal'),
+          point(LucideIcons.dumbbell, 'Log sets like you do in the gym'),
+          point(LucideIcons.target, 'A daily Calorie Target for your goal'),
         ]),
       ),
     );
@@ -202,7 +202,7 @@ class _GoalScreenState extends State<GoalScreen> {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text("What's your Goal?", style: _heading),
+          const Text("What's your goal?", style: _heading),
           const SizedBox(height: 16),
           AppSegmented<Goal>(
             value: draft.goal,

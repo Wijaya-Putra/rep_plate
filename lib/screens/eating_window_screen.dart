@@ -31,7 +31,8 @@ class _EatingWindowScreenState extends State<EatingWindowScreen> {
   }
 
   Future<void> _pickLength(EatingWindow w) async {
-    final hours = await pickOne<int>(context, 'Eating length', [for (var h = 1; h < 24; h++) (h, '$h h')]);
+    final hours = await pickOne<int>(context, 'Eating length', [for (var h = 1; h < 24; h++) (h, '$h h')],
+        selected: w.length % 60 == 0 ? w.length ~/ 60 : null);
     if (hours != null) await app.settings.save(eatingWindow: w.withLength(hours * 60));
   }
 

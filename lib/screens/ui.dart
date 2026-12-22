@@ -574,6 +574,9 @@ class AppField extends StatelessWidget {
       ]);
 }
 
+/// Space left and right of the content of a sheet.
+const sheetPadding = 16.0;
+
 /// Bottom sheet: scrim, white panel with 24 px top radius and a grab handle (Workout complete dialog).
 Future<T?> showAppSheet<T>(BuildContext context, Widget Function(BuildContext) builder) => showGeneralDialog<T>(
       context: context,
@@ -583,10 +586,12 @@ Future<T?> showAppSheet<T>(BuildContext context, Widget Function(BuildContext) b
       pageBuilder: (context, _, _) => Align(
         alignment: Alignment.bottomCenter,
         child: Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+          // A long sheet stops below the status bar, so there is always scrim to tap.
+          padding: EdgeInsets.only(
+              top: MediaQuery.paddingOf(context).top + 24, bottom: MediaQuery.viewInsetsOf(context).bottom),
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+            padding: const EdgeInsets.only(top: 10, bottom: 20),
             decoration: const BoxDecoration(
                 color: AppColors.card, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
             child: SafeArea(
@@ -599,7 +604,10 @@ Future<T?> showAppSheet<T>(BuildContext context, Widget Function(BuildContext) b
                         height: 5,
                         margin: const EdgeInsets.only(bottom: 14),
                         decoration: BoxDecoration(color: AppColors.handle, borderRadius: BorderRadius.circular(3)))),
-                Flexible(child: SingleChildScrollView(child: builder(context))),
+                // The padding is inside the scroll view, so that the fill of a selected row can reach the edges.
+                Flexible(
+                    child: SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(horizontal: sheetPadding), child: builder(context))),
               ]),
             ),
           ),
@@ -648,9 +656,9 @@ Future<({int hour, int minute})?> pickTime(BuildContext context, DateTime initia
   );
 }
 
-/// Asks the user to pick one of [options]; null when dismissed.
-Future<T?> pickOne<T>(BuildContext context, String title, List<(T, String)> options) =>
-    showOptionSheet<T>(context, title: title, options: options);
+/// Asks the user to pick one of [options]; null when dismissed. [selected] is the current value, null for actions.
+Future<T?> pickOne<T>(BuildContext context, String title, List<(T, String)> options, {T? selected}) =>
+    showOptionSheet<T>(context, title: title, options: options, selected: selected);
 
 /// 1.5 px dashed line across its width.
 class DashedLine extends StatelessWidget {

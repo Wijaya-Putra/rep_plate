@@ -196,7 +196,7 @@ void main() {
       await t.runAsync(() => exercise('Zz Squat', muscle: 'quadriceps'));
       await options(t);
       await tap(t, find.text('Replace exercise'));
-      expect(find.textContaining('Ticked Sets are kept.', findRichText: true), findsOneWidget);
+      expect(find.textContaining('Ticked sets are kept.', findRichText: true), findsOneWidget);
       expect(find.text('Same muscle'), findsOneWidget);
       await t.enterText(find.byType(EditableText).first, 'Zz');
       await settle(t);

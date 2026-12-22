@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../app_layer.dart';
 import '../design.dart';
 import '../format.dart';
+import 'alert_popup.dart' show countOf;
 import 'copy_meal_sheet.dart';
 import 'saved_meals_screen.dart';
 import 'ui.dart';
@@ -20,7 +21,7 @@ Future<void> showMealSlotOptions(BuildContext context, AppLayer app,
   if (!context.mounted) return;
   final leftOut = [
     if (entries.any((e) => e.isQuickAdd)) 'Quick Adds',
-    if (entries.any((e) => !e.isQuickAdd && e.foodId == null)) 'deleted Foods',
+    if (entries.any((e) => !e.isQuickAdd && e.foodId == null)) 'deleted foods',
   ].join(' and ');
   final choice = await showAppSheet<_Option>(
     context,
@@ -49,14 +50,14 @@ Future<void> showMealSlotOptions(BuildContext context, AppLayer app,
         title: 'Save as Saved Meal',
         subtitle: items.isEmpty
             ? 'Needs at least one food in ${slot.name}'
-            : '${items.length} Food${items.length == 1 ? '' : 's'}${leftOut.isEmpty ? '' : ' · ${capitalize(leftOut)} are left out'}',
+            : '${countOf(items.length, 'food', 'foods')}${leftOut.isEmpty ? '' : ' · ${capitalize(leftOut)} are left out'}',
         onTap: items.isEmpty ? null : () => Navigator.pop(sheet, _Option.save),
       ),
       const ColoredBox(color: AppColors.divider, child: SizedBox(height: 1)),
       _OptionRow(
         icon: LucideIcons.copy,
         title: 'Copy a meal into ${slot.name}',
-        subtitle: canCopy ? 'From another day' : 'No Food in the last 30 days',
+        subtitle: canCopy ? 'From another day' : 'No food in the last 30 days',
         onTap: canCopy ? () => Navigator.pop(sheet, _Option.copy) : null,
       ),
       const SizedBox(height: 8),

@@ -52,7 +52,8 @@ Buttons 52 high, radius 12, 16/600 (ghost 44). Outline button has white fill and
 - `AppCard(child)`: white card, radius 18. `AppHeroCard(child, onTap)`: blue card, white text.
 - `AppStat(value, unit, size)`: big number with small unit. `AppStatCard(label, value, unit, caption, fraction, color)`: Protein / Carbs / Fat style card. `AppProgressBar(fraction, color, track, height)`.
 - `showAppSheet(context, builder)`: bottom sheet (scrim, 24 px top radius, grab handle), as in the Workout complete mockup.
-- `confirmDialog(..., destructive: true)` for red confirm. `showToast`, `pickOne`, `pickDate`, `pickTime`, `AppIconButton(color)`, `AppLoading` are unchanged.
+- `SheetOptionRow`, used by `showOptionSheet` and `pickOne(..., selected: current)`: 58 px row; the selected one has a check and a `selectedTint` fill to the sheet edges. Leave `selected` out for a sheet of actions.
+- `confirmDialog(..., destructive: true)` for red confirm. `showToast`, `pickDate`, `pickTime`, `AppIconButton(color)`, `AppLoading` are unchanged.
 
 ## Shell
 `AppShell` bottom bar in `lib/main.dart`: 64 high, white, top rule, 22 px icon + 12/600 label, active = blue, inactive = #475569. The in-progress workout bar (`ActiveWorkoutBar`) sits above it; the mockups do not show it, so it keeps the primary-blue strip.

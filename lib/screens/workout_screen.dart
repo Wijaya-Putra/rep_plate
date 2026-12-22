@@ -674,7 +674,7 @@ class _SetRowState extends State<_SetRow> {
     final choice = await pickOne<Object>(context, 'Set type', [
       for (final s in SetType.values) (s, s.label),
       ('remove', 'Remove Set'),
-    ]);
+    ], selected: widget.set.type);
     if (choice is SetType) _save(choice);
     if (choice == 'remove') {
       await widget.onRemove(widget.set.id);
@@ -1107,7 +1107,7 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Estimate from the MET of each Exercise, its time and your weight: ~${thousands(estimate)} kcal',
+                    'Estimate from the MET of each exercise, its time and your weight: ~${thousands(estimate)} kcal',
                     style: AppText.bodySmall,
                   ),
                 ),

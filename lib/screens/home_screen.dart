@@ -158,14 +158,14 @@ class _HomeBodyState extends State<HomeBody> {
               ),
               AppTile(
                 icon: LucideIcons.dumbbell,
-                title: 'Create a Routine',
+                title: 'Create a routine',
                 subtitle: 'Save the exercises you repeat',
                 onTap: () => createRoutine(context, app),
               ),
               AppTile(
                 icon: LucideIcons.scale,
                 title: 'Log your weight',
-                subtitle: 'Track progress toward your Goal',
+                subtitle: 'Track progress toward your goal',
                 onTap: () => pushScreen<void>(context, MeasuresPage(app: app)),
               ),
             ]),

@@ -4,7 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../app_layer.dart';
 import '../design.dart';
 import '../format.dart';
-import 'meal_slot_sheet.dart';
+import 'sheets.dart';
 import 'ui.dart';
 
 
@@ -100,7 +100,8 @@ class _CopyMealState extends State<_CopyMeal> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () async {
-            final s = await pickOne<int>(context, 'Copy into', [for (final s in widget.targets) (s.id, _into(s))]);
+            final s = await pickOne<int>(context, 'Copy into', [for (final s in widget.targets) (s.id, _into(s))],
+                selected: _target);
             if (s != null && mounted) setState(() => _target = s);
           },
           child: Container(
@@ -153,33 +154,16 @@ class _CopyMealState extends State<_CopyMeal> {
   }
 
   Widget _meal(int i, MealSlot slot, List<FoodLogEntry> entries) {
-    final selected = slot.id == _slot;
     final kcal = entries.fold(0.0, (t, e) => t + (e.amount(Nutrient.energyKcal) ?? 0));
-    return Semantics(
-      button: true,
-      inMutuallyExclusiveGroup: true,
-      checked: selected,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (i > 0) const ColoredBox(color: AppColors.divider, child: SizedBox(height: 1)),
+      SheetOptionRow(
+        value: slot.id,
+        label: slot.name,
+        subtitle: '${entries.map((e) => e.foodName).join(', ')} · ${formatAmount(kcal)} kcal',
+        selected: slot.id == _slot,
         onTap: () => setState(() => _slot = slot.id),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.divider))),
-          child: Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(slot.name, style: AppText.body.copyWith(fontSize: 16)),
-                const SizedBox(height: 2),
-                Text('${entries.map((e) => e.foodName).join(', ')} · ${formatAmount(kcal)} kcal',
-                    style: AppText.bodySmall),
-              ]),
-            ),
-            const SizedBox(width: 14),
-            RadioDot(selected),
-          ]),
-        ),
       ),
-    );
+    ]);
   }
 }

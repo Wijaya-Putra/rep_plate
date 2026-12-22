@@ -133,7 +133,7 @@ void main() {
     await tap(t, find.text('Delete workout'));
     await tap(t, find.text('Delete'));
     expect(find.byType(WorkoutDetailScreen), findsNothing);
-    expect(find.text('No finished Workouts yet'), findsOneWidget);
+    expect(find.text('No finished workouts yet'), findsOneWidget);
   });
 
   testWidgets('a rest day offers See food and Log a workout', (t) async {

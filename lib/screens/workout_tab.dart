@@ -99,17 +99,17 @@ class _WorkoutTabState extends State<WorkoutTab> {
           ),
         ),
         const Text(
-          'No Routines yet',
+          'No routines yet',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
         Text(
-          'A Routine is a saved list of exercises, like Push day. Start one with a single tap next time.',
+          'A routine is a saved list of exercises, like Push day. Start one with a single tap next time.',
           textAlign: TextAlign.center,
           style: AppText.bodySmall.copyWith(fontSize: 14, height: 20 / 14),
         ),
         const SizedBox(height: 8),
         AppButton(
-          'Create your first Routine',
+          'Create your first routine',
           icon: LucideIcons.plus,
           onPressed: () => _create(context),
         ),

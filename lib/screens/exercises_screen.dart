@@ -100,32 +100,13 @@ Future<String?> pickLibraryValue(
   BuildContext context,
   List<String> values,
   String? current, {
+  required String title,
   required String none,
-}) => showAppSheet<String>(
+}) => pickOne<String>(
   context,
-  (context) => ConstrainedBox(
-    constraints: BoxConstraints(
-      maxHeight: MediaQuery.sizeOf(context).height * 0.6,
-    ),
-    child: SingleChildScrollView(
-      child: Column(
-        children: [
-          for (final value in ['', ...values])
-            AppTile(
-              title: value.isEmpty ? none : capitalize(value),
-              trailing: (current ?? '') == value
-                  ? const Icon(
-                      LucideIcons.check,
-                      size: 18,
-                      color: AppColors.primary,
-                    )
-                  : const SizedBox.shrink(),
-              onTap: () => Navigator.pop(context, value),
-            ),
-        ],
-      ),
-    ),
-  ),
+  title,
+  [('', none), for (final v in values) (v, capitalize(v))],
+  selected: current ?? '',
 );
 
 /// Search box, equipment and muscle filter pills, and the Exercise list. With [selected] set, rows
@@ -166,7 +147,7 @@ class _ExerciseBrowserState extends State<ExerciseBrowser> {
   ) async {
     final values = (await _filters)[index];
     if (!mounted) return;
-    final v = await pickLibraryValue(context, values, current, none: 'All $label');
+    final v = await pickLibraryValue(context, values, current, title: capitalize(label), none: 'All $label');
     if (v != null) set(v.isEmpty ? null : v);
   }
 

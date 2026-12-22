@@ -7,6 +7,7 @@ import '../app_layer.dart';
 import '../dates.dart';
 import '../design.dart';
 import '../format.dart';
+import 'alert_popup.dart' show countOf;
 import 'exercises_screen.dart';
 import 'food_screen.dart';
 import 'history_screens.dart';
@@ -102,7 +103,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
           builder: (context, snapshot) {
             final s = snapshot.data;
             if (s == null) return const AppLoading();
-            if (s.workouts.isEmpty) return const Center(child: Text('No finished Workouts yet'));
+            if (s.workouts.isEmpty) return const Center(child: Text('No finished workouts yet'));
             final values = [for (final r in s.workouts) _value(r)];
             final top = values.reduce(max);
             final unit = _measureUnits[_measure]!;
@@ -124,14 +125,14 @@ class _StatisticsPageState extends State<StatisticsPage> {
                 padding: const EdgeInsets.all(16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   SizedBox(width: double.infinity, child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 8, children: [
-                    Text('${label[_measure]} per Workout', style: AppText.cardTitle),
+                    Text('${label[_measure]} per workout', style: AppText.cardTitle),
                     Text(_measure == WeekMeasure.duration ? 'minutes' : unit, style: AppText.caption),
                   ])),
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
-                        'Last ${s.workouts.length} Workouts · '
-                        '${_measure == WeekMeasure.duration ? 'average ${(values.reduce((a, b) => a + b) / values.length).round()} min' : 'warm-up Sets left out'}',
+                        'Last ${s.workouts.length} workouts · '
+                        '${_measure == WeekMeasure.duration ? 'average ${(values.reduce((a, b) => a + b) / values.length).round()} min' : 'warm-up sets left out'}',
                         style: AppText.bodySmall),
                   ),
                   const SizedBox(height: 12),
@@ -275,7 +276,7 @@ class _CalendarPageState extends State<CalendarPage> {
             title: w.name,
             subtitle: [
               if (w.duration != null) '${w.duration!.inMinutes} min',
-              '${w.exercises.length} Exercises',
+              countOf(w.exercises.length, 'exercise', 'exercises'),
               '${thousands((await app.trainingStats.summary(w.id)).volumeKg)} kg',
             ].join(' · '),
             onTap: () => pushScreen<void>(context, WorkoutDetailScreen(app: app, workoutId: w.id)),

@@ -294,11 +294,11 @@ class FoodDailyState extends State<FoodDaily> {
     );
   }
 
-  /// "Sugar incomplete · 2 Foods and 1 Quick Add have no sugar value".
+  /// "Sugar incomplete · 2 foods and 1 Quick Add have no sugar value".
   String _incompleteText(SugarTotal sugar) {
     final foods = sugar.foods.length, quick = sugar.quickAdds;
     final what = [
-      if (foods > 0) '$foods ${foods == 1 ? 'Food' : 'Foods'}',
+      if (foods > 0) '$foods ${foods == 1 ? 'food' : 'foods'}',
       if (quick > 0) '$quick ${quick == 1 ? 'Quick Add' : 'Quick Adds'}',
     ].join(' and ');
     return 'Sugar incomplete · $what ${foods + quick == 1 ? 'has' : 'have'} no sugar value';

@@ -11,10 +11,10 @@ import 'ui.dart';
 // Warning banner colors from the mockup; not shared tokens.
 
 const _rows = [
-  (DeleteCategory.foodEntries, 'Food entries', 'Everything logged in the Food diary, and Skipped Meal Slots'),
-  (DeleteCategory.workouts, 'Workouts', 'Logged workouts and their Sets'),
+  (DeleteCategory.foodEntries, 'Food entries', 'Everything logged in the food diary, and Skipped Meal Slots'),
+  (DeleteCategory.workouts, 'Workouts', 'Logged workouts and their sets'),
   (DeleteCategory.weightEntries, 'Weight Entries', 'Everything in Measures'),
-  (DeleteCategory.routines, 'Routines', 'Your saved Routines'),
+  (DeleteCategory.routines, 'Routines', 'Your saved routines'),
   (DeleteCategory.foodsAndMeals, 'My foods and Saved Meals', 'Foods and meals you created'),
 ];
 
@@ -25,7 +25,7 @@ const _nouns = {
   DeleteCategory.foodEntries: ('food entry or skip', 'food entries and skips', 'food entries and skips'),
   DeleteCategory.workouts: ('workout', 'workouts', 'workouts'),
   DeleteCategory.weightEntries: ('Weight Entry', 'Weight Entries', 'weight'),
-  DeleteCategory.routines: ('Routine', 'Routines', 'Routines'),
+  DeleteCategory.routines: ('routine', 'routines', 'routines'),
   DeleteCategory.foodsAndMeals: ('food or Saved Meal', 'foods and Saved Meals', 'your own foods'),
 };
 
@@ -110,7 +110,7 @@ class _DeleteDataScreenState extends State<DeleteDataScreen> {
       final ok = await showDeleteConfirm(
         context,
         title: 'Delete all data?',
-        body: 'This removes every food entry, Skipped Meal Slot, workout, Routine, Weight Entry, your own foods and Saved Meals '
+        body: 'This removes every food entry, Skipped Meal Slot, workout, routine, Weight Entry, your own foods and Saved Meals '
             "from this phone. It can't be undone.",
         confirm: 'Delete everything',
       );
@@ -227,7 +227,7 @@ class _DeleteDataScreenState extends State<DeleteDataScreen> {
               Expanded(child: _dateField('To', _to, false)),
             ]),
             const SizedBox(height: 8),
-            const Text('Dates apply to Food entries, Workouts and Weight Entries. Routines, foods and Saved Meals have no date, so they are always deleted in full.',
+            const Text('Dates apply to food entries, workouts and Weight Entries. Routines, foods and Saved Meals have no date, so they are always deleted in full.',
                 style: AppText.caption),
           ],
         ],
