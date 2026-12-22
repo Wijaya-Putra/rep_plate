@@ -223,7 +223,7 @@ void main() {
       await tap(tester, find.text('Delete selected'));
       expect(find.text('Delete 2 food entries and skips?'), findsOneWidget);
       expect(
-          find.text("All food entries and skips. Workouts, weight, Routines and your own foods stay. This can't be undone."),
+          find.text("All food entries and skips. Workouts, weight, routines and your own foods stay. This can't be undone."),
           findsOneWidget);
       await tap(tester, find.text('Cancel'));
       expect(await tester.runAsync(() => app.foodLog.entries(DateTime(2026, 11, 2))), hasLength(1));
