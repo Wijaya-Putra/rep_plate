@@ -165,7 +165,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [
                 Text('${dayLabel(h.startedAt)} · ${h.name}', style: AppText.cardTitle.copyWith(fontSize: 14)),
-                Text(h.sets.map(_setText).join(' · '),
+                Text(h.sets.map((s) => markWarmUp(s, _setText(s))).join(' · '),
                     style: AppText.bodySmall.copyWith(fontSize: 14)),
               ]),
             ),

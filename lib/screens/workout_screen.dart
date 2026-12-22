@@ -568,7 +568,7 @@ class ExerciseSection extends StatelessWidget {
           ),
           LiveQuery<List<WorkoutSet>>(
             listenable: app,
-            load: () => app.workoutLog.previousSets(logged.exercise.id),
+            load: () => app.workoutLog.previousSets(logged.exercise.id, loggedId: logged.id),
             builder: (context, snapshot) => Column(
               children: [
                 for (final (i, s) in logged.sets.indexed)

@@ -3,6 +3,7 @@
 library;
 
 import 'database.dart' show WorkoutSet;
+import 'training/tables.dart' show SetType;
 
 /// A number as the user types it, for an input: "25" for 25.0, "2.5", and '' for null.
 String plainNumber(num? v) => v == null ? '' : v.toString().replaceAll(RegExp(r'\.0$'), '');
@@ -80,6 +81,9 @@ String setText(WorkoutSet s,
   ];
   return values.isEmpty ? noValue : values.join(separator);
 }
+
+/// [text] of the Set [s] with a "W" in front when it is a Warm-up Set: "W 40×10".
+String markWarmUp(WorkoutSet s, String text) => s.type == SetType.warmUp ? 'W $text' : text;
 
 /// Hours of a fast as h:mm: "14:20" for 14 hours and 20 minutes.
 String fastingText(Duration d) => '${d.inHours}:${_two(d.inMinutes % 60)}';

@@ -204,6 +204,18 @@ void main() {
       expect(find.text('Open'), findsOneWidget);
     });
 
+    testWidgets('a finished Workout behind the sheet does not show its own Sets as the previous ones', (t) async {
+      await open(t);
+      expect(find.text('77.5 kg × 5'), findsOneWidget);
+      await t.tap(find.text('Finish'));
+      await settle(t);
+      await t.tap(find.text('Tick all and finish'));
+      await settle(t);
+      expect(find.text('Workout complete'), findsOneWidget);
+      expect(find.text('60 kg × 5'), findsNothing);
+      expect(find.text('77.5 kg × 5'), findsOneWidget);
+    });
+
     testWidgets('the live Volume leaves out warm-up Sets and assistance, as the saved Volume does', (t) async {
       final w = await open(t); // 60 kg × 5 is ticked
       await t.runAsync(() async {

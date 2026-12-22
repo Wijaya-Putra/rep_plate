@@ -189,6 +189,8 @@ class _WeightSheetState extends State<_WeightSheet> {
     super.dispose();
   }
 
+  static final _numberStyle = AppText.stat.copyWith(fontSize: 56, height: 1.2, leadingDistribution: TextLeadingDistribution.even);
+
   double? get _value => parseNumber(_kg.text);
 
   /// Adds [tenths] of a kg.
@@ -220,8 +222,15 @@ class _WeightSheetState extends State<_WeightSheet> {
   }
 
   Future<void> _delete() async {
+    final entry = widget.entry!;
+    final ok = await confirmDialog(context,
+        title: 'Delete this Weight Entry?',
+        body: '${formatKg(entry.kg)} on ${dayLabel(entry.date)}.',
+        confirm: 'Delete',
+        destructive: true);
+    if (!ok || !mounted) return;
     final navigator = Navigator.of(context);
-    await widget.app.review.deleteWeight(widget.entry!.id);
+    await widget.app.review.deleteWeight(entry.id);
     navigator.pop();
   }
 
@@ -265,15 +274,35 @@ class _WeightSheetState extends State<_WeightSheet> {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                IntrinsicWidth(
-                  child: ShadInput(
-                    controller: _kg,
-                    decoration: ShadDecoration.none,
-                    constraints: const BoxConstraints(minWidth: 80),
-                    style: AppText.stat.copyWith(fontSize: 56),
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                // ShadInput has no baseline. The same number below it, not visible, gives the size and the baseline.
+                Stack(children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 80),
+                      child: ExcludeSemantics(
+                        child: ListenableBuilder(
+                          listenable: _kg,
+                          builder: (context, _) => Text(_kg.text.isEmpty ? ' ' : _kg.text,
+                              maxLines: 1,
+                              strutStyle: StrutStyle.fromTextStyle(_numberStyle, forceStrutHeight: true), // as EditableText has
+                              style: _numberStyle.copyWith(color: AppColors.transparent)),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  Positioned.fill(
+                    child: ShadInput(
+                      controller: _kg,
+                      decoration: ShadDecoration.none,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      textAlign: TextAlign.center,
+                      style: _numberStyle,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    ),
+                  ),
+                ]),
                 const Text('kg', style: TextStyle(fontSize: 18, color: AppColors.inkMuted)),
               ]),
             ),
@@ -286,7 +315,7 @@ class _WeightSheetState extends State<_WeightSheet> {
             textAlign: TextAlign.center, style: AppText.bodySmall.copyWith(fontSize: 14)),
       AppButton('Save', onPressed: _save),
       if (widget.entry != null)
-        AppButton('Delete entry', kind: AppButtonKind.text, icon: LucideIcons.trash2, onPressed: _delete),
+        AppButton('Delete entry', kind: AppButtonKind.destructiveText, icon: LucideIcons.trash2, onPressed: _delete),
     ]);
   }
 }

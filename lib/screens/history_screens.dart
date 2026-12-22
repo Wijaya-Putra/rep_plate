@@ -147,7 +147,7 @@ class WorkoutDetailScreen extends StatelessWidget {
     pushScreen<void>(context, WorkoutScreen(app: app, workoutId: id));
   }
 
-  static String _set(WorkoutSet s) => s.type == SetType.warmUp ? 'W ${setText(s)}' : setText(s);
+  static String _set(WorkoutSet s) => markWarmUp(s, setText(s));
 
   Widget _chip(String text, {bool record = false, Color? fill, Color? ink}) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -276,6 +276,7 @@ class EditWorkoutScreen extends StatefulWidget {
 
 class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
   final _name = TextEditingController();
+  final _dateText = TextEditingController();
   final _duration = TextEditingController();
   final _kcal = TextEditingController();
   final _exercises = <_DraftExercise>[];
@@ -300,6 +301,7 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
     setState(() {
       _workout = w;
       _date = w.startedAt;
+      _dateText.text = dayLabel(_date);
       _name.text = w.name;
       _duration.text = _durationBefore = w.duration == Duration.zero ? '' : formatMmss(w.duration!);
       _kcal.text = _kcalBefore = plainNumber(w.caloriesBurntOverride);
@@ -312,7 +314,7 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
 
   @override
   void dispose() {
-    for (final c in [_name, _duration, _kcal]) {
+    for (final c in [_name, _dateText, _duration, _kcal]) {
       c.dispose();
     }
     for (final s in [..._removed, for (final e in _exercises) ...e.sets]) {
@@ -361,7 +363,8 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
     final picked = await pickDate(context,
         title: 'Date', initial: _date, first: DateTime(2000), last: _date.isAfter(now) ? _date : now);
     if (picked == null || !mounted) return;
-    setState(() => _date = DateTime(picked.year, picked.month, picked.day, _date.hour, _date.minute, _date.second));
+    _date = DateTime(picked.year, picked.month, picked.day, _date.hour, _date.minute, _date.second);
+    _dateText.text = dayLabel(_date);
   }
 
   Future<void> _addExercise() async {
@@ -470,6 +473,7 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
         close: true,
         actions: [
           ShadButton.ghost(
+            enabled: _workout != null,
             onPressed: _workout == null ? null : _save,
             child: const Text('Save', style: TextStyle(color: AppColors.primary, fontSize: 15)),
           ),
@@ -482,15 +486,17 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
                   AppField(label: 'Name', controller: _name),
                   Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
                     Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        const Text('Date', style: AppText.label),
-                        const SizedBox(height: 6),
-                        ShadButton.outline(
-                          height: 48,
-                          onPressed: _pickDate,
-                          child: fitLabel(Text(dayLabel(_date), semanticsLabel: 'Date: ${dayLabel(_date)}')),
+                      child: ListenableBuilder(
+                        listenable: _dateText,
+                        builder: (context, field) => Semantics(
+                          button: true,
+                          label: 'Date: ${_dateText.text}',
+                          excludeSemantics: true,
+                          onTap: _pickDate,
+                          child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _pickDate, child: field),
                         ),
-                      ]),
+                        child: AbsorbPointer(child: AppField(label: 'Date', controller: _dateText, readOnly: true)),
+                      ),
                     ),
                     Expanded(
                       child: AppField(
@@ -511,7 +517,7 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
                     placeholder: _estimate == null ? null : '~${thousands(_estimate!)} (estimate)',
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   ),
-                  AppButton('Delete workout', kind: AppButtonKind.text, onPressed: _delete),
+                  AppButton('Delete workout', kind: AppButtonKind.destructiveText, icon: LucideIcons.trash2, onPressed: _delete),
                 ]),
               ),
       );

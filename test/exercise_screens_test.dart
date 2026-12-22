@@ -68,6 +68,7 @@ void main() {
     expect(find.bySemanticsLabel('Top set weight went from 77.5 kg to 80 kg over 2 workouts'), findsOneWidget);
     expect(find.text('Wed 9 Dec · Upper body'), findsOneWidget);
     expect(find.text('60×8 · 80×5'), findsOneWidget);
+    expect(find.text('W 100×1 · 77.5×5'), findsOneWidget); // as in the past Workout
     expect(find.text('Wed 2 Dec · Push day'), findsOneWidget);
 
     await t.tap(find.text('Records'));

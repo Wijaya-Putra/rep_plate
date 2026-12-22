@@ -342,7 +342,7 @@ void main() {
     testWidgets('in Edit workout', (t) async {
       final w = await workout(t, await exercise(t));
       await show(t, EditWorkoutScreen(app: app, workoutId: w));
-      for (final i in [1, 2]) {
+      for (final i in [2, 3]) {
         await t.enterText(find.byType(EditableText).at(i), '2//05'); // Duration, then the Set
         expect(value(t, find.byType(EditableText).at(i)).text, '2:05');
       }
@@ -398,7 +398,7 @@ void main() {
     testWidgets('stores a typed 1:40 as 100 seconds, also in a copied Set, and keeps an unchanged duration', (t) async {
       final w = await workout(t, await exercise(t), seconds: 60);
       await show(t, EditWorkoutScreen(app: app, workoutId: w));
-      await t.enterText(find.byType(EditableText).at(2), '1:40'); // after Name and Duration
+      await t.enterText(find.byType(EditableText).at(3), '1:40'); // after Name, Date and Duration
       await tap(t, find.text('+ Add Set'));
       await tap(t, find.text('Save'));
       expect(await seconds(t, w), [100, 100]);
@@ -408,7 +408,7 @@ void main() {
     testWidgets('a bad time of a Set shows a message and stores nothing', (t) async {
       final w = await workout(t, await exercise(t));
       await show(t, EditWorkoutScreen(app: app, workoutId: w));
-      await t.enterText(find.byType(EditableText).at(2), '1:');
+      await t.enterText(find.byType(EditableText).at(3), '1:');
       await tap(t, find.text('Save'));
       expect(find.text(_message), findsOneWidget);
       expect(find.byType(EditWorkoutScreen), findsOneWidget);
@@ -420,11 +420,11 @@ void main() {
       final w = await workout(t, await exercise(t));
       Future<Duration?> stored() async => (await t.runAsync(() => app.workoutLog.workout(w)))!.duration;
       await show(t, EditWorkoutScreen(app: app, workoutId: w));
-      await t.enterText(find.byType(EditableText).at(1), '45');
+      await t.enterText(find.byType(EditableText).at(2), '45');
       await tap(t, find.text('Save'));
       expect(find.text('Enter the duration as m:ss, such as 52:30'), findsOneWidget);
       expect(await stored(), const Duration(minutes: 52, seconds: 30));
-      await t.enterText(find.byType(EditableText).at(1), '61:05');
+      await t.enterText(find.byType(EditableText).at(2), '61:05');
       await tap(t, find.text('Save'));
       expect(await stored(), const Duration(minutes: 61, seconds: 5));
       await close(t);
