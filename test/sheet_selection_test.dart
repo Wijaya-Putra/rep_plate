@@ -15,6 +15,7 @@ import 'package:rep_plate/screens/quick_add_screen.dart';
 import 'package:rep_plate/screens/routines_screen.dart';
 import 'package:rep_plate/screens/settings_screen.dart';
 import 'package:rep_plate/screens/ui.dart';
+import 'package:rep_plate/screens/weekly_review_screen.dart';
 import 'package:rep_plate/screens/workout_screen.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -58,6 +59,15 @@ void main() {
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 1));
   }
+
+  testWidgets('the Review day sheet marks the current day', (t) async {
+    await t.runAsync(() async =>
+        app.weeklyReview.saveSettings((await app.weeklyReview.settings()).copyWith(reviewDay: 3)));
+    await show(t, WeeklyReviewScreen(app: app));
+    await tap(t, find.text('Review day'));
+    expectMarked(3);
+    await close(t);
+  });
 
   group('the Set type sheet marks the current Set Type', () {
     Finder setButton() => find.bySemanticsLabel(RegExp('Change set type'));

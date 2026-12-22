@@ -53,8 +53,9 @@ class _WeeklyReviewScreenState extends State<WeeklyReviewScreen> {
 
   Future<void> _save(ReviewSettings s) => _run(() => widget.app.weeklyReview.saveSettings(s));
 
-  Future<void> _pickDay(String title, ValueChanged<int> onPicked) async {
-    final day = await pickOne<int>(context, title, [for (var i = 1; i <= 7; i++) (i, weekdayNames[i - 1])]);
+  Future<void> _pickDay(String title, int current, ValueChanged<int> onPicked) async {
+    final day = await pickOne<int>(context, title, [for (var i = 1; i <= 7; i++) (i, weekdayNames[i - 1])],
+        selected: current);
     if (day != null) onPicked(day);
   }
 
@@ -182,7 +183,7 @@ class _WeeklyReviewScreenState extends State<WeeklyReviewScreen> {
               const SizedBox(height: 12),
               AppGroup(children: [
                 _setting('Review day', weekdayNames[s.reviewDay - 1],
-                    () => _pickDay('Review day', (d) => _save(s.copyWith(reviewDay: d)))),
+                    () => _pickDay('Review day', s.reviewDay, (d) => _save(s.copyWith(reviewDay: d)))),
                 _setting('Review time', clockText(s.hour * 60 + s.minute), () async {
                   final t = await pickTime(context, DateTime(2000, 1, 1, s.hour, s.minute));
                   if (t != null) await _save(s.copyWith(hour: t.hour, minute: t.minute));
