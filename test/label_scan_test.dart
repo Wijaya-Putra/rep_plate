@@ -87,4 +87,13 @@ Protein 8 g''');
     expect(s.fatG, 1);
     expect(s.hard, {ScanField.protein});
   });
+
+  test('a thousands separator in energy is not a decimal mark', () {
+    double? energy(String line) => parseLabelText('Per 100 g\n$line').energyKcal;
+    expect(energy('Energy 1,046 kcal'), 1046);
+    expect(energy('Energi total 1.046 kkal'), 1046);
+    expect(energy('Energy 4,184 kJ'), 1000);
+    expect(energy('Energy 52,5 kcal'), 52.5);
+    expect(energy('Energy 0.125 kcal'), 0.125);
+  });
 }

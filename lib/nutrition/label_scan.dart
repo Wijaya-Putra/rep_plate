@@ -36,6 +36,8 @@ final _keys = {
   ScanField.carbs: RegExp(r'karbohidrat|carbohydrate|carbs'),
   ScanField.fat: RegExp(r'lemak|fat'),
 };
+/// Energy such as "1,046" or "1.046": energy never has three decimals, so the mark separates thousands.
+final _thousands = RegExp(r'^[1-9]\d{0,2}[.,]\d{3}$');
 final _skip = RegExp(r'jenuh|saturat|trans|dari lemak|from fat|unsaturated|tak jenuh');
 
 /// Reads Energy, Protein, Carbs and Fat from OCR text of a nutrition label. Never throws.
@@ -44,9 +46,10 @@ LabelScan parseLabelText(String text) {
   final hard = <ScanField>{};
 
   double? toNumber(String raw, ScanField f) {
-    final fixed = raw.replaceAll(RegExp('[Oo]'), '0').replaceAll(RegExp('[lI]'), '1').replaceAll(',', '.');
-    if (fixed != raw.replaceAll(',', '.')) hard.add(f);
-    return double.tryParse(fixed);
+    final fixed = raw.replaceAll(RegExp('[Oo]'), '0').replaceAll(RegExp('[lI]'), '1');
+    if (fixed != raw) hard.add(f);
+    final thousands = f == ScanField.energy && _thousands.hasMatch(fixed);
+    return double.tryParse(fixed.replaceAll(RegExp('[.,]'), thousands ? '' : '.'));
   }
 
   double? read(ScanField f) {

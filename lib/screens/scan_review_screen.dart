@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'food_form_screen.dart';
 import 'food_log_screen.dart';
 import 'ui.dart';
@@ -20,7 +21,7 @@ class ScanReviewScreen extends StatefulWidget {
 
 class _ScanReviewScreenState extends State<ScanReviewScreen> {
   final _name = TextEditingController();
-  late final _per = TextEditingController(text: formatAmount(widget.scan.perG));
+  late final _per = TextEditingController(text: plainNumber(widget.scan.perG));
   late final _fields = {
     ScanField.energy: _controller(widget.scan.energyKcal),
     ScanField.protein: _controller(widget.scan.proteinG),
@@ -29,7 +30,8 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
   };
   final _fixed = <ScanField>{};
 
-  TextEditingController _controller(double? v) => TextEditingController(text: v == null ? '' : formatAmount(v));
+  // Plain numbers, not display text: a rounded or "1,046" value would be saved wrong.
+  TextEditingController _controller(double? v) => TextEditingController(text: plainNumber(v));
 
   @override
   void dispose() {
