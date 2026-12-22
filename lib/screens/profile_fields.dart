@@ -21,6 +21,7 @@ class ProfileDraft {
         name = TextEditingController(text: p?.name),
         age = TextEditingController(text: p?.ageYears.toString()),
         height = TextEditingController(text: plainNumber(p?.heightCm)),
+        _currentKg = p?.weightKg,
         weight = TextEditingController(text: plainNumber(p?.weightKg)),
         rate = TextEditingController(text: plainNumber(p?.rateKgPerWeek ?? 0.5)),
         goalWeight = TextEditingController(text: plainNumber(p?.goalWeightKg));
@@ -30,13 +31,25 @@ class ProfileDraft {
   Goal goal;
   String? photo;
 
-  /// Newest Weight Entry. The Goal Weight is checked against it; null falls back to the typed weight.
-  double? currentKg;
+  /// The Current Weight, once there is a profile. The weight field opens with it.
+  double? _currentKg;
+  late String _currentText = plainNumber(_currentKg);
   final TextEditingController name, age, height, weight, rate, goalWeight;
 
-  /// The profile as typed so far, or null while a number is missing.
+  /// Puts the Current Weight in the weight field, unless the user already typed there.
+  void showCurrentWeight(double kg) {
+    final untouched = weight.text == _currentText;
+    _currentKg = kg;
+    _currentText = plainNumber(kg);
+    if (untouched) weight.text = _currentText;
+  }
+
+  /// The weight as typed. An untouched field gives the exact Current Weight.
+  double? get weightKg => weight.text == _currentText ? _currentKg : _parse(weight.text);
+
+  /// The profile as typed so far, with [weightKg] as its weight, or null while a number is missing.
   Profile? profile() {
-    final years = _parse(age.text), cm = _parse(height.text), kg = _parse(weight.text);
+    final years = _parse(age.text), cm = _parse(height.text), kg = weightKg;
     final perWeek = goal == Goal.maintain ? 0.0 : _parse(rate.text);
     if (years == null || cm == null || kg == null || perWeek == null) return null;
     final typed = name.text.trim();
@@ -55,11 +68,10 @@ class ProfileDraft {
 
   /// The error for the typed Goal Weight, or null when it is empty, fine, or not yet checkable.
   String? goalWeightProblem() {
-    final g = _parse(goalWeight.text), kg = _parse(weight.text);
+    final g = _parse(goalWeight.text), kg = weightKg;
     if (goal == Goal.maintain || goalWeight.text.trim().isEmpty) return null;
     if (g == null || g < 30 || g > 300) return 'Enter a number from 30 to 300';
-    final from = currentKg ?? kg;
-    return from == null ? null : goalWeightError(goal, from, g);
+    return kg == null ? null : goalWeightError(goal, kg, g);
   }
 
   void dispose() {

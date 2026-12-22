@@ -146,7 +146,7 @@ class _TargetsScreenState extends State<TargetsScreen> {
                   readOnly: !_byHand,
                 ),
                 const SizedBox(height: 12),
-                Text('Macros keep the same split when you set calories by hand.',
+                Text('Protein stays the same. Fat and carbs follow your calories.',
                     style: AppText.bodySmall.copyWith(height: 18 / 13)),
               ],
             ),

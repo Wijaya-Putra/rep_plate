@@ -76,7 +76,7 @@ class AppLayer extends ChangeNotifier {
   late final savedMeals = SavedMeals(_db, notifyListeners, foodLog);
 
   late final training = Training(_db, notifyListeners);
-  late final targets = Targets(_db, notifyListeners, profile);
+  late final targets = Targets(_db, notifyListeners, _profileNow);
   late final backup = Backup(_db, _restored, _clock);
   late final dataDeletion = DataDeletion(_db, notifyListeners, restTimer);
   late final routines = Routines(_db, notifyListeners);
@@ -141,12 +141,38 @@ class AppLayer extends ChangeNotifier {
     );
   }
 
+  /// Stores [p] as it is. Setup uses it; "Profile and Goal" uses [editProfile].
   Future<void> saveProfile(Profile p) async {
+    _checkGoalWeight(p, await currentWeightKg() ?? p.weightKg);
+    await _writeProfile(p);
+    _profileChanged();
+  }
+
+  /// Saves an edited profile, where the weight of [p] is the Current Weight as the user left it.
+  /// Another weight than the Current Weight becomes a Weight Entry for today, and the profile weight stays,
+  /// so the user can undo it in Measures.
+  Future<void> editProfile(Profile p) async {
+    _checkGoalWeight(p, p.weightKg);
+    final current = await currentWeightKg();
+    final stored = await profile();
+    await _db.transaction(() async {
+      await _writeProfile(stored == null ? p : p.withWeight(stored.weightKg));
+      if (current != null && p.weightKg != current) {
+        await _db.into(_db.weightEntries).insert(
+            WeightEntriesCompanion.insert(date: dateOnly(_clock.now()), kg: p.weightKg));
+      }
+    });
+    _profileChanged();
+  }
+
+  void _checkGoalWeight(Profile p, double weightKg) {
     final g = p.goalWeightKg;
-    if (g != null && p.goal != Goal.maintain) {
-      final error = goalWeightError(p.goal, await currentWeightKg() ?? p.weightKg, g);
-      if (error != null) throw ArgumentError(error);
-    }
+    if (g == null || p.goal == Goal.maintain) return;
+    final error = goalWeightError(p.goal, weightKg, g);
+    if (error != null) throw ArgumentError(error);
+  }
+
+  Future<void> _writeProfile(Profile p) async {
     await _db.into(_db.profiles).insertOnConflictUpdate(ProfilesCompanion.insert(
       id: const Value(1),
       sex: p.sex,
@@ -158,15 +184,20 @@ class AppLayer extends ChangeNotifier {
       rateKgPerWeek: p.rateKgPerWeek,
       name: Value(p.name),
       photoBase64: Value(p.photoBase64),
-      goalWeightKg: Value(p.goal == Goal.maintain ? null : g),
+      goalWeightKg: Value(p.goal == Goal.maintain ? null : p.goalWeightKg),
     ));
-    _profileChanged();
   }
 
   /// Newest Weight Entry, else the profile weight.
   Future<double?> currentWeightKg() async {
     final entries = await review.weightEntries();
     return entries.isNotEmpty ? entries.last.kg : (await profile())?.weightKg;
+  }
+
+  /// The profile at the Current Weight, for the targets.
+  Future<Profile?> _profileNow() async {
+    final p = await profile();
+    return p?.withWeight(await currentWeightKg() ?? p.weightKg);
   }
 
   Future<int?> calorieTarget() async => (await targets.today())?.kcal;

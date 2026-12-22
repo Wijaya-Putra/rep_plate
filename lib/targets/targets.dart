@@ -32,12 +32,14 @@ DailyTargets targetsFor(Profile p, [TargetOverrideRow? o]) {
   });
 }
 
-/// Calorie Target and macro targets: defaults from the profile, or the user's overrides.
+/// Calorie Target and macro targets: defaults from the profile at the Current Weight, or the user's overrides.
 class Targets {
   Targets(this._db, this._changed, this._profile);
 
   final AppDatabase _db;
   final void Function() _changed;
+
+  /// The profile at the Current Weight.
   final Future<Profile?> Function() _profile;
 
   Future<DailyTargets?> today() async => _compute(await _db.select(_db.targetOverrides).getSingleOrNull());

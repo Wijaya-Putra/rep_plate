@@ -42,7 +42,8 @@ void main() {
     // use = 2000 + 7700 / 13 = 2592; lose 0.5 kg/week = -550 -> 2042
     expect(s.energyUse.round(), 2592);
     expect(s.kcal, 2042);
-    expect((await app.targets.today())!.kcal, 2209); // unchanged
+    // 79 kg is the Current Weight: 1770 × 1.55 − 550 = 2193.5
+    expect((await app.targets.today())!.kcal, 2194); // unchanged
     await app.adaptiveTarget.confirm();
     expect((await app.targets.today())!.kcal, 2042);
     expect(await app.adaptiveTarget.suggestion(), isNull); // nothing left to suggest
@@ -53,7 +54,7 @@ void main() {
     await weigh(80, 79);
     await app.adaptiveTarget.reject();
     expect(await app.adaptiveTarget.suggestion(), isNull);
-    expect((await app.targets.today())!.kcal, 2209);
+    expect((await app.targets.today())!.kcal, 2194);
   });
 
   test('no suggestion below 80 % logged days', () async {

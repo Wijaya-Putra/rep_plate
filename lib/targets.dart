@@ -46,6 +46,19 @@ class Profile {
   /// Optional. Only shows a finish date; never changes the Calorie Target.
   final double? goalWeightKg;
 
+  /// The same profile at another weight.
+  Profile withWeight(double kg) => Profile(
+      sex: sex,
+      ageYears: ageYears,
+      heightCm: heightCm,
+      weightKg: kg,
+      activity: activity,
+      goal: goal,
+      rateKgPerWeek: rateKgPerWeek,
+      name: name,
+      photoBase64: photoBase64,
+      goalWeightKg: goalWeightKg);
+
   /// One line for the Profile tab, such as "Lose 0.5 kg per week · 2209 kcal per day".
   String get goalSummary => '${goal.name[0].toUpperCase()}${goal.name.substring(1)}'
       '${goal == Goal.maintain ? '' : ' $rateKgPerWeek kg per week'}'
@@ -94,9 +107,9 @@ String? goalWeightError(Goal goal, double weightKg, double goalWeightKg) {
 }
 
 /// When [p] reaches its Goal Weight from [today], or null without a Goal Weight.
-DateTime? finishDate(Profile p, DateTime today, {double? fromKg}) {
+DateTime? finishDate(Profile p, DateTime today) {
   final g = p.goalWeightKg;
   if (g == null || p.goal == Goal.maintain || p.rateKgPerWeek <= 0) return null;
-  final days = ((g - (fromKg ?? p.weightKg)).abs() / p.rateKgPerWeek * 7).ceil();
+  final days = ((g - p.weightKg).abs() / p.rateKgPerWeek * 7).ceil();
   return DateTime(today.year, today.month, today.day + days);
 }
