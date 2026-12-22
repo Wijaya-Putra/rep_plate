@@ -3,8 +3,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'exercises_screen.dart' show pickLibraryValue;
-import 'format_home.dart' show capitalize;
 import 'ui.dart';
 
 /// Creates a custom Exercise, or changes [exercise]. Pops with the changed Exercise.

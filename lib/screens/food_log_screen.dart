@@ -8,7 +8,6 @@ import 'food_form_screen.dart';
 import 'serving_form_screen.dart';
 import 'ui.dart';
 
-double? parseNumber(String? s) => double.tryParse((s ?? '').trim().replaceAll(',', '.'));
 
 /// Default Meal Slot ids are the indexes of [defaultMealSlots]; falls back to the first slot.
 int defaultSlotFor(DateTime t, List<MealSlot> slots) {
@@ -19,7 +18,13 @@ int defaultSlotFor(DateTime t, List<MealSlot> slots) {
 /// "Today", "Yesterday" or a date, for [d] seen from [now].
 String dayWord(DateTime d, DateTime now) {
   final diff = DateTime(now.year, now.month, now.day).difference(DateTime(d.year, d.month, d.day)).inDays;
-  return switch (diff) { 0 => 'Today', 1 => 'Yesterday', _ => formatDate(d) };
+  return switch (diff) { 0 => 'Today', 1 => 'Yesterday', _ => longDate(d) };
+}
+
+/// [dayWord] inside a sentence: "today", "yesterday" or a date.
+String dayInSentence(DateTime d, DateTime now) {
+  final word = dayWord(d, now);
+  return word == 'Today' || word == 'Yesterday' ? word.toLowerCase() : word;
 }
 
 /// "85 g · 162 kcal" for a Serving of a Food with [per100g].
@@ -395,7 +400,7 @@ class _EntryScreenState extends State<EntryScreen> {
     final name = _serving?.name ?? '';
     final amount = count == null || grams == null
         ? '-'
-        : '${name.startsWith('1 ') ? '${plainNumber(count)} ${name.substring(2)}' : '${plainNumber(count)} × $name'}'
+        : '${name.startsWith('1 ') ? '${exactNumber(count)} ${name.substring(2)}' : '${exactNumber(count)} × $name'}'
             ' · ${formatAmount(grams)} g';
     return AppCard(
       child: Row(children: [
@@ -411,7 +416,7 @@ class _EntryScreenState extends State<EntryScreen> {
   Widget build(BuildContext context) {
     final kcal = _per100g[Nutrient.energyKcal];
     final per100 = kcal == null ? 'N/A per 100 g' : '${formatAmount(kcal)} kcal per 100 g';
-    final subtitle = _editing ? 'Logged ${dayWord(_at, _now).toLowerCase()} at ${formatTime(_at)} · $per100' : per100;
+    final subtitle = _editing ? 'Logged ${dayInSentence(_at, _now)} at ${formatTime(_at)} · $per100' : per100;
     String? positive(String s, double max, String message) {
       final v = parseNumber(s);
       return v == null || v <= 0 || v > max ? message : null;
@@ -582,7 +587,7 @@ class _PortionChips extends StatelessWidget {
           ),
         );
     return Wrap(spacing: 8, runSpacing: 8, children: [
-      if (usual != null) chip('Usual ${plainNumber(usual)} g', usual!),
+      if (usual != null) chip('Usual ${exactNumber(usual!)} g', usual!),
       for (final g in _common) chip('${plainNumber(g)} g', g),
     ]);
   }

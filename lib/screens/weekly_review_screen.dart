@@ -5,7 +5,6 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../app_layer.dart';
 import '../design.dart';
 import '../format.dart';
-import 'format_home.dart';
 import 'ui.dart';
 
 class WeeklyReviewScreen extends StatefulWidget {
@@ -70,17 +69,16 @@ class _WeeklyReviewScreenState extends State<WeeklyReviewScreen> {
           builder: (context, snap) {
             if (!snap.hasData) return const AppLoading();
             final (s, r, suggestion, warning, prompt) = snap.data!;
-            final kcal = r.avgKcal == null ? 'N/A' : '${r.avgKcal!.round()} kcal';
-            final target = r.calorieTarget == null ? '' : ' of ${r.calorieTarget} kcal target';
-            final protein = r.avgProteinG == null ? 'N/A' : '${r.avgProteinG!.round()} g';
+            final kcal = r.avgKcal == null ? 'N/A' : '${thousands(r.avgKcal!)} kcal';
+            final target = r.calorieTarget == null ? '' : ' of ${thousands(r.calorieTarget!)} kcal target';
+            final protein = r.avgProteinG == null ? 'N/A' : '${thousands(r.avgProteinG!)} g';
             final high = r.highAccuracyShare == null ? 'N/A' : '${(r.highAccuracyShare! * 100).round()} %';
-            final time = '${s.hour.toString().padLeft(2, '0')}:${s.minute.toString().padLeft(2, '0')}';
             return ListView(padding: const EdgeInsets.all(16), children: [
-              Text('Week of ${isoDate(r.start)}', style: AppText.sectionTitle),
+              Text('Week of ${longDate(r.start)}', style: AppText.sectionTitle),
               const SizedBox(height: 8),
               AppGroup(children: [
                 _value('Workouts', '${r.workouts}'),
-                _value('Volume', '${r.volumeKg.round()} kg'),
+                _value('Volume', '${thousands(r.volumeKg)} kg'),
                 AppTile(title: 'Average daily energy', subtitle: '$kcal$target'),
                 _value('Average protein', protein),
                 AppTile(
@@ -98,8 +96,8 @@ class _WeeklyReviewScreenState extends State<WeeklyReviewScreen> {
                 const SizedBox(height: 12),
                 AppCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
-                    Text('Suggested Calorie Target: ${suggestion.kcal} kcal', style: AppText.cardTitle),
-                    Text('Estimated energy use: ${suggestion.energyUse.round()} kcal per day', style: AppText.bodySmall),
+                    Text('Suggested Calorie Target: ${thousands(suggestion.kcal)} kcal', style: AppText.cardTitle),
+                    Text('Estimated energy use: ${thousands(suggestion.energyUse)} kcal per day', style: AppText.bodySmall),
                     AppButton('Confirm', onPressed: () => _run(widget.app.adaptiveTarget.confirm)),
                     AppButton('Reject',
                         kind: AppButtonKind.outline, onPressed: () => _run(widget.app.adaptiveTarget.reject)),
@@ -127,7 +125,7 @@ class _WeeklyReviewScreenState extends State<WeeklyReviewScreen> {
               AppGroup(children: [
                 _setting('Review day', weekdayNames[s.reviewDay - 1],
                     () => _pickDay('Review day', (d) => _save(s.copyWith(reviewDay: d)))),
-                _setting('Review time', time, () async {
+                _setting('Review time', clockText(s.hour * 60 + s.minute), () async {
                   final t = await pickTime(context, DateTime(2000, 1, 1, s.hour, s.minute));
                   if (t != null) await _save(s.copyWith(hour: t.hour, minute: t.minute));
                 }),

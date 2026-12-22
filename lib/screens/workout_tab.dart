@@ -278,11 +278,6 @@ class _WorkoutTabState extends State<WorkoutTab> {
   }
 }
 
-String _thousands(num v) {
-  final s = v.round().toString();
-  return s.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
-}
-
 /// One Routine: Exercises, Sets and planned volume, each Exercise's target Sets, with Start and Edit.
 class RoutineDetailScreen extends StatelessWidget {
   const RoutineDetailScreen({
@@ -413,7 +408,7 @@ class RoutineDetailScreen extends StatelessWidget {
               [
                 '${n + 1}',
                 if (t.hasWeight)
-                  s.weightKg == null ? '-' : '${plainNumber(s.weightKg)} kg',
+                  s.weightKg == null ? '-' : formatKg(s.weightKg!),
                 if (t.hasReps) s.reps == null ? '-' : '${s.reps} reps',
                 if (t.hasDuration)
                   s.durationSeconds == null
@@ -422,7 +417,7 @@ class RoutineDetailScreen extends StatelessWidget {
                 if (t.hasDistance)
                   s.distanceKm == null
                       ? '-'
-                      : '${plainNumber(s.distanceKm)} km',
+                      : '${exactNumber(s.distanceKm!)} km',
               ],
               height: 34,
               style: const TextStyle(fontSize: 14),
@@ -467,7 +462,7 @@ class RoutineDetailScreen extends StatelessWidget {
                 children: [
                   _stat('Exercises', '${r.exercises.length}'),
                   _stat('Sets', '${sets.length}'),
-                  _stat('Planned volume', '${_thousands(volume)} kg'),
+                  _stat('Planned volume', '${thousands(volume)} kg'),
                 ],
               ),
               const SizedBox(height: 12),

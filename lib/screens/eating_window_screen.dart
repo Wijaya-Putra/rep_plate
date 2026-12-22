@@ -4,7 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../app_layer.dart';
 import '../design.dart';
 import '../eating_window/eating_window.dart';
-import '../eating_window/fasting.dart';
+import '../format.dart';
 import 'ui.dart';
 
 /// Turn the Eating Window on or off, pick a preset, and set its start and end. No timer, no alert.

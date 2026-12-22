@@ -7,17 +7,16 @@ import '../design.dart';
 import '../format.dart';
 import 'exercise_options.dart';
 import 'exercises_screen.dart';
-import 'format_home.dart' show thousands;
 import 'routines_screen.dart' show askRoutineName;
 import 'ui.dart';
 import 'workout_popups.dart';
 
 /// The same Set in the last Workout, e.g. "80 kg × 5".
 String _previous(WorkoutSet s) => [
-  if (s.weightKg != null) '${plainNumber(s.weightKg)} kg',
+  if (s.weightKg != null) formatKg(s.weightKg!),
   if (s.reps != null) '${s.reps}',
   if (s.durationSeconds != null) '${s.durationSeconds! ~/ 60} min',
-  if (s.distanceKm != null) '${plainNumber(s.distanceKm)} km',
+  if (s.distanceKm != null) '${exactNumber(s.distanceKm!)} km',
 ].join(' × ');
 
 /// The previous Set for Set [i] of [sets]: the same place among Sets of the same type, so a warm-up
@@ -299,7 +298,7 @@ class _Stats extends StatelessWidget {
                     ),
                   ),
                 ),
-          _cell('Volume', '${plainNumber(volume.round())} kg'),
+          _cell('Volume', '${thousands(volume)} kg'),
           _cell('Sets', '${done.length}'),
         ],
       ),
@@ -640,9 +639,6 @@ class _SetRow extends StatefulWidget {
 }
 
 class _SetRowState extends State<_SetRow> {
-  static double? _parse(String s) =>
-      double.tryParse(s.trim().replaceAll(',', '.'));
-
   late final _weight = TextEditingController(text: plainNumber(widget.set.weightKg));
   late final _reps = TextEditingController(text: plainNumber(widget.set.reps));
   late final _minutes = TextEditingController(
@@ -666,16 +662,16 @@ class _SetRowState extends State<_SetRow> {
 
   void _save([SetType? type]) {
     final t = widget.type;
-    final minutes = _parse(_minutes.text);
+    final minutes = parseNumber(_minutes.text);
     widget.onSave(
       widget.set.id,
       type: type ?? widget.set.type,
-      weightKg: t.hasWeight ? _parse(_weight.text) : null,
+      weightKg: t.hasWeight ? parseNumber(_weight.text) : null,
       reps: t.hasReps ? int.tryParse(_reps.text.trim()) : null,
       durationSeconds: t.hasDuration && minutes != null
           ? (minutes * 60).round()
           : null,
-      distanceKm: t.hasDistance ? _parse(_distance.text) : null,
+      distanceKm: t.hasDistance ? parseNumber(_distance.text) : null,
     );
   }
 
@@ -945,7 +941,7 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
     final prs = (await app.trainingStats.recent(limit: 50))
         .where((r) => r.workout.id == widget.workoutId);
     _duration.text = formatMmss(w.duration!);
-    if (s.caloriesBurnt != null) _kcal.text = '${s.caloriesBurnt!.round()}';
+    _kcal.text = s.caloriesBurntIsEstimate ? plainNumber(s.caloriesBurnt?.round()) : plainNumber(s.caloriesBurnt);
     if (s.caloriesBurntIsEstimate) _estimate = s.caloriesBurnt?.round();
     return (s, w, prs.isEmpty ? 0 : prs.first.personalRecords);
   }();
@@ -1083,7 +1079,7 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Estimate from the MET of each Exercise, its time and your weight: ~$estimate kcal',
+                    'Estimate from the MET of each Exercise, its time and your weight: ~${thousands(estimate)} kcal',
                     style: AppText.bodySmall,
                   ),
                 ),
@@ -1100,7 +1096,7 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
           AppButton(
             'Save workout',
             onPressed: () async {
-              final typed = double.tryParse(_kcal.text.trim());
+              final typed = parseNumber(_kcal.text);
               if (_kcal.text.trim().isNotEmpty && (typed == null || typed < 0)) {
                 return;
               }

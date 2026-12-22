@@ -19,7 +19,6 @@ abstract final class AppColors {
   static const segmentTrack = Color(0xFFE2E6EE);
   static const destructive = Color(0xFFDC2626);
   static const destructiveTint = Color(0xFFFEE2E2);
-  static const destructiveDisabled = Color(0xFFFCA5A5);
   static const success = Color(0xFF16A34A);
   static const successTint = Color(0xFFDCFCE7);
   static const warning = Color(0xFFF59E0B);
@@ -43,17 +42,14 @@ abstract final class AppColors {
   static const warningDeep = Color(0xFFB45309); // warning icons
   static const warningDarkInk = Color(0xFF78350F);
   static const warningFaint = Color(0xFFFFFBEB); // warning banner
-  static const destructiveSoft = Color(0xFFF87171); // frame of a failed scan
   static const destructiveFaint = Color(0xFFFEF2F2); // error banner
   static const destructiveLine = Color(0xFFFECACA);
   static const destructiveInk = Color(0xFF7F1D1D);
   static const night = Color(0xFF0B1220); // camera screens
-  static const nightChip = Color(0x24FFFFFF);
   static const nightPanel = Color(0x0AFFFFFF);
   static const panel = Color(0xFFF8FAFC); // quiet box inside a card
   static const handle = Color(0xFFCBD5E1); // sheet handle, inactive step and marks
   static const shadow = Color(0x1F0F172A);
-  static const scrimStrong = Color(0x800F172A); // 50% ink
 }
 
 abstract final class AppRadius {

@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 
+import '../format.dart';
+
 /// Where a Food's values come from. Stored as index: append only.
 enum FoodSource { label, estimate, mealPhoto, tkpi, barcode, quickAdd }
 
@@ -81,9 +83,3 @@ Map<Nutrient, NutrientTotal> totalsOf(Iterable<Nutrients> amounts) => {
           amounts.where((a) => a[n] == null).length,
         ),
     };
-
-/// "1,200" for values of 10 or more, else one decimal ("4.5", "0.3").
-String formatAmount(double v) {
-  if (v.abs() < 10) return v.toStringAsFixed(1).replaceAll(RegExp(r'\.0$'), '');
-  return v.round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
-}

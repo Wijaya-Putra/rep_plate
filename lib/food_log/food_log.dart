@@ -4,6 +4,7 @@ import '../database.dart';
 import '../dates.dart';
 import '../nutrition/nutrition.dart';
 import '../settings.dart';
+import '../format.dart';
 import 'accuracy.dart';
 import 'sugar.dart';
 import 'tables.dart';

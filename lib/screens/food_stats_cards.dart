@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
-import 'format_home.dart';
+import '../format.dart';
 import 'ui.dart';
 
 /// Food stats, day: eaten against the Calorie Target, and a ring for each macro.
@@ -53,7 +53,7 @@ class FoodDayCard extends StatelessWidget {
     return Column(children: [
       Semantics(
         container: true,
-        label: '$label $value${goal == null ? ' g' : ' of $goal g'}',
+        label: '$label $value${goal == null ? ' g' : ' of ${thousands(goal)} g'}',
         excludeSemantics: true,
         child: SizedBox(
           width: 64,
@@ -69,7 +69,7 @@ class FoodDayCard extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 4),
-      Text(goal == null ? '$label · g' : '$label · of $goal g', style: AppText.caption, textAlign: TextAlign.center),
+      Text(goal == null ? '$label · g' : '$label · of ${thousands(goal)} g', style: AppText.caption, textAlign: TextAlign.center),
       // Some entries have no value: the total leaves them out and says how many.
       if (!na && total.naCount > 0) Text('${total.naCount} N/A', style: AppText.caption),
     ]);

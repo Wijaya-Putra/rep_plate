@@ -235,10 +235,7 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
         ),
       );
 
-  String _lastUsed(DateTime d) {
-    final word = dayWord(d, _now);
-    return ' · last used ${word == 'Today' || word == 'Yesterday' ? word.toLowerCase() : word}';
-  }
+  String _lastUsed(DateTime d) => ' · last used ${dayInSentence(d, _now)}';
 
   /// [result]: a search result, which also shows the source and the last use.
   Widget _row(FoodPick p, {bool result = false}) {

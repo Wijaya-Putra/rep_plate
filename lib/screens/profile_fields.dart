@@ -36,8 +36,8 @@ class ProfileDraft {
 
   /// The profile as typed so far, or null while a number is missing.
   Profile? profile() {
-    final years = _parse(age.text), cm = _parse(height.text), kg = _parse(weight.text);
-    final perWeek = goal == Goal.maintain ? 0.0 : _parse(rate.text);
+    final years = parseNumber(age.text), cm = parseNumber(height.text), kg = parseNumber(weight.text);
+    final perWeek = goal == Goal.maintain ? 0.0 : parseNumber(rate.text);
     if (years == null || cm == null || kg == null || perWeek == null) return null;
     final typed = name.text.trim();
     return Profile(
@@ -50,12 +50,12 @@ class ProfileDraft {
         rateKgPerWeek: perWeek,
         name: typed.isEmpty ? null : typed,
         photoBase64: photo,
-        goalWeightKg: goal == Goal.maintain ? null : _parse(goalWeight.text));
+        goalWeightKg: goal == Goal.maintain ? null : parseNumber(goalWeight.text));
   }
 
   /// The error for the typed Goal Weight, or null when it is empty, fine, or not yet checkable.
   String? goalWeightProblem() {
-    final g = _parse(goalWeight.text), kg = _parse(weight.text);
+    final g = parseNumber(goalWeight.text), kg = parseNumber(weight.text);
     if (goal == Goal.maintain || goalWeight.text.trim().isEmpty) return null;
     if (g == null || g < 30 || g > 300) return 'Enter a number from 30 to 300';
     final from = currentKg ?? kg;
@@ -69,8 +69,6 @@ class ProfileDraft {
   }
 }
 
-double? _parse(String? s) => double.tryParse((s ?? '').trim().replaceAll(',', '.'));
-
 /// A number input with a unit; accepts a value in [min, max]. The app layer does not check it again.
 Widget unitField(TextEditingController c, String label, String unit, double min, double max, {String? placeholder}) =>
     ShadInputFormField(
@@ -79,8 +77,8 @@ Widget unitField(TextEditingController c, String label, String unit, double min,
       placeholder: placeholder == null ? null : Text(placeholder),
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       validator: (s) {
-        final v = _parse(s);
-        return v == null || v < min || v > max ? 'Enter a number from $min to $max' : null;
+        final v = parseNumber(s);
+        return v == null || v < min || v > max ? 'Enter a number from ${plainNumber(min)} to ${plainNumber(max)}' : null;
       },
       trailing: Text(unit, style: AppText.bodySmall.copyWith(fontSize: 14)),
     );

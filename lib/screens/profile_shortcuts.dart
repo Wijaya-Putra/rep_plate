@@ -6,9 +6,9 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../app_layer.dart';
 import '../dates.dart';
 import '../design.dart';
+import '../format.dart';
 import 'exercises_screen.dart';
 import 'food_screen.dart';
-import 'format_home.dart';
 import 'history_screens.dart';
 import 'ui.dart';
 import 'weight_screen.dart';
@@ -30,11 +30,6 @@ class MeasuresPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => WeightScreen(app: app);
 }
-
-String _kg(double v) => '${v == v.roundToDouble() ? v.round() : v.toStringAsFixed(1)} kg';
-
-String _day(DateTime d) =>
-    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 class _Stats {
   _Stats(this.workouts, this.records);
@@ -82,7 +77,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
       final reps = r.mostRepsAtWeight.values.fold(0, (a, b) => a > b ? a : b);
       final history = await app.trainingStats.history(e.id); // newest first
       final session = history.where((h) => h.sets.any((s) => best != null ? s.weightKg == best : s.reps == reps));
-      prs.add(_Pr(e.name, best != null ? '${_kg(best)} × ${r.mostRepsAtWeight[best] ?? ''}' : '$reps reps',
+      prs.add(_Pr(e.name, best != null ? '${formatKg(best)} × ${r.mostRepsAtWeight[best] ?? ''}' : '$reps reps',
           session.isEmpty ? null : session.first.startedAt));
     }
     prs.sort((a, b) => (b.date ?? DateTime(0)).compareTo(a.date ?? DateTime(0))); // newest first
@@ -424,7 +419,7 @@ class _CalendarPageState extends State<CalendarPage> {
                 ? AppColors.placeholder
                 : AppColors.ink;
     return GestureDetector(
-      key: ValueKey('day-${_day(day)}'),
+      key: ValueKey('day-${isoDate(day)}'),
       behavior: HitTestBehavior.opaque,
       onTap: () => setState(() => _selected = day),
       child: Container(
@@ -443,7 +438,7 @@ class _CalendarPageState extends State<CalendarPage> {
             Positioned(
               bottom: -8,
               child: Container(
-                key: ValueKey('mark-${_day(day)}'),
+                key: ValueKey('mark-${isoDate(day)}'),
                 width: 5,
                 height: 5,
                 decoration: BoxDecoration(color: selected ? AppColors.white : AppColors.primary, shape: BoxShape.circle),
