@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
+import 'package:rep_plate/format.dart';
 import 'package:rep_plate/screens/food_form_screen.dart';
 import 'package:rep_plate/screens/food_log_screen.dart';
 import 'package:rep_plate/screens/food_screen.dart';
@@ -292,7 +293,7 @@ void main() {
     await tapAndWait(tester, find.text('Lunch'));
     expect(find.text('Add to which Meal Slot?'), findsOneWidget);
     expect(find.text('200 kcal logged'), findsOneWidget); // Breakfast
-    expect(find.text("Nothing yet · picked because it's 12:30 PM"), findsOneWidget);
+    expect(find.text("Nothing yet · picked because it's 12:30"), findsOneWidget);
     expect(find.text('Nothing yet'), findsNWidgets(2));
     await tapAndWait(tester, find.text('Dinner'));
     await tapAndWait(tester, find.byIcon(LucideIcons.plus).first);
@@ -321,7 +322,7 @@ void main() {
     await tester.pumpWidget(
         ShadApp(home: EntryScreen(app: app, foodName: 'Rice', entry: entry, now: DateTime(2026, 12, 10, 20))));
     await settle(tester);
-    expect(find.text('Logged today at 12:30 PM · 200 kcal per 100 g'), findsOneWidget);
+    expect(find.text('Logged today at 12:30 · 200 kcal per 100 g'), findsOneWidget);
     expect(find.text('Delete entry'), findsOneWidget);
     await tester.enterText(find.byType(EditableText).first, '200');
     await tester.pump();
@@ -329,5 +330,23 @@ void main() {
     await tester.tap(find.text('Save changes'));
     await settle(tester);
     expect((await tester.runAsync(() => app.foodLog.entries(DateTime(2026, 12, 10))))!.single.grams, 200);
+  });
+
+  testWidgets('with large text the Skipped label grows once, not twice', (t) async {
+    t.view.physicalSize = const Size(390, 1600);
+    t.view.devicePixelRatio = 1;
+    t.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    final app = AppLayer(AppDatabase(NativeDatabase.memory()));
+    addTearDown(() => t.runAsync(app.close));
+    await t.runAsync(() async {
+      final rice = await app.nutrition.addFood('Rice', FoodSource.label, {Nutrient.energyKcal: 200});
+      await app.foodLog.log(rice, grams: 100, at: DateTime(2026, 12, 10, 12), slot: 1);
+      await app.foodLog.skip(DateTime(2026, 12, 10), 2);
+    });
+    await t.pumpWidget(ShadApp(home: FoodTab(app: app, now: DateTime(2026, 12, 10))));
+    await settle(t);
+    expect(t.getRect(find.text('Skipped')).height, closeTo(12 * 1.5, 1));
   });
 }

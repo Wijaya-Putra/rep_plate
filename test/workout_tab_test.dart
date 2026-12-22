@@ -52,9 +52,9 @@ void main() {
     (t) async {
       await open(t, (a) => WorkoutTab(app: a));
       expect(find.text('Start Empty Workout'), findsOneWidget);
-      expect(find.text('Create your first Routine'), findsOneWidget);
+      expect(find.text('Create your first routine'), findsOneWidget);
       expect(find.text('Browse exercises'), findsOneWidget);
-      expect(find.text('No Routines yet'), findsOneWidget);
+      expect(find.text('No routines yet'), findsOneWidget);
     },
   );
 
@@ -71,7 +71,7 @@ void main() {
       final app = await open(t, (a) => WorkoutTab(app: a), routine: true);
       expect(find.text('Push Day'), findsOneWidget);
       expect(find.textContaining('Barbell Bench Press'), findsOneWidget);
-      expect(find.text('No Routines yet'), findsNothing);
+      expect(find.text('No routines yet'), findsNothing);
       await t.tap(find.text('Start Routine'));
       await settle(t);
       expect(find.byType(WorkoutScreen), findsOneWidget);
@@ -84,7 +84,7 @@ void main() {
     t,
   ) async {
     final app = await open(t, (a) => WorkoutTab(app: a));
-    await t.tap(find.text('Create your first Routine'));
+    await t.tap(find.text('Create your first routine'));
     await t.pumpAndSettle();
     await t.enterText(find.byType(EditableText), 'Legs');
     await t.tap(find.text('Save'));
@@ -142,7 +142,7 @@ void main() {
     final app = await open(t, (a) => WorkoutTab(app: a), routine: true);
     await t.tap(find.byIcon(LucideIcons.ellipsis));
     await settle(t);
-    expect(find.text('1 exercise · 3 Sets'), findsOneWidget);
+    expect(find.text('1 exercise · 3 sets'), findsOneWidget);
     await t.tap(find.text('Duplicate'));
     await settle(t);
     expect((await routines(t, app)).map((r) => r.name), ['Push Day', 'Push Day copy']);
@@ -287,7 +287,7 @@ void main() {
 
   testWidgets('New Routine asks a name, then opens the editor', (t) async {
     final app = await open(t, (a) => WorkoutTab(app: a));
-    await t.tap(find.text('Create your first Routine'));
+    await t.tap(find.text('Create your first routine'));
     await settle(t);
     await t.enterText(find.byType(EditableText).last, 'Pull Day');
     await t.tap(find.text('Save'));
@@ -298,7 +298,7 @@ void main() {
 
   testWidgets('New Routine closed without Save leaves no Routine', (t) async {
     final app = await open(t, (a) => WorkoutTab(app: a));
-    await t.tap(find.text('Create your first Routine'));
+    await t.tap(find.text('Create your first routine'));
     await settle(t);
     await t.enterText(find.byType(EditableText).last, 'Pull Day');
     await t.tap(find.text('Save'));
@@ -330,5 +330,64 @@ void main() {
     await settle(t);
     expect(find.text('Start Empty Workout'), findsOneWidget);
     expect(find.text('Push Day'), findsOneWidget);
+  });
+
+  testWidgets('the tabs start at the left and their rule is as wide as the screen', (t) async {
+    await open(t, (a) => WorkoutTab(app: a));
+    expect(t.getRect(find.text('Routines')).left, 16);
+    final tabs = t.getRect(find.byType(AppUnderlineTabs<bool>));
+    expect((tabs.left, tabs.right), (0, 800));
+    final rule = find.descendant(of: find.byType(AppUnderlineTabs<bool>), matching: find.byType(DecoratedBox)).first;
+    expect(t.getSize(rule).width, 800);
+  });
+
+  testWidgets('a Routine without Exercises says so on its card', (t) async {
+    final app = await open(t, (a) => WorkoutTab(app: a));
+    await t.runAsync(() => app.routines.create('Core'));
+    await settle(t);
+    expect(find.text('No exercises yet'), findsOneWidget);
+  });
+
+  testWidgets('Routine detail shows a Rep Range, – for no value, and Volume by the rule of the history', (t) async {
+    final app = await open(t, (a) => const SizedBox());
+    final id = (await t.runAsync(() async {
+      final id = await app.routines.create('Pull');
+      final row = await app.training.createExercise(name: 'My row', type: ExerciseType.weightReps);
+      final item = await app.routines.addExercise(id, row.id);
+      await app.routines.addSet(item, weightKg: 50, reps: 12, maxReps: 15);
+      await app.routines.addSet(item, reps: 8, maxReps: 8);
+      final dip = await app.training.createExercise(name: 'My dip', type: ExerciseType.assistedBodyweight);
+      await app.routines.addSet(await app.routines.addExercise(id, dip.id), weightKg: 20, reps: 10);
+      return id;
+    }))!;
+    await t.pumpWidget(ShadApp(home: RoutineDetailScreen(app: app, routineId: id)));
+    await settle(t);
+    expect(find.text('12-15 reps'), findsOneWidget);
+    expect(find.text('8 reps'), findsOneWidget);
+    expect(find.text('–'), findsOneWidget);
+    expect(find.text('600 kg'), findsOneWidget); // 50 × 12; assistance is not Volume
+  });
+
+  testWidgets('names and icons of a Routine line up with the content below them', (t) async {
+    await open(t, (a) => WorkoutTab(app: a), routine: true);
+    expect(t.getRect(find.byType(AppIconChip)).left, t.getRect(find.textContaining('Barbell Bench')).left);
+    await t.tap(find.text('Push Day'));
+    await settle(t);
+    expect(t.getRect(find.textContaining('Barbell Bench')).left, t.getRect(find.text('SET')).left);
+  });
+
+  testWidgets('the Rep Range message goes when a value changes', (t) async {
+    tallScreen(t);
+    await open(t, (a) => WorkoutTab(app: a), routine: true);
+    await choose(t, 'Edit Routine');
+    await t.tap(find.text('Reps: Single number'));
+    await t.pump();
+    await t.enterText(find.byType(EditableText).at(3), '3'); // Max of the first Set; its Min is 10
+    await t.tap(find.text('Save'));
+    await settle(t);
+    expect(find.text('Max reps must be at least Min reps.'), findsOneWidget);
+    await t.enterText(find.byType(EditableText).at(3), '12');
+    await t.pump();
+    expect(find.text('Max reps must be at least Min reps.'), findsNothing);
   });
 }

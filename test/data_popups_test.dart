@@ -216,6 +216,24 @@ void main() {
   });
 
   group('Delete selected', () {
+    /// How a button shows that it is off.
+    double opacity(WidgetTester tester, String label) => tester
+        .widget<Opacity>(find.ancestor(of: find.text(label), matching: find.byType(Opacity)).first)
+        .opacity;
+
+    testWidgets('its buttons look disabled until there is something to delete', (tester) async {
+      await open(tester, () => DeleteDataScreen(app: app));
+      expect(opacity(tester, 'Delete selected'), 0.5);
+      await tap(tester, find.text('Workouts'));
+      expect(opacity(tester, 'Delete selected'), 1);
+
+      await tap(tester, find.text('Delete all data…'));
+      expect(opacity(tester, 'Delete everything'), 0.5);
+      await tester.enterText(find.byType(EditableText).last, 'DELETE');
+      await tester.pumpAndSettle();
+      expect(opacity(tester, 'Delete everything'), 1);
+    });
+
     testWidgets('says how many food entries go and what stays', (tester) async {
       await open(tester, () => DeleteDataScreen(app: app),
           fill: () => logFood(app, 'Lunch', at: [DateTime(2026, 11, 2), DateTime(2026, 11, 3)]));
@@ -223,7 +241,7 @@ void main() {
       await tap(tester, find.text('Delete selected'));
       expect(find.text('Delete 2 food entries and skips?'), findsOneWidget);
       expect(
-          find.text("All food entries and skips. Workouts, weight, Routines and your own foods stay. This can't be undone."),
+          find.text("All food entries and skips. Workouts, weight, routines and your own foods stay. This can't be undone."),
           findsOneWidget);
       await tap(tester, find.text('Cancel'));
       expect(await tester.runAsync(() => app.foodLog.entries(DateTime(2026, 11, 2))), hasLength(1));
@@ -247,7 +265,7 @@ void main() {
       await settle(tester);
       expect(find.text('Delete 50 records?'), findsOneWidget);
       expect(
-          find.text('46 food entries and skips and 1 workout from 1 Nov to 30 Nov 2026, and 3 Routines. '
+          find.text('46 food entries and skips and 1 workout from 1 Nov to 30 Nov 2026, and 3 routines. '
               "Weight and your own foods stay. This can't be undone."),
           findsOneWidget);
     });
@@ -277,13 +295,36 @@ void main() {
       expect(await names(tester), ['Breakfast', 'Lunch', 'Dinner', 'Afternoon snack']);
     });
 
+    testWidgets('a name that another Meal Slot has is refused, for a new one and for a rename', (tester) async {
+      await open(tester, () => MealSlotsScreen(app: app));
+      final message = find.text('You already have a Meal Slot with this name.');
+      await tap(tester, find.text('Add Meal Slot'));
+      await tester.enterText(find.byType(EditableText), ' lunch ');
+      await tap(tester, find.text('Save'));
+      expect(message, findsOneWidget);
+      await tap(tester, find.text('Cancel'));
+
+      await tap(tester, find.byIcon(LucideIcons.pencil).last);
+      await tester.enterText(find.byType(EditableText), 'LUNCH');
+      await tap(tester, find.text('Save'));
+      expect(message, findsOneWidget);
+      await tester.enterText(find.byType(EditableText), 'snack'); // its own name
+      await tap(tester, find.text('Save'));
+      expect(message, findsNothing);
+      expect(await names(tester), ['Breakfast', 'Lunch', 'Dinner', 'snack']);
+    });
+
     testWidgets('remove moves the entries to the chosen slot', (tester) async {
       await open(tester, () => MealSlotsScreen(app: app),
           fill: () => logFood(app, 'Snack', at: [DateTime(2026, 11, 2), DateTime(2026, 11, 3)]));
       await tap(tester, find.byIcon(LucideIcons.trash2).last);
       expect(find.text('Remove Snack?'), findsOneWidget);
       expect(find.text('Snack has 2 food entries. Move them to:'), findsOneWidget);
+      final slots = (await tester.runAsync(app.foodLog.mealSlots))!;
+      expect(find.byKey(ValueKey('sheet-check-${slots[2].id}')), findsOneWidget); // the slot before it
       await tap(tester, find.text('Lunch').last);
+      expect(find.byKey(ValueKey('sheet-check-${slots[1].id}')), findsOneWidget);
+      expect(find.byKey(ValueKey('sheet-check-${slots[2].id}')), findsNothing);
       await tap(tester, find.text('Remove and move entries'));
       expect(await names(tester), ['Breakfast', 'Lunch', 'Dinner']);
       final entry = (await tester.runAsync(() => app.foodLog.entries(DateTime(2026, 11, 2))))!.single;

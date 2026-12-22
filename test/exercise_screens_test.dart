@@ -3,9 +3,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
+import 'package:rep_plate/design.dart';
 import 'package:rep_plate/screens/custom_exercise_screen.dart';
 import 'package:rep_plate/screens/exercise_detail_screen.dart';
 import 'package:rep_plate/screens/exercises_screen.dart';
+import 'package:rep_plate/screens/ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 class _Clock implements Clock {
@@ -60,9 +62,13 @@ void main() {
     expect(find.text('93 kg'), findsOneWidget); // 80 x (1 + 5 / 30)
     expect(find.text('2'), findsOneWidget);
     expect(find.text('kg · last 2'), findsOneWidget);
-    expect(find.bySemanticsLabel('Top set weight went from 77.5 kg to 80 kg over 2 sessions'), findsOneWidget);
+    expect(find.text('Workouts'), findsOneWidget);
+    expect(find.text('Recent workouts'), findsOneWidget);
+    expect(find.textContaining(RegExp('sessions', caseSensitive: false)), findsNothing);
+    expect(find.bySemanticsLabel('Top set weight went from 77.5 kg to 80 kg over 2 workouts'), findsOneWidget);
     expect(find.text('Wed 9 Dec · Upper body'), findsOneWidget);
     expect(find.text('60×8 · 80×5'), findsOneWidget);
+    expect(find.text('W 100×1 · 77.5×5'), findsOneWidget); // as in the past Workout
     expect(find.text('Wed 2 Dec · Push day'), findsOneWidget);
 
     await t.tap(find.text('Records'));
@@ -81,7 +87,7 @@ void main() {
   testWidgets('Exercise screen without Workouts says so', (t) async {
     final plank = (await t.runAsync(() => app.training.createExercise(name: 'My plank', type: ExerciseType.duration)))!;
     await show(t, ExerciseDetailScreen(app: app, exercise: plank));
-    expect(find.text('No sessions yet'), findsOneWidget);
+    expect(find.text('No workouts yet'), findsOneWidget);
     await t.tap(find.text('Records'));
     await t.pump();
     expect(find.text('No records yet'), findsOneWidget);
@@ -202,5 +208,69 @@ void main() {
     await t.pumpAndSettle();
     await settle(t);
     expect(find.text('Add exercises'), findsOneWidget);
+  });
+
+  /// A phone with a status bar, and a keyboard of 300 when [keyboard].
+  void phone(WidgetTester t, {bool keyboard = false}) {
+    t.view.physicalSize = const Size(600, 914);
+    t.view.devicePixelRatio = 1;
+    t.view.viewPadding = const FakeViewPadding(top: 48, bottom: 24);
+    // Android takes the gesture bar out of the padding while the keyboard covers it.
+    t.view.padding = FakeViewPadding(top: 48, bottom: keyboard ? 0 : 24);
+    t.view.viewInsets = FakeViewPadding(bottom: keyboard ? 300 : 0);
+    addTearDown(t.view.reset);
+  }
+
+  Future<void> picker(WidgetTester t, {bool keyboard = false}) async {
+    await t.runAsync(() async {
+      for (final n in ['one', 'two', 'three']) {
+        await app.training.createExercise(name: 'Qqq $n', type: ExerciseType.weightReps);
+      }
+    });
+    phone(t, keyboard: keyboard);
+    await t.pumpWidget(ShadApp(theme: appTheme(), home: ExercisePicker(app: app), builder: appBuilder));
+    await settle(t);
+    await t.enterText(find.byType(EditableText), 'qqq');
+    await settle(t);
+  }
+
+  for (final (place, i) in [('first', 0), ('middle', 1), ('last', 2)]) {
+    testWidgets('a picked row that is $place in the list still paints', (t) async {
+      await picker(t);
+      final row = find.textContaining('Qqq ').at(i);
+      final name = t.widget<Text>(row).data!;
+      await t.tap(row);
+      await settle(t);
+      expect(t.takeException(), isNull);
+      expect(find.text('Add 1 exercise'), findsOneWidget);
+      expect(find.text(name), findsOneWidget);
+      expect(find.byIcon(LucideIcons.check), findsOneWidget);
+    });
+  }
+
+  testWidgets('Add Exercise keeps its button above the keyboard, right below the list', (t) async {
+    await picker(t, keyboard: true);
+    final bar = t.getRect(find.byType(AppBottomBar));
+    expect(bar.bottom, 914 - 300);
+    expect(t.getRect(find.byType(ListView)).bottom, bar.top);
+  });
+
+  testWidgets('the filter pills start at the left', (t) async {
+    await picker(t);
+    expect(t.getRect(find.text('All equipment')).left, 16 + 14 + 1);
+  });
+
+  testWidgets('a Set without values shows as – in the history of its Exercise', (t) async {
+    late Exercise bench;
+    await t.runAsync(() async {
+      bench = await app.training.createExercise(name: 'Bench', type: ExerciseType.weightReps);
+      final w = await app.workoutLog.startWorkout();
+      final e = await app.workoutLog.addExercise(w, bench.id);
+      await app.workoutLog.addSet(e, weightKg: 80, reps: 5);
+      await app.workoutLog.addSet(e);
+      await app.workoutLog.finishWorkout(w, tickAll: true);
+    });
+    await show(t, ExerciseDetailScreen(app: app, exercise: bench));
+    expect(find.text('80×5 · –'), findsOneWidget);
   });
 }

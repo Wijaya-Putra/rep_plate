@@ -6,8 +6,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../app_layer.dart';
 import '../dates.dart';
 import '../design.dart';
+import '../format.dart';
 import 'food_form_screen.dart';
-import 'format_home.dart';
 import 'history_screens.dart';
 import 'profile_shortcuts.dart';
 import 'routines_screen.dart';
@@ -95,15 +95,21 @@ class _HomeBodyState extends State<HomeBody> {
         final available = settings.caloriesAvailable(target, burnt: burnt);
         final left = settings.caloriesLeft(target, burnt: burnt, eaten: eaten);
         final used = available <= 0 ? 0.0 : eaten / available;
+        final over = !firstDay && left.round() < 0;
+        final anyLeftOut =
+            [Nutrient.proteinG, Nutrient.carbohydrateG, Nutrient.fatG].any((n) => totals[n]!.leftOut > 0);
 
         Widget stat(String label, Nutrient n, int? goal, Color color) {
-          final v = totals[n]!.sum;
+          final total = totals[n]!;
+          final v = total.sum;
           return Expanded(
             child: AppStatCard(
               label: label,
-              value: formatAmount(v),
-              unit: 'g',
-              caption: 'of ${goal ?? '-'} g',
+              value: total.isNA ? 'N/A' : formatAmount(v),
+              unit: total.isNA ? null : 'g',
+              caption: 'of ${goal == null ? '-' : thousands(goal)} g',
+              // In every card or in none, so that the cards keep one height.
+              note: !anyLeftOut ? null : total.leftOut == 0 ? '' : '${total.leftOut} N/A',
               fraction: goal == null || goal == 0 ? 0 : v / goal,
               color: color,
             ),
@@ -113,13 +119,13 @@ class _HomeBodyState extends State<HomeBody> {
         final hero = AppHeroCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             SizedBox(width: double.infinity, child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 8, children: [
-              const Text('CALORIES LEFT',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0.78)),
+              Text(over ? 'CALORIES OVER' : 'CALORIES LEFT',
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0.78)),
               Text(firstDay ? 'Nothing logged yet' : '${(used * 100).round()}% used',
                   style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             ])),
             const SizedBox(height: 2),
-            bigNumber(thousands(firstDay ? target : left), ' kcal',
+            bigNumber(thousands(firstDay ? target : left.abs()), ' kcal',
                 size: 64, unitSize: 22, color: AppColors.white),
             const SizedBox(height: 12),
             AppProgressBar(firstDay ? 0 : used,
@@ -158,14 +164,14 @@ class _HomeBodyState extends State<HomeBody> {
               ),
               AppTile(
                 icon: LucideIcons.dumbbell,
-                title: 'Create a Routine',
+                title: 'Create a routine',
                 subtitle: 'Save the exercises you repeat',
                 onTap: () => createRoutine(context, app),
               ),
               AppTile(
                 icon: LucideIcons.scale,
                 title: 'Log your weight',
-                subtitle: 'Track progress toward your Goal',
+                subtitle: 'Track progress toward your goal',
                 onTap: () => pushScreen<void>(context, MeasuresPage(app: app)),
               ),
             ]),
@@ -203,7 +209,7 @@ class _HomeBodyState extends State<HomeBody> {
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                  const Text('Volume this week', style: AppText.cardTitle),
+                  const Flexible(child: Text('Volume this week', style: AppText.cardTitle)),
                   bigNumber(thousands(series.last), ' kg', size: 26, unitSize: 15, unitColor: AppColors.inkMuted),
                 ]),
                 const SizedBox(height: 8),
@@ -268,7 +274,7 @@ class _WeekBars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = series.reduce(max);
-    return Row(children: [
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       for (final (i, v) in series.indexed)
         Expanded(
           child: Padding(
@@ -295,11 +301,14 @@ class _WeekBars extends StatelessWidget {
                 // Week i is (series.length - 1 - i) weeks before this week.
                 final s = startOfWeek(DateTime(now.year, now.month, now.day - 7 * (series.length - 1 - i)), weekStartDay(context));
                 final last = i == series.length - 1;
-                return Text('${s.day}/${s.month}',
-                    style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: last ? FontWeight.w700 : FontWeight.w400,
-                        color: last ? AppColors.ink : AppColors.inkMuted));
+                return FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('${s.day}/${s.month}',
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: last ? FontWeight.w700 : FontWeight.w400,
+                          color: last ? AppColors.ink : AppColors.inkMuted)),
+                );
               }),
             ]),
           ),

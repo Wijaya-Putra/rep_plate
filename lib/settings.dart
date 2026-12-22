@@ -56,6 +56,10 @@ class AppSettings {
   /// The calories left of a day; below zero when the day is over.
   double caloriesLeft(int target, {required double burnt, required double eaten}) =>
       caloriesAvailable(target, burnt: burnt) - eaten;
+
+  /// The one rule for a day on target: its [caloriesLeft] are not below zero.
+  bool isOnTarget(int target, {required double burnt, required double eaten}) =>
+      caloriesLeft(target, burnt: burnt, eaten: eaten) >= 0;
 }
 
 /// Reads and saves the app options. Nothing saved means the default of each column.

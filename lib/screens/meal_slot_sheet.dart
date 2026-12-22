@@ -2,7 +2,9 @@ import 'package:flutter/widgets.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'meal_slots_screen.dart';
+import 'sheets.dart';
 import 'ui.dart';
 
 /// Asks for the Meal Slot to add to, with the calories logged on [day] in each one; null when dismissed.
@@ -23,37 +25,18 @@ Future<int?> pickMealSlot(BuildContext context, AppLayer app,
     (sheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const Text('Add to which Meal Slot?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
       const SizedBox(height: 8),
-      for (final (i, s) in slots.indexed)
-        Semantics(
-          button: true,
-          inMutuallyExclusiveGroup: true,
-          checked: s.id == selected,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => Navigator.pop(sheet, s.id),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 56),
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              decoration:
-                  BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.divider))),
-              child: Row(children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(s.name, style: AppText.body.copyWith(fontSize: 16)),
-                    const SizedBox(height: 2),
-                    Text(
-                        s.id == selected && pickedAt != null
-                            ? "${logged(s)} · picked because it's ${formatTime(pickedAt)}"
-                            : logged(s),
-                        style: AppText.bodySmall),
-                  ]),
-                ),
-                const SizedBox(width: 14),
-                RadioDot(s.id == selected),
-              ]),
-            ),
-          ),
+      for (final (i, s) in slots.indexed) ...[
+        if (i > 0) const ColoredBox(color: AppColors.divider, child: SizedBox(height: 1)),
+        SheetOptionRow(
+          value: s.id,
+          label: s.name,
+          subtitle: s.id == selected && pickedAt != null
+              ? "${logged(s)} · picked because it's ${formatTime(pickedAt)}"
+              : logged(s),
+          selected: s.id == selected,
+          onTap: () => Navigator.pop(sheet, s.id),
         ),
+      ],
       const SizedBox(height: 6),
       Semantics(
         button: true,
@@ -75,24 +58,4 @@ Future<int?> pickMealSlot(BuildContext context, AppLayer app,
       ),
     ]),
   );
-}
-
-/// The 22 px radio mark of a choice row.
-class RadioDot extends StatelessWidget {
-  const RadioDot(this.selected, {super.key});
-
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: 22,
-        height: 22,
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(width: 2, color: selected ? AppColors.primary : AppColors.placeholder)),
-        child: selected
-            ? const DecoratedBox(decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle))
-            : null,
-      );
 }

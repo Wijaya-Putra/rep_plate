@@ -3,6 +3,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../notification_icon.dart';
 import 'weekly_review.dart';
 
 /// Weekly notification that opens the Weekly Review when tapped ([onOpen]).
@@ -19,7 +20,7 @@ class AndroidReviewNotifier implements ReviewNotifier {
         tz.initializeTimeZones();
         tz.setLocalLocation(tz.getLocation((await FlutterTimezone.getLocalTimezone()).identifier));
         await _plugin.initialize(
-            settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+            settings: const InitializationSettings(android: AndroidInitializationSettings(notificationIcon)),
             // The handler gets the taps of all notifications of the app.
             onDidReceiveNotificationResponse: (r) {
               if (r.id == _id) onOpen();

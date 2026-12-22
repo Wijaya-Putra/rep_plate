@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'alert_popup.dart';
 import 'backup_screen.dart';
 import 'ui.dart';
@@ -10,10 +11,10 @@ import 'ui.dart';
 // Warning banner colors from the mockup; not shared tokens.
 
 const _rows = [
-  (DeleteCategory.foodEntries, 'Food entries', 'Everything logged in the Food diary, and Skipped Meal Slots'),
-  (DeleteCategory.workouts, 'Workouts', 'Logged workouts and their Sets'),
+  (DeleteCategory.foodEntries, 'Food entries', 'Everything logged in the food diary, and Skipped Meal Slots'),
+  (DeleteCategory.workouts, 'Workouts', 'Logged workouts and their sets'),
   (DeleteCategory.weightEntries, 'Weight Entries', 'Everything in Measures'),
-  (DeleteCategory.routines, 'Routines', 'Your saved Routines'),
+  (DeleteCategory.routines, 'Routines', 'Your saved routines'),
   (DeleteCategory.foodsAndMeals, 'My foods and Saved Meals', 'Foods and meals you created'),
 ];
 
@@ -24,7 +25,7 @@ const _nouns = {
   DeleteCategory.foodEntries: ('food entry or skip', 'food entries and skips', 'food entries and skips'),
   DeleteCategory.workouts: ('workout', 'workouts', 'workouts'),
   DeleteCategory.weightEntries: ('Weight Entry', 'Weight Entries', 'weight'),
-  DeleteCategory.routines: ('Routine', 'Routines', 'Routines'),
+  DeleteCategory.routines: ('routine', 'routines', 'routines'),
   DeleteCategory.foodsAndMeals: ('food or Saved Meal', 'foods and Saved Meals', 'your own foods'),
 };
 
@@ -34,8 +35,8 @@ Future<bool> showDeleteSelected(BuildContext context, Map<DeleteCategory, int> c
   final single = counts.length == 1 ? _nouns[counts.keys.single]! : null;
   final when = range == null
       ? ''
-      : ' from ${range.from.year == range.to.year ? formatDayMonth(range.from) : formatDay(range.from)}'
-          ' to ${formatDay(range.to)}';
+      : ' from ${range.from.year == range.to.year ? formatDayMonth(range.from) : longDate(range.from)}'
+          ' to ${longDate(range.to)}';
   String part(bool dated) => joinAnd([
         for (final (c, _, _) in _rows)
           if (counts.containsKey(c) && _dated.contains(c) == dated)
@@ -74,8 +75,8 @@ class _DeleteDataScreenState extends State<DeleteDataScreen> {
   bool _range = false;
   late DateTime _from = DateTime.now().subtract(const Duration(days: 30));
   late DateTime _to = DateTime.now();
-  late final _fromText = TextEditingController(text: formatDay(_from));
-  late final _toText = TextEditingController(text: formatDay(_to));
+  late final _fromText = TextEditingController(text: longDate(_from));
+  late final _toText = TextEditingController(text: longDate(_to));
 
   @override
   void dispose() {
@@ -96,8 +97,8 @@ class _DeleteDataScreenState extends State<DeleteDataScreen> {
         _to = d;
         if (_from.isAfter(d)) _from = d;
       }
-      _fromText.text = formatDay(_from);
-      _toText.text = formatDay(_to);
+      _fromText.text = longDate(_from);
+      _toText.text = longDate(_to);
     });
   }
 
@@ -109,7 +110,7 @@ class _DeleteDataScreenState extends State<DeleteDataScreen> {
       final ok = await showDeleteConfirm(
         context,
         title: 'Delete all data?',
-        body: 'This removes every food entry, Skipped Meal Slot, workout, Routine, Weight Entry, your own foods and Saved Meals '
+        body: 'This removes every food entry, Skipped Meal Slot, workout, routine, Weight Entry, your own foods and Saved Meals '
             "from this phone. It can't be undone.",
         confirm: 'Delete everything',
       );
@@ -132,14 +133,8 @@ class _DeleteDataScreenState extends State<DeleteDataScreen> {
     return AppPage(
       title: 'Delete data',
       footer: Column(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
-        SizedBox(
-          width: double.infinity,
-          height: 52,
-          child: ShadButton.destructive(
-            onPressed: _selected.isEmpty ? null : () => _run(all: false),
-            child: const Text('Delete selected'),
-          ),
-        ),
+        AppButton('Delete selected',
+            kind: AppButtonKind.destructive, onPressed: _selected.isEmpty ? null : () => _run(all: false)),
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _run(all: true),
@@ -171,9 +166,12 @@ class _DeleteDataScreenState extends State<DeleteDataScreen> {
                       baseline: TextBaseline.alphabetic,
                       child: GestureDetector(
                         onTap: () => pushScreen<void>(context, BackupScreen(app: widget.app)),
-                        child: Text('Export a backup',
-                            style: AppText.bodySmall.copyWith(
-                                fontSize: 14, height: 20 / 14, color: AppColors.destructiveInk, fontWeight: FontWeight.w600)),
+                        // The text around it already scales it.
+                        child: MediaQuery.withNoTextScaling(
+                          child: Text('Export a backup',
+                              style: AppText.bodySmall.copyWith(
+                                  fontSize: 14, height: 20 / 14, color: AppColors.destructiveInk, fontWeight: FontWeight.w600)),
+                        ),
                       ),
                     ),
                     const TextSpan(text: ' first.'),
@@ -226,7 +224,7 @@ class _DeleteDataScreenState extends State<DeleteDataScreen> {
               Expanded(child: _dateField('To', _to, false)),
             ]),
             const SizedBox(height: 8),
-            const Text('Dates apply to Food entries, Workouts and Weight Entries. Routines, foods and Saved Meals have no date, so they are always deleted in full.',
+            const Text('Dates apply to food entries, workouts and Weight Entries. Routines, foods and Saved Meals have no date, so they are always deleted in full.',
                 style: AppText.caption),
           ],
         ],

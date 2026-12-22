@@ -5,7 +5,7 @@ import '../app_layer.dart';
 import '../database.dart';
 import '../dates.dart';
 import '../design.dart';
-import 'format_home.dart';
+import '../format.dart';
 import 'ui.dart';
 
 /// "Mon 7", for the ends of the chart.
@@ -55,7 +55,7 @@ class WeightScreen extends StatelessWidget {
                     const Text('No Weight Entries yet',
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
                     const SizedBox(height: 8),
-                    const Text('Log your weight to see the 7-day average and your progress toward your Goal.',
+                    const Text('Log your weight to see the 7-day average and your progress toward your goal.',
                         style: TextStyle(fontSize: 14, height: 20 / 14, color: AppColors.inkMuted),
                         textAlign: TextAlign.center),
                   ]),
@@ -74,7 +74,7 @@ class WeightScreen extends StatelessWidget {
                     ]),
                     Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                       const Text('Latest', style: AppText.bodySmall),
-                      Text('${entries.last.kg} kg', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                      Text(formatKg(entries.last.kg), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                     ]),
                   ])),
                   if (trend.length > 1) ...[
@@ -103,7 +103,7 @@ class WeightScreen extends StatelessWidget {
                       padding: const EdgeInsets.only(left: 16, right: 4),
                       child: Row(children: [
                         Expanded(child: Text(dayLabel(e.date), style: const TextStyle(fontSize: 15))),
-                        Text('${e.kg} kg', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                        Text(formatKg(e.kg), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                         const SizedBox(width: 4),
                         AppIconButton(
                           icon: LucideIcons.ellipsis,
@@ -180,7 +180,7 @@ class _WeightSheet extends StatefulWidget {
 }
 
 class _WeightSheetState extends State<_WeightSheet> {
-  late final _kg = TextEditingController(text: widget.start?.toString() ?? '');
+  late final _kg = TextEditingController(text: plainNumber(widget.start));
   late DateTime _date = dateOnly(widget.entry?.date ?? DateTime.now());
 
   @override
@@ -189,12 +189,14 @@ class _WeightSheetState extends State<_WeightSheet> {
     super.dispose();
   }
 
-  double? get _value => double.tryParse(_kg.text.trim().replaceAll(',', '.'));
+  static final _numberStyle = AppText.stat.copyWith(fontSize: 56, height: 1.2, leadingDistribution: TextLeadingDistribution.even);
+
+  double? get _value => parseNumber(_kg.text);
 
   /// Adds [tenths] of a kg.
   void _step(int tenths) {
     final value = _value ?? widget.start;
-    if (value != null) _kg.text = (((value * 10).round() + tenths) / 10).toString();
+    if (value != null) _kg.text = plainNumber(((value * 10).round() + tenths) / 10);
   }
 
   /// "today", "yesterday" or "Thu 10 Dec".
@@ -220,8 +222,15 @@ class _WeightSheetState extends State<_WeightSheet> {
   }
 
   Future<void> _delete() async {
+    final entry = widget.entry!;
+    final ok = await confirmDialog(context,
+        title: 'Delete this Weight Entry?',
+        body: '${formatKg(entry.kg)} on ${dayLabel(entry.date)}.',
+        confirm: 'Delete',
+        destructive: true);
+    if (!ok || !mounted) return;
     final navigator = Navigator.of(context);
-    await widget.app.review.deleteWeight(widget.entry!.id);
+    await widget.app.review.deleteWeight(entry.id);
     navigator.pop();
   }
 
@@ -265,15 +274,35 @@ class _WeightSheetState extends State<_WeightSheet> {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                IntrinsicWidth(
-                  child: ShadInput(
-                    controller: _kg,
-                    decoration: ShadDecoration.none,
-                    constraints: const BoxConstraints(minWidth: 80),
-                    style: AppText.stat.copyWith(fontSize: 56),
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                // ShadInput has no baseline. The same number below it, not visible, gives the size and the baseline.
+                Stack(children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 80),
+                      child: ExcludeSemantics(
+                        child: ListenableBuilder(
+                          listenable: _kg,
+                          builder: (context, _) => Text(_kg.text.isEmpty ? ' ' : _kg.text,
+                              maxLines: 1,
+                              strutStyle: StrutStyle.fromTextStyle(_numberStyle, forceStrutHeight: true), // as EditableText has
+                              style: _numberStyle.copyWith(color: AppColors.transparent)),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  Positioned.fill(
+                    child: ShadInput(
+                      controller: _kg,
+                      decoration: ShadDecoration.none,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      textAlign: TextAlign.center,
+                      style: _numberStyle,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    ),
+                  ),
+                ]),
                 const Text('kg', style: TextStyle(fontSize: 18, color: AppColors.inkMuted)),
               ]),
             ),
@@ -282,11 +311,11 @@ class _WeightSheetState extends State<_WeightSheet> {
         _stepper(LucideIcons.plus, '0.1 kg more', 1),
       ]),
       if (widget.entry == null && last != null)
-        Text('Last entry: ${last.kg} kg ${_when(last.date)}',
+        Text('Last entry: ${formatKg(last.kg)} ${_when(last.date)}',
             textAlign: TextAlign.center, style: AppText.bodySmall.copyWith(fontSize: 14)),
       AppButton('Save', onPressed: _save),
       if (widget.entry != null)
-        AppButton('Delete entry', kind: AppButtonKind.text, icon: LucideIcons.trash2, onPressed: _delete),
+        AppButton('Delete entry', kind: AppButtonKind.destructiveText, icon: LucideIcons.trash2, onPressed: _delete),
     ]);
   }
 }

@@ -13,6 +13,17 @@ import 'workout_screen.dart';
 void _push(BuildContext context, Widget screen) =>
     pushScreen<void>(context, screen);
 
+/// The "..." button at the end of a card header. Only the button moves into the padding of the card, so that
+/// its dots line up with the content; the name before it stays in line.
+Widget _optionsButton(String name, VoidCallback onPressed) => Transform.translate(
+  offset: const Offset(10, 0),
+  child: AppIconButton(
+    icon: LucideIcons.ellipsis,
+    tooltip: '$name options',
+    onPressed: onPressed,
+  ),
+);
+
 /// Resumes the Workout in progress, or starts one (from a Routine if [routineId] is set), then opens it.
 Future<void> _start(
   BuildContext context,
@@ -99,17 +110,17 @@ class _WorkoutTabState extends State<WorkoutTab> {
           ),
         ),
         const Text(
-          'No Routines yet',
+          'No routines yet',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
         Text(
-          'A Routine is a saved list of exercises, like Push day. Start one with a single tap next time.',
+          'A routine is a saved list of exercises, like Push day. Start one with a single tap next time.',
           textAlign: TextAlign.center,
           style: AppText.bodySmall.copyWith(fontSize: 14, height: 20 / 14),
         ),
         const SizedBox(height: 8),
         AppButton(
-          'Create your first Routine',
+          'Create your first routine',
           icon: LucideIcons.plus,
           onPressed: () => _create(context),
         ),
@@ -131,49 +142,44 @@ class _WorkoutTabState extends State<WorkoutTab> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Transform.translate(
-          offset: const Offset(10, 0),
-          child: Row(
-            children: [
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _push(
-                    context,
-                    RoutineDetailScreen(app: app, routineId: r.id),
-                  ),
-                  child: SizedBox(
-                    height: 44,
-                    child: Row(
-                      spacing: 10,
-                      children: [
-                        AppIconChip(r.icon.icon),
-                        Expanded(
-                          child: Text(
-                            r.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
+        Row(
+          children: [
+            Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _push(
+                  context,
+                  RoutineDetailScreen(app: app, routineId: r.id),
+                ),
+                child: SizedBox(
+                  height: 44,
+                  child: Row(
+                    spacing: 10,
+                    children: [
+                      AppIconChip(r.icon.icon),
+                      Expanded(
+                        child: Text(
+                          r.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              AppIconButton(
-                icon: LucideIcons.ellipsis,
-                tooltip: '${r.name} options',
-                onPressed: () => showRoutineOptions(context, app, r),
-              ),
-            ],
-          ),
+            ),
+            _optionsButton(r.name, () => showRoutineOptions(context, app, r)),
+          ],
         ),
         Text(
-          r.exercises.map((e) => e.exercise.name).join(', '),
+          r.exercises.isEmpty
+              ? 'No exercises yet'
+              : r.exercises.map((e) => e.exercise.name).join(', '),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: AppText.bodySmall.copyWith(height: 18 / 13),
@@ -278,11 +284,6 @@ class _WorkoutTabState extends State<WorkoutTab> {
   }
 }
 
-String _thousands(num v) {
-  final s = v.round().toString();
-  return s.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
-}
-
 /// One Routine: Exercises, Sets and planned volume, each Exercise's target Sets, with Start and Edit.
 class RoutineDetailScreen extends StatelessWidget {
   const RoutineDetailScreen({
@@ -314,7 +315,7 @@ class RoutineDetailScreen extends StatelessWidget {
       if (i > 0) ('up', 'Move up'),
       if (i < r.exercises.length - 1) ('down', 'Move down'),
       ('remove', 'Remove Exercise'),
-    ]);
+    ], destructive: 'remove');
     switch (choice) {
       case 'up':
         await app.routines.moveExercise(e.id, i - 1);
@@ -333,7 +334,7 @@ class RoutineDetailScreen extends StatelessWidget {
       'SET',
       if (t.hasWeight) 'KG',
       if (t.hasReps) 'REPS',
-      if (t.hasDuration) 'MIN',
+      if (t.hasDuration) 'TIME',
       if (t.hasDistance) 'KM',
     ];
     Widget grid(
@@ -378,7 +379,7 @@ class RoutineDetailScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Transform.translate(
-            offset: const Offset(10, -6),
+            offset: const Offset(0, -6),
             child: Row(
               children: [
                 Expanded(
@@ -391,11 +392,7 @@ class RoutineDetailScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                AppIconButton(
-                  icon: LucideIcons.ellipsis,
-                  tooltip: '${e.exercise.name} options',
-                  onPressed: () => _options(context, r, i),
-                ),
+                _optionsButton(e.exercise.name, () => _options(context, r, i)),
               ],
             ),
           ),
@@ -413,16 +410,16 @@ class RoutineDetailScreen extends StatelessWidget {
               [
                 '${n + 1}',
                 if (t.hasWeight)
-                  s.weightKg == null ? '-' : '${plainNumber(s.weightKg)} kg',
-                if (t.hasReps) s.reps == null ? '-' : '${s.reps} reps',
+                  s.weightKg == null ? noValue : formatKg(s.weightKg!),
+                if (t.hasReps) targetRepsText(s.reps, s.maxReps),
                 if (t.hasDuration)
                   s.durationSeconds == null
-                      ? '-'
-                      : '${plainNumber(s.durationSeconds! / 60)} min',
+                      ? noValue
+                      : setTimeText(s.durationSeconds),
                 if (t.hasDistance)
                   s.distanceKm == null
-                      ? '-'
-                      : '${plainNumber(s.distanceKm)} km',
+                      ? noValue
+                      : '${exactNumber(s.distanceKm!)} km',
               ],
               height: 34,
               style: const TextStyle(fontSize: 14),
@@ -443,10 +440,12 @@ class RoutineDetailScreen extends StatelessWidget {
         if (r == null) {
           return const AppLoading();
         }
-        final sets = [for (final e in r.exercises) ...e.sets];
-        final volume = sets
-            .where((s) => s.type != SetType.warmUp)
-            .fold(0.0, (t, s) => t + (s.weightKg ?? 0) * (s.reps ?? 0));
+        final volumes = [
+          for (final e in r.exercises)
+            for (final s in e.sets)
+              setVolumeKg(e.exercise.type, s.type, weightKg: s.weightKg, reps: s.reps),
+        ];
+        final volume = volumes.fold(0.0, (t, v) => t + v);
         return AppPage(
           title: r.name,
           actions: [
@@ -466,8 +465,8 @@ class RoutineDetailScreen extends StatelessWidget {
                 spacing: 12,
                 children: [
                   _stat('Exercises', '${r.exercises.length}'),
-                  _stat('Sets', '${sets.length}'),
-                  _stat('Planned volume', '${_thousands(volume)} kg'),
+                  _stat('Sets', '${volumes.length}'),
+                  _stat('Planned volume', '${thousands(volume)} kg'),
                 ],
               ),
               const SizedBox(height: 12),

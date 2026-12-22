@@ -1,10 +1,11 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'app_logo.dart';
-import 'format_home.dart';
 import 'import_backup.dart';
 import 'profile_fields.dart';
 import 'ui.dart';
@@ -16,15 +17,18 @@ class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => const ColoredBox(
-        color: AppColors.primary,
-        child: SizedBox.expand(
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            // On blue, the blue square of the logo does not show: only the white dumbbell and plate.
-            AppLogo(size: 120),
-            SizedBox(height: 12),
-            Text('Rep & Plate', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.white)),
-          ]),
+  Widget build(BuildContext context) => const AnnotatedRegion<SystemUiOverlayStyle>(
+        value: lightStatusIcons,
+        child: ColoredBox(
+          color: AppColors.primary,
+          child: SizedBox.expand(
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              // On blue, the blue square of the logo does not show: only the white dumbbell and plate.
+              AppLogo(size: 120),
+              SizedBox(height: 12),
+              Text('Rep & Plate', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.white)),
+            ]),
+          ),
         ),
       );
 }
@@ -93,8 +97,8 @@ class WelcomeScreen extends StatelessWidget {
           Text('Log what you eat and what you lift, in one place. Everything stays on this phone.',
               style: AppText.body.copyWith(fontSize: 16, color: AppColors.inkMuted)),
           point(LucideIcons.utensils, 'Scan labels or snap a meal'),
-          point(LucideIcons.dumbbell, 'Log Sets like you do in the gym'),
-          point(LucideIcons.target, 'A daily Calorie Target for your Goal'),
+          point(LucideIcons.dumbbell, 'Log sets like you do in the gym'),
+          point(LucideIcons.target, 'A daily Calorie Target for your goal'),
         ]),
       ),
     );
@@ -202,7 +206,7 @@ class _GoalScreenState extends State<GoalScreen> {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text("What's your Goal?", style: _heading),
+          const Text("What's your goal?", style: _heading),
           const SizedBox(height: 16),
           AppSegmented<Goal>(
             value: draft.goal,

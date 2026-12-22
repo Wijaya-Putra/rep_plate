@@ -17,7 +17,7 @@ import 'screens/profile_shortcuts.dart';
 import 'screens/foods_screen.dart';
 import 'screens/eating_window_screen.dart';
 import 'screens/settings_screen.dart';
-import 'screens/targets_screen.dart' show TargetsScreen, thousands;
+import 'screens/targets_screen.dart';
 import 'screens/ui.dart';
 import 'screens/weekly_review_screen.dart';
 import 'review/android_review_notifier.dart';
@@ -134,6 +134,7 @@ class _AppShellState extends State<AppShell> {
           ),
         ),
         SafeArea(
+          top: false,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             ActiveWorkoutBar(app: app),
             Container(
@@ -184,7 +185,6 @@ class ProfileTab extends StatelessWidget {
   Future<(Profile?, int?, double?)> _load() async =>
       (await app.profile(), await app.calorieTarget(), await app.currentWeightKg());
 
-  static String _kg(double v) => v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
 
   @override
   Widget build(BuildContext context) {
@@ -207,7 +207,7 @@ class ProfileTab extends StatelessWidget {
             final goal = p == null
                 ? 'Not set yet'
                 : '${p.goal.name[0].toUpperCase()}${p.goal.name.substring(1)}'
-                    '${p.goal == Goal.maintain ? '' : ' ${p.rateKgPerWeek} kg per week'}';
+                    '${p.goal == Goal.maintain ? '' : ' ${formatKg(p.rateKgPerWeek)} per week'}';
             return SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
@@ -227,7 +227,7 @@ class ProfileTab extends StatelessWidget {
                           Padding(
                             padding: const EdgeInsets.only(top: 1),
                             child: Text(
-                                '${p.sex == Sex.male ? 'Male' : 'Female'} · ${p.ageYears} yrs · ${_kg(p.heightCm)} cm',
+                                '${p.sex == Sex.male ? 'Male' : 'Female'} · ${p.ageYears} yrs · ${exactNumber(p.heightCm)} cm',
                                 style: AppText.bodySmall),
                           ),
                       ]),
@@ -262,7 +262,7 @@ class ProfileTab extends StatelessWidget {
                               Padding(
                                 padding: const EdgeInsets.only(top: 2),
                                 child: Text(
-                                    '${thousands(kcal)} kcal per day${kg == null ? '' : ' · ${_kg(kg)} kg now'}',
+                                    '${thousands(kcal)} kcal per day${kg == null ? '' : ' · ${formatKg(kg)} now'}',
                                     style: const TextStyle(fontSize: 14)),
                               ),
                           ]),
@@ -332,14 +332,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
   late final _draft = ProfileDraft(widget.initial);
   final _sugar = TextEditingController();
 
+  late final Future<void> _loaded;
+
+  /// The Calorie Target that the user set by hand. A profile change does not change it.
+  int? _kcalByHand;
+
   void _refresh() => setState(() {});
+
+  Future<void> _load() async {
+    final kg = await widget.app.currentWeightKg();
+    final targets = await widget.app.targets.today();
+    if (!mounted) return;
+    if (kg != null) _draft.showCurrentWeight(kg);
+    setState(() => _kcalByHand = targets != null && targets.overridden.contains(Target.kcal) ? targets.kcal : null);
+  }
 
   @override
   void initState() {
     super.initState();
-    widget.app.currentWeightKg().then((kg) {
-      if (mounted) setState(() => _draft.currentKg = kg);
-    });
+    _loaded = _load();
     widget.app.settings.read().then((s) {
       if (mounted) _sugar.text = '${s.sugarTargetG}';
     });
@@ -362,10 +373,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _save() async {
+    await _loaded; // else the Current Weight is unknown
+    if (!mounted) return;
     if (!_form.currentState!.validate()) return;
     final settings = widget.app.settings;
     final sugar = _sugarTarget!;
-    await widget.app.saveProfile(_draft.profile()!);
+    await widget.app.editProfile(_draft.profile()!);
     if (sugar != (await settings.read()).sugarTargetG) await settings.save(sugarTargetG: sugar);
     if (mounted) Navigator.of(context).pop();
   }
@@ -373,7 +386,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final draft = _draft.profile();
-    final finish = draft == null || _draft.goalWeightProblem() != null ? null : finishDate(draft, DateTime.now(), fromKg: _draft.currentKg);
+    final finish = draft == null || _draft.goalWeightProblem() != null ? null : finishDate(draft, DateTime.now());
     return AppPage(
       title: 'Profile and Goal',
       footer: AppButton('Save', onPressed: _save),
@@ -417,9 +430,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 decoration:
                     BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(AppRadius.input)),
                 child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 8, children: [
-                  Text('New Calorie Target',
+                  Text(_kcalByHand == null ? 'New Calorie Target' : 'Calorie Target (set by hand)',
                       style: AppText.cardTitle.copyWith(fontSize: 14, color: AppColors.primaryInk)),
-                  Text(draft == null ? '—' : '${thousands(draft.calorieTarget)} kcal',
+                  Text(draft == null ? '—' : '${thousands(_kcalByHand ?? draft.calorieTarget)} kcal',
                       style: AppText.sectionTitle.copyWith(color: AppColors.primaryInk)),
                 ]),
               ),

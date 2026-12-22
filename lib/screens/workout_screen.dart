@@ -7,18 +7,12 @@ import '../design.dart';
 import '../format.dart';
 import 'exercise_options.dart';
 import 'exercises_screen.dart';
-import 'format_home.dart' show thousands;
 import 'routines_screen.dart' show askRoutineName;
 import 'ui.dart';
 import 'workout_popups.dart';
 
 /// The same Set in the last Workout, e.g. "80 kg × 5".
-String _previous(WorkoutSet s) => [
-  if (s.weightKg != null) '${plainNumber(s.weightKg)} kg',
-  if (s.reps != null) '${s.reps}',
-  if (s.durationSeconds != null) '${s.durationSeconds! ~/ 60} min',
-  if (s.distanceKm != null) '${plainNumber(s.distanceKm)} km',
-].join(' × ');
+String _previous(WorkoutSet s) => setText(s, separator: ' × ', weightUnit: true, repsUnit: false);
 
 /// The previous Set for Set [i] of [sets]: the same place among Sets of the same type, so a warm-up
 /// does not shift the numbered Sets.
@@ -44,7 +38,7 @@ List<SetColumn> setColumns(ExerciseType t) {
         width: 64,
       ),
     if (t.hasReps) (label: 'REPS', flex: 20, width: 56),
-    if (t.hasDuration) (label: 'MIN', flex: 22, width: 64),
+    if (t.hasDuration) (label: 'TIME', flex: 22, width: 64),
     if (t.hasDistance) (label: 'KM', flex: 22, width: 64),
   ];
   // One field only: it takes the share of two, so the row keeps its width.
@@ -54,11 +48,22 @@ List<SetColumn> setColumns(ExerciseType t) {
 }
 
 /// The Workout in progress, with Finish.
-class WorkoutScreen extends StatelessWidget {
+class WorkoutScreen extends StatefulWidget {
   const WorkoutScreen({super.key, required this.app, required this.workoutId});
 
   final AppLayer app;
   final int workoutId;
+
+  @override
+  State<WorkoutScreen> createState() => _WorkoutScreenState();
+}
+
+class _WorkoutScreenState extends State<WorkoutScreen> {
+  /// Text that is not a time, by Set id. It is not stored, and it stays here when its row scrolls away.
+  final _badTimes = <int, String>{};
+
+  AppLayer get app => widget.app;
+  int get workoutId => widget.workoutId;
 
   Future<void> _addExercise(BuildContext context) async {
     final picked = await pushScreen<List<Exercise>>(
@@ -74,7 +79,7 @@ class WorkoutScreen extends StatelessWidget {
     final choice = await pickOne<String>(context, w.name, [
       ('rename', 'Rename workout'),
       ('discard', 'Discard workout'),
-    ]);
+    ], destructive: 'discard');
     if (!context.mounted) return;
     if (choice == 'rename') {
       final name = await askRoutineName(context, 'Rename workout', w.name);
@@ -92,6 +97,9 @@ class WorkoutScreen extends StatelessWidget {
   Future<void> _finish(BuildContext context) async {
     final w = await app.workoutLog.workout(workoutId);
     if (!context.mounted) return;
+    if (w.exercises.any((e) => e.exercise.type.hasDuration && e.sets.any((s) => _badTimes.containsKey(s.id)))) {
+      return showToast(context, setTimeMessage);
+    }
     final unticked = [
       for (final e in w.exercises) ...e.sets.where((s) => !s.done),
     ].length;
@@ -158,6 +166,7 @@ class WorkoutScreen extends StatelessWidget {
                   onSaveSet: app.workoutLog.updateSet,
                   onRemoveSet: app.workoutLog.removeSet,
                   onTick: (id, {done = true}) => _tick(context, id, done),
+                  badTimes: _badTimes,
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -175,7 +184,7 @@ class WorkoutScreen extends StatelessWidget {
         return ColoredBox(
           color: AppColors.card,
           child: SafeArea(
-            child: Column(
+            child: AboveKeyboard(builder: (context, roomy) => Column(
               children: [
                 Container(
                   height: 56,
@@ -213,17 +222,10 @@ class WorkoutScreen extends StatelessWidget {
                   ),
                 ),
                 _Stats(workout: w),
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      bottom: MediaQuery.viewInsetsOf(context).bottom,
-                    ),
-                    child: list,
-                  ),
-                ),
-                _RestBar(app: app),
+                Expanded(child: list),
+                if (roomy) _RestBar(app: app),
               ],
-            ),
+            )),
           ),
         );
       },
@@ -234,7 +236,7 @@ class WorkoutScreen extends StatelessWidget {
 /// Marks a Workout that no longer exists (deleted while this screen closes).
 final _deleted = Workout(-1, DateTime(0), null, const []);
 
-/// Duration, Volume and Sets of the Workout. Volume and Sets count Sets that are ticked.
+/// Duration, Volume and Sets of the Workout. Volume and Sets count Sets that are ticked; Volume follows [setVolumeKg].
 class _Stats extends StatelessWidget {
   const _Stats({required this.workout});
 
@@ -262,12 +264,11 @@ class _Stats extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final done = [
-      for (final e in workout.exercises) ...e.sets.where((s) => s.done),
+      for (final e in workout.exercises)
+        for (final s in e.sets.where((s) => s.done))
+          setVolumeKg(e.exercise.type, s.type, weightKg: s.weightKg, reps: s.reps),
     ];
-    final volume = done.fold(
-      0.0,
-      (t, s) => t + (s.weightKg ?? 0) * (s.reps ?? 0),
-    );
+    final volume = done.fold(0.0, (t, v) => t + v);
     final fixed = workout.duration;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -299,7 +300,7 @@ class _Stats extends StatelessWidget {
                     ),
                   ),
                 ),
-          _cell('Volume', '${plainNumber(volume.round())} kg'),
+          _cell('Volume', '${thousands(volume)} kg'),
           _cell('Sets', '${done.length}'),
         ],
       ),
@@ -378,6 +379,7 @@ class ExerciseSection extends StatelessWidget {
     this.onOptions,
     required this.onNote,
     required this.onTick,
+    required this.badTimes,
     this.superset,
   });
 
@@ -389,6 +391,9 @@ class ExerciseSection extends StatelessWidget {
   final Future<void> Function(int setId) onRemoveSet;
   final void Function(int setId, {bool done}) onTick;
   final VoidCallback onRest;
+
+  /// Text of the Sets that is not a time, by Set id. The rows write it.
+  final Map<int, String> badTimes;
 
   /// Opens the options of a live Workout; null shows the short move and remove menu.
   final VoidCallback? onOptions;
@@ -406,7 +411,7 @@ class ExerciseSection extends StatelessWidget {
       if (index > 0) ('up', 'Move up'),
       if (index < count - 1) ('down', 'Move down'),
       ('remove', 'Remove Exercise'),
-    ]);
+    ], destructive: 'remove');
     switch (choice) {
       case 'up':
         onMove(logged.id, index - 1);
@@ -563,7 +568,7 @@ class ExerciseSection extends StatelessWidget {
           ),
           LiveQuery<List<WorkoutSet>>(
             listenable: app,
-            load: () => app.workoutLog.previousSets(logged.exercise.id),
+            load: () => app.workoutLog.previousSets(logged.exercise.id, loggedId: logged.id),
             builder: (context, snapshot) => Column(
               children: [
                 for (final (i, s) in logged.sets.indexed)
@@ -573,6 +578,7 @@ class ExerciseSection extends StatelessWidget {
                     onSave: onSaveSet,
                     onRemove: onRemoveSet,
                     onTick: onTick,
+                    badTimes: badTimes,
                     type: type,
                     columns: cols,
                     number: numbers[s.id],
@@ -616,6 +622,7 @@ class _SetRow extends StatefulWidget {
     required this.onSave,
     required this.onRemove,
     required this.onTick,
+    required this.badTimes,
     required this.type,
     required this.columns,
     this.number,
@@ -625,6 +632,7 @@ class _SetRow extends StatefulWidget {
   final SaveSet onSave;
   final Future<void> Function(int setId) onRemove;
   final void Function(int setId, {bool done}) onTick;
+  final Map<int, String> badTimes;
   final WorkoutSet set;
   final ExerciseType type;
   final List<SetColumn> columns;
@@ -640,25 +648,19 @@ class _SetRow extends StatefulWidget {
 }
 
 class _SetRowState extends State<_SetRow> {
-  static double? _parse(String s) =>
-      double.tryParse(s.trim().replaceAll(',', '.'));
-
   late final _weight = TextEditingController(text: plainNumber(widget.set.weightKg));
   late final _reps = TextEditingController(text: plainNumber(widget.set.reps));
-  late final _minutes = TextEditingController(
-    text: plainNumber(
-      widget.set.durationSeconds == null
-          ? null
-          : widget.set.durationSeconds! / 60,
-    ),
-  );
+  late final _time = TextEditingController(text: widget.badTimes[widget.set.id] ?? setTimeText(widget.set.durationSeconds));
+
+  /// The last good time. It stays stored while the text is half typed or bad.
+  late int? _seconds = widget.set.durationSeconds;
   late final _distance = TextEditingController(
     text: plainNumber(widget.set.distanceKm),
   );
 
   @override
   void dispose() {
-    for (final c in [_weight, _reps, _minutes, _distance]) {
+    for (final c in [_weight, _reps, _time, _distance]) {
       c.dispose();
     }
     super.dispose();
@@ -666,16 +668,19 @@ class _SetRowState extends State<_SetRow> {
 
   void _save([SetType? type]) {
     final t = widget.type;
-    final minutes = _parse(_minutes.text);
+    _seconds = parseSetTime(_time.text) ?? _seconds;
+    if (t.hasDuration && !isSetTime(_time.text)) {
+      widget.badTimes[widget.set.id] = _time.text;
+    } else {
+      widget.badTimes.remove(widget.set.id);
+    }
     widget.onSave(
       widget.set.id,
       type: type ?? widget.set.type,
-      weightKg: t.hasWeight ? _parse(_weight.text) : null,
+      weightKg: t.hasWeight ? parseNumber(_weight.text) : null,
       reps: t.hasReps ? int.tryParse(_reps.text.trim()) : null,
-      durationSeconds: t.hasDuration && minutes != null
-          ? (minutes * 60).round()
-          : null,
-      distanceKm: t.hasDistance ? _parse(_distance.text) : null,
+      durationSeconds: t.hasDuration && _time.text.trim().isNotEmpty ? _seconds : null,
+      distanceKm: t.hasDistance ? parseNumber(_distance.text) : null,
     );
   }
 
@@ -683,11 +688,17 @@ class _SetRowState extends State<_SetRow> {
     final choice = await pickOne<Object>(context, 'Set type', [
       for (final s in SetType.values) (s, s.label),
       ('remove', 'Remove Set'),
-    ]);
+    ], selected: widget.set.type, destructive: 'remove');
     if (choice is SetType) _save(choice);
     if (choice == 'remove') {
       await widget.onRemove(widget.set.id);
     }
+  }
+
+  void _tick() {
+    final done = !widget.set.done;
+    if (done && widget.badTimes.containsKey(widget.set.id)) return showToast(context, setTimeMessage);
+    widget.onTick(widget.set.id, done: done);
   }
 
   String get _mark => widget.set.type.mark ?? '${widget.number}';
@@ -697,17 +708,17 @@ class _SetRowState extends State<_SetRow> {
     final s = widget.set;
     final p = widget.previous;
     final fields = [
-      if (widget.type.hasWeight) (_weight, p?.weightKg, 'Weight', true),
+      if (widget.type.hasWeight) (_weight, plainNumber(p?.weightKg), 'Weight', NumKind.decimal),
       if (widget.type.hasReps)
-        (_reps, s.targetMaxReps == null ? p?.reps : null, 'Reps', false),
-      if (widget.type.hasDuration)
         (
-          _minutes,
-          p?.durationSeconds == null ? null : p!.durationSeconds! / 60,
-          'Minutes',
-          true,
+          _reps,
+          s.targetMaxReps == null ? plainNumber(p?.reps) : '${s.targetMinReps}-${s.targetMaxReps}',
+          'Reps',
+          NumKind.whole,
         ),
-      if (widget.type.hasDistance) (_distance, p?.distanceKm, 'Distance', true),
+      if (widget.type.hasDuration)
+        (_time, p?.durationSeconds == null ? 'm:ss' : setTimeText(p!.durationSeconds), 'Time', NumKind.time),
+      if (widget.type.hasDistance) (_distance, plainNumber(p?.distanceKm), 'Distance', NumKind.decimal),
     ];
     final name = s.type == SetType.warmUp
         ? 'warm-up'
@@ -770,13 +781,15 @@ class _SetRowState extends State<_SetRow> {
                 child: NumInput(
                   controller: f.$1,
                   label: '${f.$3}, set $_mark',
-                  placeholder: f.$1 == _reps && s.targetMaxReps != null
-                      ? '${s.targetMinReps}-${s.targetMaxReps}'
-                      : plainNumber(f.$2),
+                  placeholder: f.$2,
                   width: widget.columns[i].width,
-                  decimal: f.$4,
+                  kind: f.$4,
                   filled: !s.done,
                   onChanged: _save,
+                  // Left empty: the old time is gone for good.
+                  onLeave: () {
+                    if (_time.text.trim().isEmpty) _seconds = null;
+                  },
                 ),
               ),
             ),
@@ -789,7 +802,7 @@ class _SetRowState extends State<_SetRow> {
               excludeSemantics: true,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => widget.onTick(s.id, done: !s.done),
+                onTap: _tick,
                 child: Center(
                   child: Container(
                     width: 30,
@@ -814,8 +827,12 @@ class _SetRowState extends State<_SetRow> {
   }
 }
 
+/// What the user types in a [NumInput]: a whole number, a decimal number or a time as m:ss.
+enum NumKind { whole, decimal, time }
+
 /// A number field of a Set row, also used by the Routine editor. Tap focuses it and shows a number keyboard.
 /// The placeholder is the value of the same Set in the last Workout.
+/// A [NumKind.time] is typed as m:ss. Bad text turns red and shows a message when the user leaves the field.
 class NumInput extends StatefulWidget {
   const NumInput({
     super.key,
@@ -824,9 +841,10 @@ class NumInput extends StatefulWidget {
     required this.placeholder,
     this.width,
     this.height = 36,
-    required this.decimal,
+    required this.kind,
     required this.filled,
     required this.onChanged,
+    this.onLeave,
   });
 
   final TextEditingController controller;
@@ -834,9 +852,12 @@ class NumInput extends StatefulWidget {
   final String placeholder;
   final double? width;
   final double height;
-  final bool decimal;
+  final NumKind kind;
   final bool filled;
   final VoidCallback onChanged;
+
+  /// Called when the field loses the focus.
+  final VoidCallback? onLeave;
 
   @override
   State<NumInput> createState() => _NumInputState();
@@ -844,6 +865,23 @@ class NumInput extends StatefulWidget {
 
 class _NumInputState extends State<NumInput> {
   final _focus = FocusNode();
+
+  bool get _badTime => widget.kind == NumKind.time && !isSetTime(widget.controller.text);
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_focusChanged);
+  }
+
+  void _focusChanged() {
+    if (!mounted) return;
+    if (!_focus.hasFocus) {
+      widget.onLeave?.call();
+      if (_badTime) showToast(context, setTimeMessage);
+    }
+    setState(() {}); // the color of a bad time
+  }
 
   @override
   void dispose() {
@@ -867,6 +905,11 @@ class _NumInputState extends State<NumInput> {
       fontWeight: FontWeight.w600,
       color: AppColors.ink,
     );
+    // A time such as 60:00 must fit a narrow column, so its text grows less.
+    final scaler = widget.kind == NumKind.time
+        ? MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2)
+        : MediaQuery.textScalerOf(context);
+    final bad = !_focus.hasFocus && _badTime;
     return Semantics(
       label: widget.label,
       textField: true,
@@ -889,6 +932,7 @@ class _NumInputState extends State<NumInput> {
                 builder: (context, _) => widget.controller.text.isEmpty
                     ? Text(
                         widget.placeholder,
+                        textScaler: scaler,
                         style: style.copyWith(color: AppColors.placeholder),
                       )
                     : const SizedBox.shrink(),
@@ -896,19 +940,24 @@ class _NumInputState extends State<NumInput> {
               EditableText(
                 controller: widget.controller,
                 focusNode: _focus,
-                style: style,
+                style: bad ? style.copyWith(color: AppColors.destructive) : style,
+                textScaler: scaler,
                 cursorColor: AppColors.primary,
                 backgroundCursorColor: AppColors.border,
                 selectionColor: AppColors.primary.withValues(alpha: 0.25),
                 textAlign: TextAlign.center,
                 maxLines: 1,
-                keyboardType: TextInputType.numberWithOptions(
-                  decimal: widget.decimal,
-                ),
+                keyboardType: switch (widget.kind) {
+                  NumKind.whole => const TextInputType.numberWithOptions(),
+                  NumKind.decimal => const TextInputType.numberWithOptions(decimal: true),
+                  NumKind.time => mmssKeyboard,
+                },
                 inputFormatters: [
-                  FilteringTextInputFormatter.allow(
-                    RegExp(widget.decimal ? r'[0-9.,]' : r'[0-9]'),
-                  ),
+                  switch (widget.kind) {
+                    NumKind.whole => FilteringTextInputFormatter.digitsOnly,
+                    NumKind.decimal => FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                    NumKind.time => const MmssFormatter(),
+                  },
                 ],
                 onChanged: (_) => widget.onChanged(),
                 onTapOutside: (_) => _focus.unfocus(),
@@ -935,6 +984,8 @@ class WorkoutCompleteSheet extends StatefulWidget {
 class _CompleteSheetState extends State<WorkoutCompleteSheet> {
   final _kcal = TextEditingController();
   final _duration = TextEditingController();
+  String _durationBefore = '';
+  bool _badKcal = false;
 
   /// The estimate for the typed duration; null when the kcal were typed by hand earlier.
   int? _estimate;
@@ -944,8 +995,8 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
     final s = await app.trainingStats.summary(widget.workoutId);
     final prs = (await app.trainingStats.recent(limit: 50))
         .where((r) => r.workout.id == widget.workoutId);
-    _duration.text = formatMmss(w.duration!);
-    if (s.caloriesBurnt != null) _kcal.text = '${s.caloriesBurnt!.round()}';
+    _duration.text = _durationBefore = formatMmss(w.duration!);
+    _kcal.text = s.caloriesBurntIsEstimate ? plainNumber(s.caloriesBurnt?.round()) : plainNumber(s.caloriesBurnt);
     if (s.caloriesBurntIsEstimate) _estimate = s.caloriesBurnt?.round();
     return (s, w, prs.isEmpty ? 0 : prs.first.personalRecords);
   }();
@@ -954,6 +1005,9 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
   void initState() {
     super.initState();
     _duration.addListener(_durationChanged);
+    _kcal.addListener(() {
+      if (_badKcal) setState(() => _badKcal = false);
+    });
   }
 
   /// A valid new duration moves the estimate. The kcal field follows it unless the user typed their own.
@@ -969,12 +1023,18 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
     });
   }
 
-  /// Saves the typed duration when it is valid and new. False when the text is not a duration.
-  Future<bool> _saveDuration(Workout w) async {
-    final time = parseMmss(_duration.text);
-    if (time == null) return false;
+  /// The typed duration; the stored one of [w] while the text is unchanged. Null, with a message, for bad text.
+  Duration? _typedDuration(Workout w) {
+    final time = _duration.text == _durationBefore ? w.duration : parseMmss(_duration.text);
+    if (time == null) {
+      FocusScope.of(context).unfocus(); // the keyboard would cover the message
+      showToast(context, durationMessage);
+    }
+    return time;
+  }
+
+  Future<void> _saveDuration(Workout w, Duration time) async {
     if (time != w.duration) await widget.app.workoutLog.setDuration(widget.workoutId, time);
-    return true;
   }
 
   @override
@@ -1062,14 +1122,16 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
             controller: _duration,
             unit: 'm:ss',
             placeholder: '0:00',
-            keyboardType: TextInputType.datetime,
+            keyboardType: mmssKeyboard,
+            inputFormatters: const [MmssFormatter()],
           ),
           const SizedBox(height: 14),
           AppField(
             label: 'Calories Burnt',
             controller: _kcal,
             unit: 'kcal',
-            keyboardType: TextInputType.number,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            error: _badKcal ? caloriesMessage : null,
           ),
           if (estimate != null) ...[
             const SizedBox(height: 14),
@@ -1083,7 +1145,7 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Estimate from the MET of each Exercise, its time and your weight: ~$estimate kcal',
+                    'Estimate from the MET of each exercise, its time and your weight: ~${thousands(estimate)} kcal',
                     style: AppText.bodySmall,
                   ),
                 ),
@@ -1100,11 +1162,13 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
           AppButton(
             'Save workout',
             onPressed: () async {
-              final typed = double.tryParse(_kcal.text.trim());
+              final time = _typedDuration(w);
+              if (time == null) return;
+              final typed = parseNumber(_kcal.text);
               if (_kcal.text.trim().isNotEmpty && (typed == null || typed < 0)) {
-                return;
+                return setState(() => _badKcal = true);
               }
-              if (!await _saveDuration(w)) return;
+              await _saveDuration(w, time);
               // An unchanged estimate stays an estimate; a typed value replaces it.
               if (typed != null && typed != estimate) {
                 await widget.app.workoutLog.setCaloriesBurnt(
@@ -1120,8 +1184,10 @@ class _CompleteSheetState extends State<WorkoutCompleteSheet> {
             'Skip calories',
             kind: AppButtonKind.text,
             onPressed: () async {
-              // Skipping leaves the kcal alone; a valid duration edit is still kept.
-              await _saveDuration(w);
+              // Skipping leaves the kcal alone; the duration is still kept.
+              final time = _typedDuration(w);
+              if (time == null) return;
+              await _saveDuration(w, time);
               if (context.mounted) Navigator.pop(context);
             },
           ),

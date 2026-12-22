@@ -5,7 +5,6 @@ import '../app_layer.dart';
 import '../design.dart';
 import '../format.dart';
 import 'food_form_screen.dart';
-import 'food_log_screen.dart';
 import 'ui.dart';
 
 /// Shows the numbers read from a label. Hard-to-read values are highlighted. Pops with the new Food.

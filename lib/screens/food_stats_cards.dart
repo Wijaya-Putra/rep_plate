@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
-import 'format_home.dart';
+import '../format.dart';
 import 'ui.dart';
 
 /// Food stats, day: eaten against the Calorie Target, and a ring for each macro.
@@ -48,12 +48,12 @@ class FoodDayCard extends StatelessWidget {
   }
 
   Widget _macro(String label, NutrientTotal total, int? goal, Color color) {
-    final na = total.valueCount == 0 && total.naCount > 0;
+    final na = total.isNA;
     final value = na ? 'N/A' : formatAmount(total.sum.roundToDouble());
     return Column(children: [
       Semantics(
         container: true,
-        label: '$label $value${goal == null ? ' g' : ' of $goal g'}',
+        label: '$label $value${goal == null ? ' g' : ' of ${thousands(goal)} g'}',
         excludeSemantics: true,
         child: SizedBox(
           width: 64,
@@ -69,9 +69,9 @@ class FoodDayCard extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 4),
-      Text(goal == null ? '$label · g' : '$label · of $goal g', style: AppText.caption, textAlign: TextAlign.center),
+      Text(goal == null ? '$label · g' : '$label · of ${thousands(goal)} g', style: AppText.caption, textAlign: TextAlign.center),
       // Some entries have no value: the total leaves them out and says how many.
-      if (!na && total.naCount > 0) Text('${total.naCount} N/A', style: AppText.caption),
+      if (total.leftOut > 0) Text('${total.leftOut} N/A', style: AppText.caption),
     ]);
   }
 }
@@ -260,10 +260,13 @@ class StatsBars extends StatelessWidget {
                   height: 15,
                   child: OverflowBox(
                     maxWidth: 40,
-                    child: Text(
-                      // A month has no room for every day: it labels one day in seven.
-                      !month ? weekdayAbbrs[d.weekday - 1] : (i % 7 == 0 ? '${d.day}' : ''),
-                      style: TextStyle(fontSize: 11, color: d.isAfter(today) ? AppColors.placeholder : AppColors.inkMuted),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        // A month has no room for every day: it labels one day in seven.
+                        !month ? weekdayAbbrs[d.weekday - 1] : (i % 7 == 0 ? '${d.day}' : ''),
+                        style: TextStyle(fontSize: 11, color: d.isAfter(today) ? AppColors.placeholder : AppColors.inkMuted),
+                      ),
                     ),
                   ),
                 ),

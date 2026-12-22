@@ -63,6 +63,9 @@ void main() {
     return w;
   }
 
+  /// The color that a button gives its label.
+  Color? labelColor(WidgetTester t, String label) => DefaultTextStyle.of(t.element(find.text(label))).style.color;
+
   testWidgets('History groups Workouts by month with the totals of this month', (t) async {
     await workout(t, 'Legs', DateTime(2026, 11, 30, 18), 70);
     await workout(t, 'Push day', DateTime(2026, 12, 2, 18), 80);
@@ -112,10 +115,10 @@ void main() {
     expect(find.text('Push day'), findsOneWidget);
 
     await tap(t, find.bySemanticsLabel('Edit workout'));
-    // Name, Duration, weight, reps, Calories Burnt.
+    // Name, Date, Duration, weight, reps, Calories Burnt.
     await t.enterText(find.byType(EditableText).at(0), 'Chest');
-    await t.enterText(find.byType(EditableText).at(1), '45');
-    await t.enterText(find.byType(EditableText).at(2), '85');
+    await t.enterText(find.byType(EditableText).at(2), '45:00');
+    await t.enterText(find.byType(EditableText).at(3), '85');
     await tap(t, find.text('+ Add Set'));
     await tap(t, find.text('Save'));
     expect(find.byType(EditWorkoutScreen), findsNothing);
@@ -133,7 +136,7 @@ void main() {
     await tap(t, find.text('Delete workout'));
     await tap(t, find.text('Delete'));
     expect(find.byType(WorkoutDetailScreen), findsNothing);
-    expect(find.text('No finished Workouts yet'), findsOneWidget);
+    expect(find.text('No finished workouts yet'), findsOneWidget);
   });
 
   testWidgets('a rest day offers See food and Log a workout', (t) async {
@@ -168,7 +171,68 @@ void main() {
     await tap(t, find.byWidgetPredicate((w) => w is AppIconButton && w.tooltip == 'Options for Tue 1 Dec'));
     expect(find.text('Edit Weight Entry'), findsOneWidget);
     await tap(t, find.text('Delete entry'));
+    expect(labelColor(t, 'Delete entry'), AppColors.destructive);
+    expect((await t.runAsync(app.review.weightEntries))!, hasLength(2)); // it asks first
+    await tap(t, find.text('Delete'));
     entries = (await t.runAsync(app.review.weightEntries))!;
     expect([for (final e in entries) e.kg], [78.3]);
+  });
+
+  testWidgets('a Set without values shows as – in the past Workout and as the previous Set', (t) async {
+    late int past, running;
+    await t.runAsync(() async {
+      final bench = await app.training.createExercise(name: 'Bench Test', type: ExerciseType.weightReps);
+      past = await app.workoutLog.startWorkout();
+      final e = await app.workoutLog.addExercise(past, bench.id);
+      await app.workoutLog.addSet(e, type: SetType.warmUp);
+      await app.workoutLog.addSet(e);
+      clock.time = clock.time.add(const Duration(hours: 1));
+      await app.workoutLog.finishWorkout(past, tickAll: true);
+      running = await app.workoutLog.startWorkout();
+      await app.workoutLog.addSet(await app.workoutLog.addExercise(running, bench.id));
+    });
+    await show(t, WorkoutDetailScreen(app: app, workoutId: past));
+    expect(find.text('–'), findsOneWidget);
+    expect(find.text('W –'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    await show(t, WorkoutScreen(app: app, workoutId: running));
+    expect(find.text('–'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Edit workout has a red Delete workout, and Date is as high as Duration', (t) async {
+    final w = await workout(t, 'Push day', DateTime(2026, 12, 2, 18), 80);
+    await show(t, EditWorkoutScreen(app: app, workoutId: w));
+    expect(labelColor(t, 'Delete workout'), AppColors.destructive);
+    Finder box(String text) => find.ancestor(of: find.text(text), matching: find.byType(ShadDecorator)).first;
+    expect(t.getRect(box('Wed 2 Dec')).height, t.getRect(box('60:00')).height);
+    expect(t.getRect(box('Wed 2 Dec')).top, t.getRect(box('60:00')).top);
+  });
+
+  testWidgets('a message shows above the keyboard, also over a sheet, and goes down with it', (t) async {
+    await t.runAsync(() => app.review.logWeight(78.2, date: DateTime(2026, 12, 1)));
+    await show(t, WeightScreen(app: app));
+    await tap(t, find.text('Log weight'));
+    t.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await t.pump();
+    await t.enterText(find.byType(EditableText), '900');
+    await tap(t, find.text('Save'));
+    expect(find.text('Type a weight from 30 to 300 kg'), findsOneWidget);
+    expect(t.getRect(find.byType(ShadToast)).bottom, 1800 - 300 - 16);
+    t.view.viewInsets = FakeViewPadding.zero;
+    await t.pump();
+    expect(t.getRect(find.byType(ShadToast)).bottom, 1800 - 16);
+    await t.pump(const Duration(seconds: 6));
+    await t.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('Log weight has "kg" on the line of the number', (t) async {
+    await t.runAsync(() => app.review.logWeight(78.2, date: DateTime(2026, 12, 1)));
+    await show(t, WeightScreen(app: app));
+    await tap(t, find.text('Log weight'));
+    double line(RenderBox box) =>
+        box.localToGlobal(Offset(0, box.getDryBaseline(box.constraints, TextBaseline.alphabetic)!)).dy;
+    final number = t.state<EditableTextState>(find.byType(EditableText)).renderEditable;
+    expect(line(t.renderObject<RenderBox>(find.text('kg'))), moreOrLessEquals(line(number), epsilon: 1));
   });
 }

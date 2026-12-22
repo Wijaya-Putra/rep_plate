@@ -96,7 +96,7 @@ void main() {
 
     await tester.pumpWidget(ShadApp(home: WeeklyReviewScreen(app: app)));
     await settle();
-    expect(find.text('Week of 2026-12-07'), findsOneWidget);
+    expect(find.text('Mon 7 – Sun 13 Dec'), findsOneWidget);
     expect(find.text('Copy prompt').hitTestable(), findsOneWidget);
     expect(copied, isEmpty);
     // The card from the board: what the prompt is for, and the start of it.

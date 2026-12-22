@@ -3,6 +3,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../notification_icon.dart';
 import 'reminders.dart';
 
 /// The reminders as Android notifications. A tap opens the app.
@@ -32,7 +33,7 @@ class AndroidReminderNotifier implements ReminderNotifier {
       scheduledDate: tz.TZDateTime.from(at, tz.local),
       notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails('reminders', 'Reminders',
-              icon: '@mipmap/ic_launcher', importance: Importance.defaultImportance)),
+              icon: notificationIcon, importance: Importance.defaultImportance)),
       // shortcut: inexact alarms can be some minutes late but need no extra permission; use exact if users complain.
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       matchDateTimeComponents: weight ? DateTimeComponents.dayOfWeekAndTime : DateTimeComponents.time,

@@ -6,12 +6,11 @@ import '../dates.dart';
 import '../design.dart';
 import 'day_picker_sheet.dart';
 import '../eating_window/eating_window.dart';
-import '../eating_window/fasting.dart';
+import '../format.dart';
 import 'eating_window_screen.dart';
 import 'food_form_screen.dart';
 import 'food_log_screen.dart';
 import 'food_stats_cards.dart';
-import 'format_home.dart';
 import 'scan_label_screen.dart';
 import 'meal_slot_options_sheet.dart';
 import 'meal_slots_screen.dart';
@@ -254,9 +253,8 @@ class FoodDailyState extends State<FoodDaily> {
   /// Carbs, Sugar, Protein and Fat of the day. Sugar is amber over the Sugar Target.
   /// A total that leaves out N/A values shows how many below it; for sugar, the "Sugar incomplete" line does that.
   Widget _numberRow(Map<Nutrient, NutrientTotal> totals, SugarTotal sugar, int limit) {
-    String text(Nutrient n) =>
-        totals[n]!.valueCount == 0 && totals[n]!.naCount > 0 ? 'N/A' : '${formatAmount(totals[n]!.sum)} g';
-    int leftOut(Nutrient n) => totals[n]!.valueCount == 0 ? 0 : totals[n]!.naCount;
+    String text(Nutrient n) => totals[n]!.isNA ? 'N/A' : '${formatAmount(totals[n]!.sum)} g';
+    int leftOut(Nutrient n) => totals[n]!.leftOut;
     final anyLeftOut = [Nutrient.carbohydrateG, Nutrient.proteinG, Nutrient.fatG].any((n) => leftOut(n) > 0);
     // In every cell or in none, and always one line, so that the numbers stay on one height.
     Widget marker(int na) => SizedBox(
@@ -295,11 +293,11 @@ class FoodDailyState extends State<FoodDaily> {
     );
   }
 
-  /// "Sugar incomplete · 2 Foods and 1 Quick Add have no sugar value".
+  /// "Sugar incomplete · 2 foods and 1 Quick Add have no sugar value".
   String _incompleteText(SugarTotal sugar) {
     final foods = sugar.foods.length, quick = sugar.quickAdds;
     final what = [
-      if (foods > 0) '$foods ${foods == 1 ? 'Food' : 'Foods'}',
+      if (foods > 0) '$foods ${foods == 1 ? 'food' : 'foods'}',
       if (quick > 0) '$quick ${quick == 1 ? 'Quick Add' : 'Quick Adds'}',
     ].join(' and ');
     return 'Sugar incomplete · $what ${foods + quick == 1 ? 'has' : 'have'} no sugar value';
@@ -520,11 +518,15 @@ class _SkippedChip extends StatelessWidget {
   const _SkippedChip();
 
   @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(left: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(11)),
-        child: Text('Skipped', style: AppText.caption.copyWith(fontWeight: FontWeight.w600, color: AppColors.inkMuted)),
+  Widget build(BuildContext context) => MediaQuery.withNoTextScaling(
+        // The text around it already scales it.
+        child: Container(
+          margin: const EdgeInsets.only(left: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(11)),
+          child:
+              Text('Skipped', style: AppText.caption.copyWith(fontWeight: FontWeight.w600, color: AppColors.inkMuted)),
+        ),
       );
 }
 

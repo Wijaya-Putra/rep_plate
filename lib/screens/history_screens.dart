@@ -5,14 +5,12 @@ import '../app_layer.dart';
 import '../design.dart';
 import '../format.dart';
 import 'exercises_screen.dart';
-import 'format_home.dart';
 import 'ui.dart';
 import 'workout_screen.dart';
 
 /// "52m", or "3h 31m" from one hour.
 String _hours(Duration d) => d.inHours > 0 ? '${d.inHours}h ${d.inMinutes % 60}m' : '${d.inMinutes}m';
 
-String _clock(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
 /// A white card with equal columns of a label and a big number.
 Widget _totals(List<(String, String)> cells) => AppCard(
@@ -104,7 +102,7 @@ class WorkoutHistoryList extends StatelessWidget {
         builder: (context, snapshot) {
           final all = snapshot.data;
           if (all == null) return const AppLoading();
-          if (all.isEmpty) return const Center(child: Text('No finished Workouts yet'));
+          if (all.isEmpty) return const Center(child: Text('No finished workouts yet'));
           final today = now ?? DateTime.now();
           final months = <DateTime, List<RecentWorkout>>{};
           for (final r in all) {
@@ -149,16 +147,7 @@ class WorkoutDetailScreen extends StatelessWidget {
     pushScreen<void>(context, WorkoutScreen(app: app, workoutId: id));
   }
 
-  /// "80×5", "12 reps", "1.5 min", "40 × 2 km".
-  static String _set(WorkoutSet s) {
-    final text = [
-      if (s.weightKg != null) plainNumber(s.weightKg),
-      if (s.reps != null) s.weightKg == null ? '${s.reps} reps' : '${s.reps}',
-      if (s.durationSeconds != null) '${plainNumber(s.durationSeconds! / 60)} min',
-      if (s.distanceKm != null) '${plainNumber(s.distanceKm)} km',
-    ].join('×');
-    return s.type == SetType.warmUp ? 'W $text' : text;
-  }
+  static String _set(WorkoutSet s) => markWarmUp(s, setText(s));
 
   Widget _chip(String text, {bool record = false, Color? fill, Color? ink}) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -212,7 +201,7 @@ class WorkoutDetailScreen extends StatelessWidget {
             ],
             footer: AppButton('Repeat this workout', onPressed: () => _repeat(context)),
             body: ListView(padding: const EdgeInsets.all(16), children: [
-              Text('${dayLabel(w.startedAt)} · ${_clock(w.startedAt)} – ${_clock(end)}',
+              Text('${dayLabel(w.startedAt)} · ${formatTime(w.startedAt)} – ${formatTime(end)}',
                   style: AppText.bodySmall.copyWith(fontSize: 14)),
               const SizedBox(height: 10),
               _totals([
@@ -227,7 +216,7 @@ class WorkoutDetailScreen extends StatelessWidget {
               ],
               const SizedBox(height: 10),
               Text(
-                  'Weights in kg × reps. Warm-up Sets left out of volume.'
+                  'Weights in kg × reps. Warm-up sets left out of volume.'
                   '${kcal == null ? '' : ' ${thousands(kcal)} kcal burnt.'}',
                   style: AppText.caption),
             ]),
@@ -241,36 +230,31 @@ class _DraftSet {
       : type = s?.type ?? SetType.normal,
         weight = TextEditingController(text: plainNumber(s?.weightKg)),
         reps = TextEditingController(text: plainNumber(s?.reps)),
-        minutes = TextEditingController(text: plainNumber(s?.durationSeconds == null ? null : s!.durationSeconds! / 60)),
+        time = TextEditingController(text: setTimeText(s?.durationSeconds)),
         distance = TextEditingController(text: plainNumber(s?.distanceKm));
 
   SetType type;
-  final TextEditingController weight, reps, minutes, distance;
+  final TextEditingController weight, reps, time, distance;
 
   _DraftSet copy() {
     final c = _DraftSet();
     c.weight.text = weight.text;
     c.reps.text = reps.text;
-    c.minutes.text = minutes.text;
+    c.time.text = time.text;
     c.distance.text = distance.text;
     return c;
   }
 
-  static double? _parse(TextEditingController c) => double.tryParse(c.text.trim().replaceAll(',', '.'));
-
-  SetValues values(ExerciseType t) {
-    final m = _parse(minutes);
-    return (
+  SetValues values(ExerciseType t) => (
       type: type,
-      weightKg: t.hasWeight ? _parse(weight) : null,
+      weightKg: t.hasWeight ? parseNumber(weight.text) : null,
       reps: t.hasReps ? int.tryParse(reps.text.trim()) : null,
-      durationSeconds: t.hasDuration && m != null ? (m * 60).round() : null,
-      distanceKm: t.hasDistance ? _parse(distance) : null,
+      durationSeconds: t.hasDuration ? parseSetTime(time.text) : null,
+      distanceKm: t.hasDistance ? parseNumber(distance.text) : null,
     );
-  }
 
   void dispose() {
-    for (final c in [weight, reps, minutes, distance]) {
+    for (final c in [weight, reps, time, distance]) {
       c.dispose();
     }
   }
@@ -292,13 +276,14 @@ class EditWorkoutScreen extends StatefulWidget {
 
 class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
   final _name = TextEditingController();
-  final _minutes = TextEditingController();
+  final _dateText = TextEditingController();
+  final _duration = TextEditingController();
   final _kcal = TextEditingController();
   final _exercises = <_DraftExercise>[];
   final _removed = <_DraftSet>[]; // disposed with the screen: their fields can still be in the tree
   Workout? _workout;
   late DateTime _date;
-  String _minutesBefore = '', _kcalBefore = '';
+  String _durationBefore = '', _kcalBefore = '';
   double? _estimate;
 
   AppLayer get app => widget.app;
@@ -316,9 +301,10 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
     setState(() {
       _workout = w;
       _date = w.startedAt;
+      _dateText.text = dayLabel(_date);
       _name.text = w.name;
-      _minutes.text = _minutesBefore = w.duration!.inMinutes == 0 ? '' : '${w.duration!.inMinutes}';
-      _kcal.text = _kcalBefore = w.caloriesBurntOverride == null ? '' : '${w.caloriesBurntOverride!.round()}';
+      _duration.text = _durationBefore = w.duration == Duration.zero ? '' : formatMmss(w.duration!);
+      _kcal.text = _kcalBefore = plainNumber(w.caloriesBurntOverride);
       _estimate = s.caloriesBurntIsEstimate ? s.caloriesBurnt : null;
       _exercises.addAll([
         for (final e in w.exercises) (id: e.id, exercise: e.exercise, sets: [for (final s in e.sets) _DraftSet(s)]),
@@ -328,7 +314,7 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
 
   @override
   void dispose() {
-    for (final c in [_name, _minutes, _kcal]) {
+    for (final c in [_name, _dateText, _duration, _kcal]) {
       c.dispose();
     }
     for (final s in [..._removed, for (final e in _exercises) ...e.sets]) {
@@ -339,20 +325,21 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
 
   Future<void> _save() async {
     final w = _workout!;
-    final minutesText = _minutes.text.trim(), kcalText = _kcal.text.trim();
-    // An unchanged field keeps the exact stored value, with its seconds.
-    final minutes = minutesText == _minutesBefore ? null : int.tryParse(minutesText);
-    if (minutesText != _minutesBefore && (minutes == null || minutes < 0)) {
-      return showToast(context, 'Type the duration in minutes');
+    final durationText = _duration.text.trim(), kcalText = _kcal.text.trim();
+    // An unchanged field keeps the stored value; a new day starts empty, with zero.
+    final duration = durationText == _durationBefore ? w.duration! : parseMmss(durationText, allowZero: true);
+    if (duration == null) return showToast(context, durationMessage);
+    if (_exercises.any((e) => e.exercise.type.hasDuration && e.sets.any((s) => !isSetTime(s.time.text)))) {
+      return showToast(context, setTimeMessage);
     }
-    final kcal = double.tryParse(kcalText);
-    if (kcalText.isNotEmpty && (kcal == null || kcal < 0)) return showToast(context, 'Type the calories in kcal');
+    final kcal = parseNumber(kcalText);
+    if (kcalText.isNotEmpty && (kcal == null || kcal < 0)) return showToast(context, caloriesMessage);
     final navigator = Navigator.of(context);
     await app.workoutLog.saveWorkout(
       w.id,
       name: _name.text.trim().isEmpty ? 'Workout' : _name.text.trim(),
       startedAt: _date,
-      duration: minutes == null ? w.duration! : Duration(minutes: minutes),
+      duration: duration,
       exercises: [
         for (final e in _exercises)
           (id: e.id, exerciseId: e.exercise.id, sets: [for (final s in e.sets) s.values(e.exercise.type)]),
@@ -364,7 +351,7 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
 
   Future<void> _delete() async {
     final ok = await confirmDialog(context,
-        title: 'Delete this Workout?', body: 'Its Sets are deleted too.', confirm: 'Delete', destructive: true);
+        title: 'Delete this workout?', body: 'Its sets are deleted too.', confirm: 'Delete', destructive: true);
     if (!ok || !mounted) return;
     final navigator = Navigator.of(context);
     await app.workoutLog.deleteWorkout(widget.workoutId);
@@ -376,7 +363,8 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
     final picked = await pickDate(context,
         title: 'Date', initial: _date, first: DateTime(2000), last: _date.isAfter(now) ? _date : now);
     if (picked == null || !mounted) return;
-    setState(() => _date = DateTime(picked.year, picked.month, picked.day, _date.hour, _date.minute, _date.second));
+    _date = DateTime(picked.year, picked.month, picked.day, _date.hour, _date.minute, _date.second);
+    _dateText.text = dayLabel(_date);
   }
 
   Future<void> _addExercise() async {
@@ -388,7 +376,7 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
   }
 
   Future<void> _exerciseOptions(_DraftExercise e) async {
-    final choice = await pickOne<bool>(context, e.exercise.name, [(true, 'Remove Exercise')]);
+    final choice = await pickOne<bool>(context, e.exercise.name, [(true, 'Remove Exercise')], destructive: true);
     if (choice != true || !mounted) return;
     setState(() {
       _removed.addAll(e.sets);
@@ -397,7 +385,7 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
   }
 
   Future<void> _setType(_DraftSet s) async {
-    final type = await pickOne<SetType>(context, 'Set type', [for (final t in SetType.values) (t, t.label)]);
+    final type = await pickOne<SetType>(context, 'Set type', [for (final t in SetType.values) (t, t.label)], selected: s.type);
     if (type != null && mounted) setState(() => s.type = type);
   }
 
@@ -405,10 +393,10 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
     final s = e.sets[i];
     final t = e.exercise.type;
     final fields = [
-      if (t.hasWeight) (s.weight, 'Weight', 'KG', true),
-      if (t.hasReps) (s.reps, 'Reps', 'REPS', false),
-      if (t.hasDuration) (s.minutes, 'Minutes', 'MIN', true),
-      if (t.hasDistance) (s.distance, 'Distance', 'KM', true),
+      if (t.hasWeight) (s.weight, 'Weight', 'KG', NumKind.decimal),
+      if (t.hasReps) (s.reps, 'Reps', 'REPS', NumKind.whole),
+      if (t.hasDuration) (s.time, 'Time', 'm:ss', NumKind.time),
+      if (t.hasDistance) (s.distance, 'Distance', 'KM', NumKind.decimal),
     ];
     return Padding(
       key: ObjectKey(s),
@@ -428,13 +416,13 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
             ),
           ),
         ),
-        for (final (controller, label, hint, decimal) in fields)
+        for (final (controller, label, hint, kind) in fields)
           Expanded(
             child: NumInput(
               controller: controller,
               label: '$label, set ${i + 1}',
               placeholder: hint,
-              decimal: decimal,
+              kind: kind,
               filled: true,
               onChanged: () {},
             ),
@@ -485,6 +473,7 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
         close: true,
         actions: [
           ShadButton.ghost(
+            enabled: _workout != null,
             onPressed: _workout == null ? null : _save,
             child: const Text('Save', style: TextStyle(color: AppColors.primary, fontSize: 15)),
           ),
@@ -497,19 +486,26 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
                   AppField(label: 'Name', controller: _name),
                   Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
                     Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        const Text('Date', style: AppText.label),
-                        const SizedBox(height: 6),
-                        ShadButton.outline(
-                          height: 48,
-                          onPressed: _pickDate,
-                          child: fitLabel(Text(dayLabel(_date), semanticsLabel: 'Date: ${dayLabel(_date)}')),
+                      child: ListenableBuilder(
+                        listenable: _dateText,
+                        builder: (context, field) => Semantics(
+                          button: true,
+                          label: 'Date: ${_dateText.text}',
+                          excludeSemantics: true,
+                          onTap: _pickDate,
+                          child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _pickDate, child: field),
                         ),
-                      ]),
+                        child: AbsorbPointer(child: AppField(label: 'Date', controller: _dateText, readOnly: true)),
+                      ),
                     ),
                     Expanded(
                       child: AppField(
-                          label: 'Duration', controller: _minutes, unit: 'min', keyboardType: TextInputType.number),
+                          label: 'Duration',
+                          controller: _duration,
+                          unit: 'm:ss',
+                          placeholder: '0:00',
+                          keyboardType: mmssKeyboard,
+                          inputFormatters: const [MmssFormatter()]),
                     ),
                   ]),
                   for (final e in _exercises) KeyedSubtree(key: ObjectKey(e.sets), child: _exercise(e)),
@@ -518,10 +514,10 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
                     label: 'Calories Burnt',
                     controller: _kcal,
                     unit: 'kcal',
-                    placeholder: _estimate == null ? null : '~${_estimate!.round()} (estimate)',
-                    keyboardType: TextInputType.number,
+                    placeholder: _estimate == null ? null : '~${thousands(_estimate!)} (estimate)',
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   ),
-                  AppButton('Delete workout', kind: AppButtonKind.text, onPressed: _delete),
+                  AppButton('Delete workout', kind: AppButtonKind.destructiveText, icon: LucideIcons.trash2, onPressed: _delete),
                 ]),
               ),
       );

@@ -80,6 +80,11 @@ class NewRecord {
   final double beatKg;
 }
 
+/// The Volume of one Set in kg, planned or done: the one rule for every total. A warm-up Set and an
+/// Exercise Type without an external weight add 0.
+double setVolumeKg(ExerciseType exercise, SetType type, {required double? weightKg, required int? reps}) =>
+    type == SetType.warmUp || !TrainingStats._external(exercise) ? 0 : (weightKg ?? 0) * (reps ?? 0);
+
 /// Volume, calories burned, Personal Records and Exercise history.
 class TrainingStats {
   TrainingStats(this._workoutLog, this._weightKg, this._settings, this._fillMets);
@@ -116,9 +121,7 @@ class TrainingStats {
     for (final e in w.exercises) {
       for (final s in _working(e)) {
         reps += s.reps ?? 0;
-        if (_external(e.exercise.type)) {
-          volume += (s.weightKg ?? 0) * (s.reps ?? 0);
-        }
+        volume += setVolumeKg(e.exercise.type, s.type, weightKg: s.weightKg, reps: s.reps);
       }
     }
     return WorkoutSummary(

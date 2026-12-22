@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'alert_popup.dart';
 import 'sheets.dart';
 import 'ui.dart';
@@ -13,13 +14,22 @@ class MealSlotsScreen extends StatelessWidget {
 
   final AppLayer app;
 
-  Future<void> _add(BuildContext context) async {
-    final name = await showInputSheet(context, title: 'Add Meal Slot', label: 'Name');
+  /// Two Meal Slots with one name look the same in every picker. [own] is the one that gets the name.
+  String? Function(String) _unique(List<MealSlot> slots, [MealSlot? own]) => (text) {
+        final name = text.trim().toLowerCase();
+        return slots.any((s) => s.id != own?.id && s.name.trim().toLowerCase() == name)
+            ? 'You already have a Meal Slot with this name.'
+            : null;
+      };
+
+  Future<void> _add(BuildContext context, List<MealSlot> slots) async {
+    final name = await showInputSheet(context, title: 'Add Meal Slot', label: 'Name', validator: _unique(slots));
     if (name != null) await app.foodLog.addMealSlot(name);
   }
 
-  Future<void> _rename(BuildContext context, MealSlot slot) async {
-    final name = await showInputSheet(context, title: 'Rename Meal Slot', label: 'Name', initial: slot.name);
+  Future<void> _rename(BuildContext context, MealSlot slot, List<MealSlot> slots) async {
+    final name = await showInputSheet(context,
+        title: 'Rename Meal Slot', label: 'Name', initial: slot.name, validator: _unique(slots, slot));
     if (name != null) await app.foodLog.renameMealSlot(slot.id, name);
   }
 
@@ -78,7 +88,7 @@ class MealSlotsScreen extends StatelessWidget {
                           ),
                         ),
                         Expanded(child: Text(s.name, style: AppText.body)),
-                        AppIconButton(icon: LucideIcons.pencil, tooltip: 'Rename ${s.name}', onPressed: () => _rename(context, s)),
+                        AppIconButton(icon: LucideIcons.pencil, tooltip: 'Rename ${s.name}', onPressed: () => _rename(context, s, slots)),
                         slots.length > 1
                             ? AppIconButton(
                                 icon: LucideIcons.trash2,
@@ -92,7 +102,7 @@ class MealSlotsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            AppButton('Add Meal Slot', kind: AppButtonKind.tint, icon: LucideIcons.plus, onPressed: () => _add(context)),
+            AppButton('Add Meal Slot', kind: AppButtonKind.tint, icon: LucideIcons.plus, onPressed: () => _add(context, slots)),
             const SizedBox(height: 12),
             const Text('Drag the handle to reorder. Removing a slot asks where its entries should move.',
                 style: TextStyle(fontSize: 13, height: 18 / 13, color: AppColors.inkMuted)),
@@ -116,22 +126,16 @@ Future<({int? moveTo})?> confirmRemoveSlot(BuildContext context, MealSlot slot, 
         : '${slot.name} has ${countOf(count, 'food entry. Move it', 'food entries. Move them')} to:',
     extra: count == 0
         ? null
-        : ShadRadioGroup<int>(
-            initialValue: initial,
-            onChanged: (v) => moveTo = v,
-            spacing: 0,
-            items: [
+        : StatefulBuilder(
+            builder: (context, setState) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               for (final s in others)
-                ShadRadio(
+                SheetOptionRow(
                   value: s.id,
-                  size: 22,
-                  circleSize: 12,
-                  radioPadding: EdgeInsets.zero,
-                  padding: const EdgeInsets.only(left: 12),
-                  label: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 13), child: Text(s.name, style: AppText.input)),
+                  label: s.name,
+                  selected: s.id == moveTo,
+                  onTap: () => setState(() => moveTo = s.id),
                 ),
-            ],
+            ]),
           ),
     confirm: count == 0 ? 'Remove' : 'Remove and move entries',
     destructive: true,

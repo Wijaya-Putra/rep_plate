@@ -3,7 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
-import 'format_home.dart';
+import '../format.dart';
 import 'ui.dart';
 
 
@@ -50,7 +50,6 @@ class _DayPickerState extends State<_DayPicker> {
         AppIconButton(
             icon: LucideIcons.chevronRight,
             tooltip: 'Next month',
-            color: last ? AppColors.placeholder : null,
             onPressed: last ? null : () => _move(1)),
       ]),
       const SizedBox(height: 4),

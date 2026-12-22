@@ -21,6 +21,7 @@ class ProfileDraft {
         name = TextEditingController(text: p?.name),
         age = TextEditingController(text: p?.ageYears.toString()),
         height = TextEditingController(text: plainNumber(p?.heightCm)),
+        _currentKg = p?.weightKg,
         weight = TextEditingController(text: plainNumber(p?.weightKg)),
         rate = TextEditingController(text: plainNumber(p?.rateKgPerWeek ?? 0.5)),
         goalWeight = TextEditingController(text: plainNumber(p?.goalWeightKg));
@@ -30,14 +31,26 @@ class ProfileDraft {
   Goal goal;
   String? photo;
 
-  /// Newest Weight Entry. The Goal Weight is checked against it; null falls back to the typed weight.
-  double? currentKg;
+  /// The Current Weight, once there is a profile. The weight field opens with it.
+  double? _currentKg;
+  late String _currentText = plainNumber(_currentKg);
   final TextEditingController name, age, height, weight, rate, goalWeight;
 
-  /// The profile as typed so far, or null while a number is missing.
+  /// Puts the Current Weight in the weight field, unless the user already typed there.
+  void showCurrentWeight(double kg) {
+    final untouched = weight.text == _currentText;
+    _currentKg = kg;
+    _currentText = plainNumber(kg);
+    if (untouched) weight.text = _currentText;
+  }
+
+  /// The weight as typed. An untouched field gives the exact Current Weight.
+  double? get weightKg => weight.text == _currentText ? _currentKg : parseNumber(weight.text);
+
+  /// The profile as typed so far, with [weightKg] as its weight, or null while a number is missing.
   Profile? profile() {
-    final years = _parse(age.text), cm = _parse(height.text), kg = _parse(weight.text);
-    final perWeek = goal == Goal.maintain ? 0.0 : _parse(rate.text);
+    final years = parseNumber(age.text), cm = parseNumber(height.text), kg = weightKg;
+    final perWeek = goal == Goal.maintain ? 0.0 : parseNumber(rate.text);
     if (years == null || cm == null || kg == null || perWeek == null) return null;
     final typed = name.text.trim();
     return Profile(
@@ -50,16 +63,15 @@ class ProfileDraft {
         rateKgPerWeek: perWeek,
         name: typed.isEmpty ? null : typed,
         photoBase64: photo,
-        goalWeightKg: goal == Goal.maintain ? null : _parse(goalWeight.text));
+        goalWeightKg: goal == Goal.maintain ? null : parseNumber(goalWeight.text));
   }
 
   /// The error for the typed Goal Weight, or null when it is empty, fine, or not yet checkable.
   String? goalWeightProblem() {
-    final g = _parse(goalWeight.text), kg = _parse(weight.text);
+    final g = parseNumber(goalWeight.text), kg = weightKg;
     if (goal == Goal.maintain || goalWeight.text.trim().isEmpty) return null;
     if (g == null || g < 30 || g > 300) return 'Enter a number from 30 to 300';
-    final from = currentKg ?? kg;
-    return from == null ? null : goalWeightError(goal, from, g);
+    return kg == null ? null : goalWeightError(goal, kg, g);
   }
 
   void dispose() {
@@ -69,8 +81,6 @@ class ProfileDraft {
   }
 }
 
-double? _parse(String? s) => double.tryParse((s ?? '').trim().replaceAll(',', '.'));
-
 /// A number input with a unit; accepts a value in [min, max]. The app layer does not check it again.
 Widget unitField(TextEditingController c, String label, String unit, double min, double max, {String? placeholder}) =>
     ShadInputFormField(
@@ -79,8 +89,8 @@ Widget unitField(TextEditingController c, String label, String unit, double min,
       placeholder: placeholder == null ? null : Text(placeholder),
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       validator: (s) {
-        final v = _parse(s);
-        return v == null || v < min || v > max ? 'Enter a number from $min to $max' : null;
+        final v = parseNumber(s);
+        return v == null || v < min || v > max ? 'Enter a number from ${plainNumber(min)} to ${plainNumber(max)}' : null;
       },
       trailing: Text(unit, style: AppText.bodySmall.copyWith(fontSize: 14)),
     );
@@ -130,7 +140,8 @@ class AboutFields extends StatelessWidget {
 
   Future<void> _photo(BuildContext context) async {
     if (draft.photo != null) {
-      final choice = await pickOne<String>(context, 'Photo', [('pick', 'Choose photo'), ('remove', 'Remove photo')]);
+      final choice = await pickOne<String>(context, 'Photo', [('pick', 'Choose photo'), ('remove', 'Remove photo')],
+          destructive: 'remove');
       if (choice == null) return;
       if (choice == 'remove') {
         draft.photo = null;
@@ -200,7 +211,8 @@ class AboutFields extends StatelessWidget {
             initialValue: draft.activity,
             minWidth: box.maxWidth,
             maxWidth: box.maxWidth,
-            selectedOptionBuilder: (context, a) => Text(a.label, overflow: TextOverflow.ellipsis),
+            selectedOptionBuilder: (context, a) =>
+                Text(a.label, style: AppText.input, maxLines: 1, overflow: TextOverflow.ellipsis),
             options: [for (final a in ActivityLevel.values) ShadOption(value: a, child: Text(a.label))],
             onChanged: (a) {
               draft.activity = a!;

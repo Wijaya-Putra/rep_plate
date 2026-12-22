@@ -25,9 +25,9 @@ Future<bool?> askUnticked(BuildContext context, int count) => _ask<bool?>(
   icon: LucideIcons.triangleAlert,
   color: AppColors.warningDeep,
   tint: AppColors.warningTint,
-  title: count == 1 ? "1 Set isn't ticked" : "$count Sets aren't ticked",
+  title: count == 1 ? "1 set isn't ticked" : "$count sets aren't ticked",
   body:
-      "Unticked Sets aren't saved. Tick the ones you did, or finish without them.",
+      "Unticked sets aren't saved. Tick the ones you did, or finish without them.",
   choices: const [
     (true, 'Tick all and finish', AppButtonKind.primary),
     (false, 'Finish without them', AppButtonKind.outline),
@@ -37,7 +37,6 @@ Future<bool?> askUnticked(BuildContext context, int count) => _ask<bool?>(
 
 /// Asks before the Workout in progress [w] is discarded, and says what is lost.
 Future<bool> confirmDiscard(BuildContext context, Workout w) async {
-  String count(int n, String one) => '$n $one${n == 1 ? '' : 's'}';
   final minutes = DateTime.now().difference(w.startedAt).inMinutes;
   final ticked = [
     for (final e in w.exercises) ...e.sets.where((s) => s.done),
@@ -49,7 +48,7 @@ Future<bool> confirmDiscard(BuildContext context, Workout w) async {
     tint: AppColors.destructiveTint,
     title: 'Discard this workout?',
     body:
-        "${count(minutes, 'minute')} and ${count(ticked, 'ticked Set')} will be lost. This can't be undone.",
+        "${countOf(minutes, 'minute', 'minutes')} and ${countOf(ticked, 'ticked set', 'ticked sets')} will be lost. This can't be undone.",
     choices: const [
       (true, 'Discard workout', AppButtonKind.destructive),
       (false, 'Keep going', AppButtonKind.text),
@@ -60,7 +59,6 @@ Future<bool> confirmDiscard(BuildContext context, Workout w) async {
 
 /// "New PR!" message at the top of the screen. It goes away by itself.
 void showNewRecord(BuildContext context, NewRecord r) {
-  String kg(double v) => '${plainNumber(v)} kg';
   final reps = r.set.reps;
   ShadToaster.of(context).show(
     ShadToast(
@@ -101,7 +99,7 @@ void showNewRecord(BuildContext context, NewRecord r) {
                     ),
                   ),
                   Text(
-                    '${r.exercise.name} · ${kg(r.set.weightKg!)}${reps == null ? '' : ' × $reps'} · beat ${kg(r.beatKg)}',
+                    '${r.exercise.name} · ${formatKg(r.set.weightKg!)}${reps == null ? '' : ' × $reps'} · beat ${formatKg(r.beatKg)}',
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w400,

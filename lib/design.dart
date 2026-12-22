@@ -1,3 +1,6 @@
+import 'dart:math';
+
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -19,7 +22,6 @@ abstract final class AppColors {
   static const segmentTrack = Color(0xFFE2E6EE);
   static const destructive = Color(0xFFDC2626);
   static const destructiveTint = Color(0xFFFEE2E2);
-  static const destructiveDisabled = Color(0xFFFCA5A5);
   static const success = Color(0xFF16A34A);
   static const successTint = Color(0xFFDCFCE7);
   static const warning = Color(0xFFF59E0B);
@@ -43,17 +45,14 @@ abstract final class AppColors {
   static const warningDeep = Color(0xFFB45309); // warning icons
   static const warningDarkInk = Color(0xFF78350F);
   static const warningFaint = Color(0xFFFFFBEB); // warning banner
-  static const destructiveSoft = Color(0xFFF87171); // frame of a failed scan
   static const destructiveFaint = Color(0xFFFEF2F2); // error banner
   static const destructiveLine = Color(0xFFFECACA);
   static const destructiveInk = Color(0xFF7F1D1D);
   static const night = Color(0xFF0B1220); // camera screens
-  static const nightChip = Color(0x24FFFFFF);
   static const nightPanel = Color(0x0AFFFFFF);
   static const panel = Color(0xFFF8FAFC); // quiet box inside a card
   static const handle = Color(0xFFCBD5E1); // sheet handle, inactive step and marks
   static const shadow = Color(0x1F0F172A);
-  static const scrimStrong = Color(0x800F172A); // 50% ink
 }
 
 abstract final class AppRadius {
@@ -103,16 +102,37 @@ const _dialog = ShadDialogTheme(
   descriptionTextAlign: TextAlign.start,
 );
 
-/// Wraps the whole app: Inter for every Text, and a phone-width column in the middle of wide screens.
-Widget appBuilder(BuildContext context, Widget? child) => ColoredBox(
+/// Status bar icons for a light page. The whole app has it; a dark page puts [lightStatusIcons] over it.
+const darkStatusIcons = SystemUiOverlayStyle(
+    statusBarColor: AppColors.transparent, statusBarIconBrightness: Brightness.dark, statusBarBrightness: Brightness.light);
+
+/// Status bar icons for a dark or blue page.
+const lightStatusIcons = SystemUiOverlayStyle(
+    statusBarColor: AppColors.transparent, statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark);
+
+/// Wraps the whole app: Inter for every Text, dark status bar icons, and a phone-width column in the middle
+/// of wide screens. The column moves aside for a camera cut-out at the left or right, so no page has to.
+Widget appBuilder(BuildContext context, Widget? child) {
+  final screen = MediaQuery.sizeOf(context).width;
+  final inset = MediaQuery.paddingOf(context);
+  final width = max(0.0, min(600.0, screen - inset.horizontal));
+  final double left = ((screen - width) / 2).clamp(inset.left, max(inset.left, screen - inset.right - width)).toDouble();
+  return AnnotatedRegion<SystemUiOverlayStyle>(
+    value: darkStatusIcons,
+    child: ColoredBox(
       color: AppColors.page,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+      child: Padding(
+        padding: EdgeInsets.only(left: left, right: max(0, screen - left - width)),
+        child: MediaQuery.removePadding(
+          context: context,
+          removeLeft: true,
+          removeRight: true,
           child: DefaultTextStyle.merge(style: const TextStyle(fontFamily: 'Inter'), child: child!),
         ),
       ),
-    );
+    ),
+  );
+}
 
 /// [weekStartDay] is the first day of the week in every calendar.
 ShadThemeData appTheme({int weekStartDay = DateTime.monday}) {
@@ -171,6 +191,10 @@ ShadThemeData appTheme({int weekStartDay = DateTime.monday}) {
       // ShadInput puts its content at the top, so equal vertical padding centres the text.
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       constraints: const BoxConstraints(minHeight: 48),
+      decoration: _box(AppColors.card, AppColors.border, AppRadius.input),
+    ),
+    selectTheme: ShadSelectTheme(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: _box(AppColors.card, AppColors.border, AppRadius.input),
     ),
     calendarTheme: ShadCalendarTheme(weekStartsOn: weekStartDay),

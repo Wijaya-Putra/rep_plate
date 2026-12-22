@@ -4,8 +4,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/widgets.dart';
 
 import '../app_layer.dart';
+import '../format.dart';
 import 'alert_popup.dart';
-import 'ui.dart';
 
 /// The whole import: pick a file, confirm, restore, then say what is back or why it failed.
 /// True when the data was replaced. Works from any screen, also one that goes away when the data changes.
@@ -28,7 +28,7 @@ Future<bool> importBackup(BuildContext context, AppLayer app) async {
         icon: popupWarning,
         title: 'Replace all data?',
         bold: file.name,
-        body: '${savedOn == null ? '' : ' (saved ${formatDay(savedOn)})'} will replace everything on this phone. '
+        body: '${savedOn == null ? '' : ' (saved ${longDate(savedOn)})'} will replace everything on this phone. '
             "Export a backup first if you want to keep today's data.",
         confirm: 'Replace with backup',
       );
@@ -44,7 +44,7 @@ Future<bool> importBackup(BuildContext context, AppLayer app) async {
           nav.context,
           icon: popupDone,
           title: 'Backup restored',
-          body: '$counts${savedOn == null ? '' : ' from ${formatDay(savedOn)}'} are back.',
+          body: '$counts${savedOn == null ? '' : ' from ${longDate(savedOn)}'} are back.',
           confirm: 'Done',
           cancel: false,
         );

@@ -3,10 +3,8 @@ import 'package:flutter/widgets.dart';
 import '../app_layer.dart';
 import '../design.dart';
 import '../main.dart' show ProfileScreen;
+import '../format.dart';
 import 'ui.dart';
-
-/// 2150 -> "2,150".
-String thousands(int n) => n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
 
 /// The Calorie Target: use the suggestion or type one. Macros follow the Calorie Target.
 class TargetsScreen extends StatefulWidget {
@@ -73,7 +71,7 @@ class _TargetsScreenState extends State<TargetsScreen> {
           Text(label, style: AppText.caption),
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Text('$g g', style: AppText.stat.copyWith(fontSize: 24, height: 26 / 24)),
+            child: Text('${thousands(g)} g', style: AppText.stat.copyWith(fontSize: 24, height: 26 / 24)),
           ),
         ]),
       );
@@ -92,7 +90,7 @@ class _TargetsScreenState extends State<TargetsScreen> {
                 AppCard(
                   padding: const EdgeInsets.all(16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Suggested from your profile and Goal', style: AppText.label),
+                    const Text('Suggested from your profile and goal', style: AppText.label),
                     const SizedBox(height: 4),
                     Text.rich(TextSpan(
                       style: AppText.stat.copyWith(fontSize: 44, height: 46 / 44),
@@ -120,7 +118,7 @@ class _TargetsScreenState extends State<TargetsScreen> {
                         height: 44,
                         margin: const EdgeInsets.only(top: 6),
                         alignment: Alignment.centerLeft,
-                        child: Text('Change profile or Goal',
+                        child: Text('Change profile or goal',
                             style: AppText.cardTitle.copyWith(fontSize: 14, color: AppColors.primary)),
                       ),
                     ),
@@ -146,7 +144,7 @@ class _TargetsScreenState extends State<TargetsScreen> {
                   readOnly: !_byHand,
                 ),
                 const SizedBox(height: 12),
-                Text('Macros keep the same split when you set calories by hand.',
+                Text('Protein stays the same. Fat and carbs follow your calories.',
                     style: AppText.bodySmall.copyWith(height: 18 / 13)),
               ],
             ),

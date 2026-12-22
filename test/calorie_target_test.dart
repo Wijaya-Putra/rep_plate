@@ -78,13 +78,4 @@ void main() {
     expect(await app.calorieTarget(), 2209);
     await app.close();
   });
-
-  test('Goal summary names the Goal, rate and Calorie Target', () {
-    const lose = Profile(sex: Sex.male, ageYears: 30, heightCm: 180, weightKg: 80,
-        activity: ActivityLevel.moderate, goal: Goal.lose, rateKgPerWeek: 0.5);
-    expect(lose.goalSummary, 'Lose 0.5 kg per week · 2209 kcal per day');
-    const keep = Profile(sex: Sex.male, ageYears: 30, heightCm: 180, weightKg: 80,
-        activity: ActivityLevel.moderate, goal: Goal.maintain, rateKgPerWeek: 0);
-    expect(keep.goalSummary, 'Maintain · ${keep.calorieTarget} kcal per day');
-  });
 }

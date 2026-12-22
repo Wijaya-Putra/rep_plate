@@ -83,7 +83,7 @@ class _MealReviewScreenState extends State<MealReviewScreen> {
   }
 
   Future<void> _pickSlot() async {
-    final id = await pickOne<int>(context, 'Meal Slot', [for (final s in _slots) (s.id, s.name)]);
+    final id = await pickOne<int>(context, 'Meal Slot', [for (final s in _slots) (s.id, s.name)], selected: _slot);
     if (id != null && mounted) setState(() => _slot = id);
   }
 

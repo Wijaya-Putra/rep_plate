@@ -1,3 +1,4 @@
+import '../format.dart';
 import 'nutrients.dart';
 
 enum ScanField { energy, protein, carbs, fat }
@@ -82,7 +83,7 @@ LabelScan parseLabelText(String text) {
     if (values[f] == null) hard.add(f);
   }
   // shortcut: with several bases (serving size and per 100 g) the per 100 g one wins; a two-column label read as the serving column is not detected.
-  final bases = [for (final b in _perBasis.allMatches(text)) double.tryParse(b.group(1)!.replaceAll(',', '.'))]
+  final bases = [for (final b in _perBasis.allMatches(text)) parseNumber(b.group(1))]
       .whereType<double>()
       .where((v) => v > 0)
       .toList();

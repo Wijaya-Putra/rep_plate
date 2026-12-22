@@ -8,7 +8,6 @@ import 'food_form_screen.dart';
 import 'serving_form_screen.dart';
 import 'ui.dart';
 
-double? parseNumber(String? s) => double.tryParse((s ?? '').trim().replaceAll(',', '.'));
 
 /// Default Meal Slot ids are the indexes of [defaultMealSlots]; falls back to the first slot.
 int defaultSlotFor(DateTime t, List<MealSlot> slots) {
@@ -19,13 +18,21 @@ int defaultSlotFor(DateTime t, List<MealSlot> slots) {
 /// "Today", "Yesterday" or a date, for [d] seen from [now].
 String dayWord(DateTime d, DateTime now) {
   final diff = DateTime(now.year, now.month, now.day).difference(DateTime(d.year, d.month, d.day)).inDays;
-  return switch (diff) { 0 => 'Today', 1 => 'Yesterday', _ => formatDate(d) };
+  return switch (diff) { 0 => 'Today', 1 => 'Yesterday', _ => longDate(d) };
 }
 
-/// "85 g · 162 kcal" for a Serving of a Food with [per100g].
+/// [dayWord] inside a sentence: "today", "yesterday" or a date.
+String dayInSentence(DateTime d, DateTime now) {
+  final word = dayWord(d, now);
+  return word == 'Today' || word == 'Yesterday' ? word.toLowerCase() : word;
+}
+
+/// "85 g · 162 kcal" for a Serving of a Food with [per100g]. The weight is exact, as the user typed it: "37.5 g".
 String servingLine(Serving s, Nutrients per100g) {
   final kcal = per100g[Nutrient.energyKcal];
-  return '${formatAmount(s.grams)} g · ${kcal == null ? 'N/A' : '${formatAmount(kcal * s.grams / 100)} kcal'}';
+  // Two decimals: the Serving of a logged entry comes from a division.
+  final grams = exactNumber(double.parse(s.grams.toStringAsFixed(2)));
+  return '$grams g · ${kcal == null ? 'N/A' : '${formatAmount(kcal * s.grams / 100)} kcal'}';
 }
 
 /// White "Delete ..." button at the end of an edit screen.
@@ -307,7 +314,7 @@ class _EntryScreenState extends State<EntryScreen> {
   }
 
   Future<void> _pickSlot() async {
-    final id = await pickOne<int>(context, 'Meal Slot', [for (final s in _slotList) (s.id, s.name)]);
+    final id = await pickOne<int>(context, 'Meal Slot', [for (final s in _slotList) (s.id, s.name)], selected: _slot);
     if (id != null) setState(() => _slot = id);
   }
 
@@ -395,7 +402,7 @@ class _EntryScreenState extends State<EntryScreen> {
     final name = _serving?.name ?? '';
     final amount = count == null || grams == null
         ? '-'
-        : '${name.startsWith('1 ') ? '${plainNumber(count)} ${name.substring(2)}' : '${plainNumber(count)} × $name'}'
+        : '${name.startsWith('1 ') ? '${exactNumber(count)} ${name.substring(2)}' : '${exactNumber(count)} × $name'}'
             ' · ${formatAmount(grams)} g';
     return AppCard(
       child: Row(children: [
@@ -411,7 +418,7 @@ class _EntryScreenState extends State<EntryScreen> {
   Widget build(BuildContext context) {
     final kcal = _per100g[Nutrient.energyKcal];
     final per100 = kcal == null ? 'N/A per 100 g' : '${formatAmount(kcal)} kcal per 100 g';
-    final subtitle = _editing ? 'Logged ${dayWord(_at, _now).toLowerCase()} at ${formatTime(_at)} · $per100' : per100;
+    final subtitle = _editing ? 'Logged ${dayInSentence(_at, _now)} at ${formatTime(_at)} · $per100' : per100;
     String? positive(String s, double max, String message) {
       final v = parseNumber(s);
       return v == null || v <= 0 || v > max ? message : null;
@@ -455,13 +462,13 @@ class _EntryScreenState extends State<EntryScreen> {
               appFormField('Amount', _grams,
                   unit: 'g',
                   keyboardType: decimalKeyboard,
-                  validator: (s) => positive(s, 10000, 'Enter grams from 0 to 10000'))
+                  validator: (s) => positive(s, 10000, 'Enter grams from 0 to ${thousands(10000)}'))
             else ...[
               _Stepper(
                   controller: _grams,
                   unit: 'g',
                   step: 10,
-                  validator: (s) => positive(s, 10000, 'Enter grams from 0 to 10000')),
+                  validator: (s) => positive(s, 10000, 'Enter grams from 0 to ${thousands(10000)}')),
               const SizedBox(height: 10),
               _PortionChips(usual: _food?.usualGrams, onPick: (g) => _grams.text = plainNumber(g)),
               _link('+ Save as a serving size', _newServing),
@@ -573,16 +580,20 @@ class _PortionChips extends StatelessWidget {
             child: Container(
               constraints: const BoxConstraints(minHeight: 40),
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              alignment: Alignment.center,
               decoration: BoxDecoration(
                   color: AppColors.primaryTint, borderRadius: BorderRadius.circular(AppRadius.input)),
-              child: Text(label,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.primaryInk)),
+              // As wide as the text: an alignment on the box would fill the whole line.
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Text(label,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.primaryInk)),
+              ),
             ),
           ),
         );
     return Wrap(spacing: 8, runSpacing: 8, children: [
-      if (usual != null) chip('Usual ${plainNumber(usual)} g', usual!),
+      if (usual != null) chip('Usual ${exactNumber(usual!)} g', usual!),
       for (final g in _common) chip('${plainNumber(g)} g', g),
     ]);
   }

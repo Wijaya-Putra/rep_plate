@@ -14,34 +14,83 @@ List<Widget> _head(String title, String? subtitle, {bool center = false}) => [
       const SizedBox(height: 12),
     ];
 
-/// A sheet of 58 px option rows. The [selected] row shows a check. A tap returns the value; null when dismissed.
+/// A sheet of 58 px option rows. The [selected] row is marked and the [destructive] one is red.
+/// A tap returns the value; null when dismissed. Leave [selected] out for a sheet of actions.
 Future<T?> showOptionSheet<T>(BuildContext context,
-        {required String title, String? subtitle, required List<(T, String)> options, T? selected}) =>
-    showAppSheet<T>(
-      context,
-      (context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        ..._head(title, subtitle),
-        for (final (value, label) in options)
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            key: ValueKey('sheet-option-$value'),
-            onTap: () => Navigator.pop(context, value),
-            child: SizedBox(
-              height: 58,
+    {required String title, String? subtitle, required List<(T, String)> options, T? selected, T? destructive}) {
+  bool isDestructive(T value) => destructive != null && value == destructive;
+  return showAppSheet<T>(
+    context,
+    (context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      ..._head(title, subtitle),
+      for (final (value, label) in options)
+        SheetOptionRow(
+          value: value,
+          label: label,
+          selected: selected == null || isDestructive(value) ? null : value == selected,
+          destructive: isDestructive(value),
+          onTap: () => Navigator.pop(context, value),
+        ),
+    ]),
+  );
+}
+
+/// A row of a sheet, at least 58 px high. The selected one has a check and a light blue fill across the sheet.
+class SheetOptionRow extends StatelessWidget {
+  SheetOptionRow(
+      {required this.value,
+      required this.label,
+      this.subtitle,
+      required this.selected,
+      this.destructive = false,
+      required this.onTap})
+      : super(key: ValueKey('sheet-option-$value'));
+
+  final Object? value;
+  final String label;
+  final String? subtitle;
+
+  /// Null when the row does something and is not a choice.
+  final bool? selected;
+  final bool destructive;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        selected: selected,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Stack(clipBehavior: Clip.none, children: [
+            if (selected == true)
+              const Positioned(
+                  left: -sheetPadding,
+                  right: -sheetPadding,
+                  top: 0,
+                  bottom: 0,
+                  child: ColoredBox(color: AppColors.selectedTint)),
+            Container(
+              constraints: const BoxConstraints(minHeight: 58),
+              padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(children: [
                 Expanded(
-                    child: Text(label,
-                        style: AppText.body.copyWith(
-                            color: const ['Remove', 'Delete', 'Discard'].any(label.startsWith)
-                                ? AppColors.destructive
-                                : AppColors.ink))),
-                if (value == selected)
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text(label,
+                        style: AppText.body.copyWith(color: destructive ? AppColors.destructive : AppColors.ink)),
+                    if (subtitle != null) ...[const SizedBox(height: 2), Text(subtitle!, style: AppText.bodySmall)],
+                  ]),
+                ),
+                if (selected == true) ...[
+                  const SizedBox(width: 14),
                   Icon(LucideIcons.check, key: ValueKey('sheet-check-$value'), size: 22, color: AppColors.primary),
+                ],
               ]),
             ),
-          ),
-      ]),
-    );
+          ]),
+        ),
+      );
+}
 
 /// Icon, title, subtitle, a primary button and Cancel. Returns true on confirm, false on Cancel or dismiss.
 Future<bool> showConfirmSheet(BuildContext context,

@@ -27,7 +27,7 @@ Future<void> showRoutineOptions(BuildContext context, AppLayer app, Routine r) a
       children: [
         Text(r.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         const SizedBox(height: 2),
-        Text('${countOf(r.exercises.length, 'exercise', 'exercises')} · ${countOf(sets, 'Set', 'Sets')}',
+        Text('${countOf(r.exercises.length, 'exercise', 'exercises')} · ${countOf(sets, 'set', 'sets')}',
             style: AppText.bodySmall.copyWith(fontSize: 14)),
         const SizedBox(height: 8),
         row('edit', LucideIcons.pencil, 'Edit Routine'),
@@ -54,7 +54,7 @@ Future<void> showRoutineOptions(BuildContext context, AppLayer app, Routine r) a
 Future<bool> confirmDeleteRoutine(BuildContext context, String name) => showAlertPopup(context,
     icon: popupTrash,
     title: 'Delete $name?',
-    body: 'The Routine is removed. Workouts you already logged with it stay in your history.',
+    body: 'The routine is removed. Workouts you already logged with it stay in your history.',
     confirm: 'Delete Routine',
     destructive: true);
 
@@ -158,6 +158,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
       setState(() => _rangeError = true);
       return;
     }
+    if (_exercises!.any((e) => e.sets.any((s) => s.badTime != null))) return showToast(context, setTimeMessage);
     _saving = true;
     final navigator = Navigator.of(context);
     final name = _name.text.trim();
@@ -174,7 +175,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
       if (i > 0) ('up', 'Move up'),
       if (i < list.length - 1) ('down', 'Move down'),
       ('remove', 'Remove Exercise'),
-    ]);
+    ], destructive: 'remove');
     if (!mounted) return;
     switch (choice) {
       case 'up':
@@ -309,6 +310,9 @@ class _RoutineScreenState extends State<RoutineScreen> {
                     type: t,
                     number: s.type == SetType.normal ? ++number : null,
                     onTypeChanged: (type) => setState(() => s.type = type),
+                    onChanged: () {
+                      if (_rangeError) setState(() => _rangeError = false);
+                    },
                     onRemove: () => setState(() => e.sets.remove(s)),
                   ),
                 if (_rangeError && e.sets.any((s) => !s.rangeIsValid))
@@ -349,6 +353,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
       close: true,
       actions: [
         ShadButton.ghost(
+          enabled: list != null,
           onPressed: list == null ? null : _save,
           child: const Text('Save', style: TextStyle(color: AppColors.primary, fontSize: 15)),
         ),
@@ -412,6 +417,7 @@ class _TargetSetRow extends StatefulWidget {
     required this.number,
     required this.range,
     required this.onTypeChanged,
+    required this.onChanged,
     required this.onRemove,
   });
 
@@ -424,6 +430,9 @@ class _TargetSetRow extends StatefulWidget {
   /// 1, 2, 3... for normal Sets; null for warm-up, drop and failure Sets.
   final int? number;
   final ValueChanged<SetType> onTypeChanged;
+
+  /// Called after a value of [set] changed.
+  final VoidCallback onChanged;
   final VoidCallback onRemove;
 
   @override
@@ -431,25 +440,23 @@ class _TargetSetRow extends StatefulWidget {
 }
 
 class _TargetSetRowState extends State<_TargetSetRow> {
-  static double? _parse(String s) => double.tryParse(s.trim().replaceAll(',', '.'));
-
   late final _weight = TextEditingController(text: plainNumber(widget.set.weightKg));
   late final _reps = TextEditingController(text: plainNumber(widget.set.reps));
   late final _maxReps = TextEditingController(text: plainNumber(widget.set.maxReps));
-  late final _minutes = TextEditingController(
-      text: plainNumber(widget.set.durationSeconds == null ? null : widget.set.durationSeconds! / 60));
+  late final _time = TextEditingController(text: widget.set.badTime ?? setTimeText(widget.set.durationSeconds));
   late final _distance = TextEditingController(text: plainNumber(widget.set.distanceKm));
 
   @override
   void dispose() {
-    for (final c in [_weight, _reps, _maxReps, _minutes, _distance]) {
+    for (final c in [_weight, _reps, _maxReps, _time, _distance]) {
       c.dispose();
     }
     super.dispose();
   }
 
   Future<void> _chooseType() async {
-    final type = await pickOne<SetType>(context, 'Set type', [for (final s in SetType.values) (s, s.label)]);
+    final type = await pickOne<SetType>(context, 'Set type', [for (final s in SetType.values) (s, s.label)],
+        selected: widget.set.type);
     if (type != null && mounted) widget.onTypeChanged(type);
   }
 
@@ -458,21 +465,21 @@ class _TargetSetRowState extends State<_TargetSetRow> {
     final s = widget.set;
     final t = widget.type;
     final mark = s.type.mark ?? '${widget.number}';
-    final fields = <(TextEditingController, String, bool, void Function(String))>[
-      if (t.hasWeight) (_weight, 'Weight', true, (v) => s.weightKg = _parse(v)),
-      if (t.hasReps) (_reps, widget.range ? 'Min reps' : 'Reps', false, (v) => s.reps = int.tryParse(v.trim())),
-      if (t.hasReps && widget.range) (_maxReps, 'Max reps', false, (v) => s.maxReps = int.tryParse(v.trim())),
+    final fields = <(TextEditingController, String, NumKind, void Function(String))>[
+      if (t.hasWeight) (_weight, 'Weight', NumKind.decimal, (v) => s.weightKg = parseNumber(v)),
+      if (t.hasReps) (_reps, widget.range ? 'Min reps' : 'Reps', NumKind.whole, (v) => s.reps = int.tryParse(v.trim())),
+      if (t.hasReps && widget.range) (_maxReps, 'Max reps', NumKind.whole, (v) => s.maxReps = int.tryParse(v.trim())),
       if (t.hasDuration)
         (
-          _minutes,
-          'Minutes',
-          true,
+          _time,
+          'Time',
+          NumKind.time,
           (v) {
-            final minutes = _parse(v);
-            s.durationSeconds = minutes == null ? null : (minutes * 60).round();
+            s.badTime = isSetTime(v) ? null : v;
+            if (s.badTime == null) s.durationSeconds = parseSetTime(v);
           },
         ),
-      if (t.hasDistance) (_distance, 'Distance', true, (v) => s.distanceKm = _parse(v)),
+      if (t.hasDistance) (_distance, 'Distance', NumKind.decimal, (v) => s.distanceKm = parseNumber(v)),
     ];
     return SizedBox(
       height: 48,
@@ -504,17 +511,20 @@ class _TargetSetRowState extends State<_TargetSetRow> {
               ),
             ),
           ),
-          for (final (controller, label, decimal, write) in fields)
+          for (final (controller, label, kind, write) in fields)
             Expanded(
               child: NumInput(
                 controller: controller,
                 label: '$label, set $mark',
-                placeholder: '',
+                placeholder: kind == NumKind.time ? 'm:ss' : '',
                 width: double.infinity,
                 height: 40,
-                decimal: decimal,
+                kind: kind,
                 filled: true,
-                onChanged: () => write(controller.text),
+                onChanged: () {
+                  write(controller.text);
+                  widget.onChanged();
+                },
               ),
             ),
           AppIconButton(

@@ -15,16 +15,19 @@ void main() {
     AndroidFlutterLocalNotificationsPlugin.registerWith();
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     final calls = <String>[];
+    Object? icon;
     messenger.setMockMethodCallHandler(const MethodChannel('flutter_timezone'),
         (_) async => {'identifier': 'Asia/Jakarta'});
     messenger.setMockMethodCallHandler(const MethodChannel('dexterous.com/flutter/local_notifications'), (call) async {
       calls.add(call.method);
+      if (call.method == 'zonedSchedule') icon = ((call.arguments as Map)['platformSpecifics'] as Map)['icon'];
       return true;
     });
 
     await AndroidRestNotifier().schedule(DateTime.now().add(const Duration(minutes: 1)), alert: RestEndAlert.softSound);
 
     expect(calls, contains('zonedSchedule'));
+    expect(icon, '@drawable/ic_stat_notify'); // white on transparent; Android draws only its shape
     expect(calls, isNot(contains('initialize')));
   });
 }

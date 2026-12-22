@@ -57,6 +57,9 @@ class RoutineSetDraft {
   int? durationSeconds;
   double? distanceKm;
 
+  /// Typed text that is not a time; [durationSeconds] then keeps the last good one. It blocks Save.
+  String? badTime;
+
   /// A Max reps needs a Min reps that is not above it.
   bool get rangeIsValid => maxReps == null || (reps != null && maxReps! >= reps!);
 }

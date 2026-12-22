@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Small notification icon: the dumbbell of the Rep & Plate logo, white on transparent. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group android:scaleX="0.5" android:scaleY="0.5" android:translateX="-6" android:translateY="-3.5">
+        <path android:fillColor="#FFFFFF" android:pathData="M16.5,19 H19.5 A2.5,2.5 0 0 1 22,21.5 V40.5 A2.5,2.5 0 0 1 19.5,43 H16.5 A2.5,2.5 0 0 1 14,40.5 V21.5 A2.5,2.5 0 0 1 16.5,19 Z M24,23 H25 A2,2 0 0 1 27,25 V37 A2,2 0 0 1 25,39 H24 A2,2 0 0 1 22,37 V25 A2,2 0 0 1 24,23 Z M29,28.5 H43 A2,2 0 0 1 45,30.5 V31.5 A2,2 0 0 1 43,33.5 H29 A2,2 0 0 1 27,31.5 V30.5 A2,2 0 0 1 29,28.5 Z M47,23 H48 A2,2 0 0 1 50,25 V37 A2,2 0 0 1 48,39 H47 A2,2 0 0 1 45,37 V25 A2,2 0 0 1 47,23 Z M52.5,19 H55.5 A2.5,2.5 0 0 1 58,21.5 V40.5 A2.5,2.5 0 0 1 55.5,43 H52.5 A2.5,2.5 0 0 1 50,40.5 V21.5 A2.5,2.5 0 0 1 52.5,19 Z" />
+    </group>
+</vector>

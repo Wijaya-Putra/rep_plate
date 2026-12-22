@@ -3,8 +3,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'exercises_screen.dart' show pickLibraryValue;
-import 'format_home.dart' show capitalize;
 import 'ui.dart';
 
 /// Creates a custom Exercise, or changes [exercise]. Pops with the changed Exercise.
@@ -69,7 +69,7 @@ class _CustomExerciseScreenState extends State<CustomExerciseScreen> {
   Widget _select(String label, List<String> values, String? value, ValueChanged<String?> set) {
     final text = value == null ? 'Choose' : capitalize(value);
     Future<void> choose() async {
-      final v = await pickLibraryValue(context, values, value, none: 'None');
+      final v = await pickLibraryValue(context, values, value, title: label, none: 'None');
       if (v != null && mounted) setState(() => set(v.isEmpty ? null : v));
     }
 
@@ -187,7 +187,7 @@ class _CustomExerciseScreenState extends State<CustomExerciseScreen> {
                         semanticLabel: 'Effort',
                       ),
                       Text(
-                        'MET ${_effort.met}. The app uses it to estimate Calories Burnt for the timed Sets. You choose it once, here. '
+                        'MET ${_effort.met}. The app uses it to estimate Calories Burnt for the timed sets. You choose it once, here. '
                         'Built-in exercises already have theirs.',
                         style: AppText.bodySmall,
                       ),

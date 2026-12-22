@@ -56,7 +56,7 @@ void main() {
 
     test('label values with a guessed Serving are Medium', () async {
       final a = await accuracyOf(FoodSource.label, serving: '1 piring', weighed: false);
-      expect((a.level, a.reason), (AccuracyLevel.medium, 'Good values, guessed Serving'));
+      expect((a.level, a.reason), (AccuracyLevel.medium, 'Good values, guessed serving'));
     });
 
     test('estimated values in grams are Medium', () async {
