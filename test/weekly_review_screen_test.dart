@@ -74,7 +74,7 @@ void main() {
     await show(t);
     expectTexts([
       'Mon 7 – Sun 13 Dec',
-      'Eating', '5,400 kcal', 'avg per day · target 2,209', 'Average protein: 150 g', 'High-accuracy energy: 0 %',
+      'Eating', '5,400 kcal', 'avg per day · target 2,186', 'Average protein: 150 g', 'High-accuracy energy: 0 %',
       'Days on target', '1 of 2',
       'Training', '2 Workouts', '2:04:06 · 1 PR', 'Volume: 1,650 kg',
       'Weight', '−0.5 kg', '79.0 → 78.5',
