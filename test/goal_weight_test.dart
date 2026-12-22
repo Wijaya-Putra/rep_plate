@@ -42,7 +42,7 @@ void main() {
     await expectLater(app.saveProfile(p(Goal.lose, goalWeightKg: 79)), throwsArgumentError);
     await app.saveProfile(p(Goal.lose, goalWeightKg: 77));
     expect((await app.profile())!.goalWeightKg, 77);
-    expect(finishDate(p(Goal.lose, goalWeightKg: 75), DateTime(2026, 1, 1), fromKg: 77.5), DateTime(2026, 2, 5));
+    expect(finishDate(p(Goal.lose, goalWeightKg: 75).withWeight(77.5), DateTime(2026, 1, 1)), DateTime(2026, 2, 5));
     await app.close();
   });
 
