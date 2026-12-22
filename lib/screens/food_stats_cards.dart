@@ -48,7 +48,7 @@ class FoodDayCard extends StatelessWidget {
   }
 
   Widget _macro(String label, NutrientTotal total, int? goal, Color color) {
-    final na = total.valueCount == 0 && total.naCount > 0;
+    final na = total.isNA;
     final value = na ? 'N/A' : formatAmount(total.sum.roundToDouble());
     return Column(children: [
       Semantics(
@@ -71,7 +71,7 @@ class FoodDayCard extends StatelessWidget {
       const SizedBox(height: 4),
       Text(goal == null ? '$label · g' : '$label · of ${thousands(goal)} g', style: AppText.caption, textAlign: TextAlign.center),
       // Some entries have no value: the total leaves them out and says how many.
-      if (!na && total.naCount > 0) Text('${total.naCount} N/A', style: AppText.caption),
+      if (total.leftOut > 0) Text('${total.leftOut} N/A', style: AppText.caption),
     ]);
   }
 }

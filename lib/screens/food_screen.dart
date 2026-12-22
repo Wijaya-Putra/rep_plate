@@ -253,9 +253,8 @@ class FoodDailyState extends State<FoodDaily> {
   /// Carbs, Sugar, Protein and Fat of the day. Sugar is amber over the Sugar Target.
   /// A total that leaves out N/A values shows how many below it; for sugar, the "Sugar incomplete" line does that.
   Widget _numberRow(Map<Nutrient, NutrientTotal> totals, SugarTotal sugar, int limit) {
-    String text(Nutrient n) =>
-        totals[n]!.valueCount == 0 && totals[n]!.naCount > 0 ? 'N/A' : '${formatAmount(totals[n]!.sum)} g';
-    int leftOut(Nutrient n) => totals[n]!.valueCount == 0 ? 0 : totals[n]!.naCount;
+    String text(Nutrient n) => totals[n]!.isNA ? 'N/A' : '${formatAmount(totals[n]!.sum)} g';
+    int leftOut(Nutrient n) => totals[n]!.leftOut;
     final anyLeftOut = [Nutrient.carbohydrateG, Nutrient.proteinG, Nutrient.fatG].any((n) => leftOut(n) > 0);
     // In every cell or in none, and always one line, so that the numbers stay on one height.
     Widget marker(int na) => SizedBox(

@@ -95,15 +95,21 @@ class _HomeBodyState extends State<HomeBody> {
         final available = settings.caloriesAvailable(target, burnt: burnt);
         final left = settings.caloriesLeft(target, burnt: burnt, eaten: eaten);
         final used = available <= 0 ? 0.0 : eaten / available;
+        final over = !firstDay && left.round() < 0;
+        final anyLeftOut =
+            [Nutrient.proteinG, Nutrient.carbohydrateG, Nutrient.fatG].any((n) => totals[n]!.leftOut > 0);
 
         Widget stat(String label, Nutrient n, int? goal, Color color) {
-          final v = totals[n]!.sum;
+          final total = totals[n]!;
+          final v = total.sum;
           return Expanded(
             child: AppStatCard(
               label: label,
-              value: formatAmount(v),
-              unit: 'g',
+              value: total.isNA ? 'N/A' : formatAmount(v),
+              unit: total.isNA ? null : 'g',
               caption: 'of ${goal == null ? '-' : thousands(goal)} g',
+              // In every card or in none, so that the cards keep one height.
+              note: !anyLeftOut ? null : total.leftOut == 0 ? '' : '${total.leftOut} N/A',
               fraction: goal == null || goal == 0 ? 0 : v / goal,
               color: color,
             ),
@@ -113,13 +119,13 @@ class _HomeBodyState extends State<HomeBody> {
         final hero = AppHeroCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             SizedBox(width: double.infinity, child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 8, children: [
-              const Text('CALORIES LEFT',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0.78)),
+              Text(over ? 'CALORIES OVER' : 'CALORIES LEFT',
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0.78)),
               Text(firstDay ? 'Nothing logged yet' : '${(used * 100).round()}% used',
                   style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             ])),
             const SizedBox(height: 2),
-            bigNumber(thousands(firstDay ? target : left), ' kcal',
+            bigNumber(thousands(firstDay ? target : left.abs()), ' kcal',
                 size: 64, unitSize: 22, color: AppColors.white),
             const SizedBox(height: 12),
             AppProgressBar(firstDay ? 0 : used,

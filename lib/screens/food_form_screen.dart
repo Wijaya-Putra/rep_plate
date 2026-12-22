@@ -142,8 +142,8 @@ class _FoodPickerScreenState extends State<FoodPickerScreen> {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     toaster.show(ShadToast(
       alignment: Alignment.bottomCenter,
-      // Above the Done bar, or above the keyboard that covers it.
-      offset: Offset(16, keyboard > 0 ? keyboard + 12 : MediaQuery.viewPaddingOf(context).bottom + 92),
+      // Above the Done bar, which sits on the keyboard when that is open.
+      offset: Offset(16, (keyboard > 0 ? keyboard : MediaQuery.viewPaddingOf(context).bottom) + 92),
       backgroundColor: AppColors.ink,
       border: ShadBorder.none,
       radius: BorderRadius.circular(14),
@@ -475,6 +475,7 @@ class FoodFormScreen extends StatefulWidget {
 
 class _FoodFormScreenState extends State<FoodFormScreen> {
   final _form = GlobalKey<ShadFormState>();
+  final _fieldKeys = {for (final n in Nutrient.values) n: GlobalKey()};
   late final _name = TextEditingController(text: (widget.food ?? widget.draft)?.name);
   late final _values = {
     for (final n in Nutrient.values)
@@ -526,8 +527,33 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
     super.dispose();
   }
 
+  /// The message for the text of [n], or null when it is good.
+  String? _problem(Nutrient n) {
+    final text = _values[n]!.text;
+    if (text.trim().isEmpty) return null;
+    final v = parseNumber(text);
+    if (v == null || v < 0) return 'Enter a number of 0 or more, or leave empty for N/A';
+    final most = n.maxPer100g;
+    // A label value scaled to 100 g can end a hair above the limit.
+    return most != null && v > most + 1e-6 ? 'Enter at most ${thousands(most)} ${n.unit} per 100 g' : null;
+  }
+
+  /// Brings the first bad nutrient into view: it can be scrolled away or under "Optional nutrients".
+  void _showProblem() {
+    final bad = [..._main, ...Nutrient.values].where((n) => _problem(n) != null).firstOrNull;
+    if (bad == null) return;
+    if (!_main.contains(bad)) setState(() => _optionalOpen = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final field = _fieldKeys[bad]!.currentContext;
+      if (field != null && field.mounted) {
+        Scrollable.ensureVisible(field, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+        Scrollable.ensureVisible(field, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+      }
+    });
+  }
+
   Future<void> _save() async {
-    if (!_form.currentState!.validate()) return;
+    if (!_form.currentState!.validate()) return _showProblem();
     final values = {
       for (final MapEntry(key: n, value: c) in _values.entries)
         if (c.text.trim().isNotEmpty) n: parseNumber(c.text)!,
@@ -549,6 +575,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
   static const _main = [Nutrient.energyKcal, Nutrient.proteinG, Nutrient.carbohydrateG, Nutrient.fatG];
 
   Widget _field(Nutrient n, {String? unit, String? label, bool autofocus = false}) => Padding(
+        key: _fieldKeys[n],
         padding: const EdgeInsets.only(bottom: 12),
         child: appFormField(
           label ?? '${n.label} (${n.unit})',
@@ -557,11 +584,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
           placeholder: 'N/A',
           autofocus: autofocus,
           keyboardType: decimalKeyboard,
-          validator: (s) {
-            if (s.trim().isEmpty) return null;
-            final v = parseNumber(s);
-            return v == null || v < 0 ? 'Enter a number of 0 or more, or leave empty for N/A' : null;
-          },
+          validator: (_) => _problem(n),
         ),
       );
 
@@ -579,9 +602,10 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
       footer: AppButton(editing ? 'Save changes' : widget.save, onPressed: _save),
       body: ShadForm(
         key: _form,
-        child: ListView(
+        // Not a ListView: that drops the fields out of view, and a dropped field is not validated.
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          children: [
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (!editing) ...[
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -691,7 +715,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
               const SizedBox(height: 14),
               DeleteRow('Delete food', onTap: _delete),
             ],
-          ],
+          ]),
         ),
       ),
     );

@@ -35,6 +35,10 @@ enum Nutrient {
   /// Core nutrients always show; optional ones only when a value exists.
   final bool core;
 
+  /// The most that 100 g of a Food can hold: pure fat has 900 kcal, and no nutrient weighs more than the Food.
+  /// Null for the small ones in mg and µg.
+  double? get maxPer100g => switch (unit) { 'kcal' => 900, 'g' => 100, _ => null };
+
   /// SQL column name (Drift snake_case of [name]).
   String get column => name.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]!.toLowerCase()}');
 }
@@ -64,10 +68,16 @@ class NutrientTotal {
   /// Amounts that had a value, and amounts left out as N/A.
   final int valueCount, naCount;
 
+  /// True when there were amounts and none had a value: the total is N/A, not 0.
+  bool get isNA => valueCount == 0 && naCount > 0;
+
+  /// How many N/A values a total with a number leaves out.
+  int get leftOut => isNA ? 0 : naCount;
+
   /// "N/A" when every amount was N/A; "1,200 mg · 3 N/A" when some were.
   @override
   String toString() {
-    if (valueCount == 0 && naCount > 0) return 'N/A';
+    if (isNA) return 'N/A';
     final value = '${formatAmount(sum)} ${nutrient.unit}';
     return naCount > 0 ? '$value · $naCount N/A' : value;
   }

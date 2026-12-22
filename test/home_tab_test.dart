@@ -5,6 +5,7 @@ import 'package:rep_plate/app_layer.dart';
 import 'package:rep_plate/database.dart';
 import 'package:rep_plate/screens/food_screen.dart';
 import 'package:rep_plate/screens/home_screen.dart';
+import 'package:rep_plate/screens/ui.dart';
 import 'package:rep_plate/screens/workout_screen.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -118,5 +119,48 @@ void main() {
     await tester.tap(find.text('Save workout'));
     await settle(tester);
     expect(find.text('Workout complete'), findsNothing);
+  });
+
+  /// Home on 10 Dec with a Calorie Target of 2,000 after [log].
+  Future<void> homeWith(WidgetTester tester, Future<void> Function(AppLayer app) log) async {
+    final app = AppLayer(AppDatabase(NativeDatabase.memory()), clock: _Clock());
+    addTearDown(() => tester.runAsync(app.close));
+    await tester.runAsync(() async {
+      await app.saveProfile(_profile);
+      await app.targets.override(Target.kcal, 2000);
+      await log(app);
+    });
+    await tester.pumpWidget(ShadApp(home: HomeBody(app: app, now: evening)));
+    await settle(tester);
+  }
+
+  testWidgets('macro cards show N/A when no entry has a value, not 0 g', (tester) async {
+    await homeWith(tester, (app) =>
+        app.foodLog.quickAdd('Meal', {Nutrient.energyKcal: 500}, at: DateTime(2026, 12, 10, 12), slot: 0));
+    expect(find.text('N/A'), findsNWidgets(3));
+    expect(find.text('0 g'), findsNothing);
+  });
+
+  testWidgets('a macro card whose total leaves out N/A values says how many', (tester) async {
+    await homeWith(tester, (app) async {
+      final noon = DateTime(2026, 12, 10, 12);
+      await app.foodLog.quickAdd('Meal', {Nutrient.energyKcal: 500}, at: noon, slot: 0);
+      await app.foodLog.quickAdd('Egg', {Nutrient.energyKcal: 70, Nutrient.proteinG: 60, Nutrient.fatG: 50}, at: noon, slot: 0);
+      await app.foodLog.quickAdd('Oil', {Nutrient.energyKcal: 70, Nutrient.fatG: 20}, at: noon, slot: 0);
+    });
+    expect(find.text('60 g'), findsOneWidget);
+    expect(find.text('2 N/A'), findsOneWidget); // protein
+    expect(find.text('1 N/A'), findsOneWidget); // fat
+    expect(find.text('N/A'), findsOneWidget); // carbs
+    final cards = [for (var i = 0; i < 3; i++) tester.getRect(find.byType(AppStatCard).at(i))];
+    expect(cards.map((r) => (r.top, r.bottom)).toSet(), hasLength(1));
+  });
+
+  testWidgets('a day over the Calorie Target says how much it is over', (tester) async {
+    await homeWith(tester, (app) =>
+        app.foodLog.quickAdd('Feast', {Nutrient.energyKcal: 13628}, at: DateTime(2026, 12, 10, 12), slot: 0));
+    expect(find.text('CALORIES OVER'), findsOneWidget);
+    expect(find.text('CALORIES LEFT'), findsNothing);
+    expect(find.text('11,628 kcal', findRichText: true), findsOneWidget);
   });
 }
