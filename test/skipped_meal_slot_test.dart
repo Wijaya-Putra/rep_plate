@@ -289,8 +289,7 @@ void main() {
       await app.foodLog.skip(at(7), dinner);
     });
     await open(tester, WeeklyReviewScreen(app: app));
-    expect(find.text('Skipped Meal Slots'), findsOneWidget);
-    expect(find.text('Breakfast × 2, Dinner × 1'), findsOneWidget);
-    expect(find.text('3'), findsOneWidget);
+    expect(find.text('Skipped and fasting'), findsOneWidget);
+    expect(find.text('Skipped: 3 · Breakfast × 2, Dinner × 1'), findsOneWidget);
   });
 }

@@ -29,6 +29,9 @@ String restLabel(Duration d) => d == Duration.zero ? 'Off' : formatMmss(d);
 /// A time as m:ss, e.g. 1:30. Minutes do not wrap at 60 (75:09).
 String formatMmss(Duration d) => '${d.inMinutes}:${_two(d.inSeconds % 60)}';
 
+/// A total time as h:mm:ss: "2:29:05".
+String formatHms(Duration d) => '${d.inHours}:${_two(d.inMinutes % 60)}:${_two(d.inSeconds % 60)}';
+
 /// Reads m:ss input such as "1:45". Returns null for bad input, and for 0:00 unless [allowZero].
 Duration? parseMmss(String text, {bool allowZero = false}) {
   final m = RegExp(r'^(\d+):([0-5]\d)$').firstMatch(text.trim());
@@ -69,6 +72,10 @@ String formatDayMonth(DateTime d) => '${d.day} ${monthAbbr(d)}';
 
 /// "Fri 11 Dec".
 String dayLabel(DateTime d) => '${weekdayAbbrs[d.weekday - 1]} ${formatDayMonth(d)}';
+
+/// "Mon 7 – Sun 13 Dec", or "Mon 30 Nov – Sun 6 Dec" over two months.
+String dayRange(DateTime from, DateTime to) =>
+    '${from.month == to.month ? '${weekdayAbbrs[from.weekday - 1]} ${from.day}' : dayLabel(from)} – ${dayLabel(to)}';
 
 String monthAbbr(DateTime d) => monthNames[d.month - 1].substring(0, 3);
 

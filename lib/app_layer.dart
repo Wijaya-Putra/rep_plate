@@ -84,7 +84,7 @@ class AppLayer extends ChangeNotifier {
   late final workoutLog = WorkoutLog(_db, notifyListeners, _clock, restTimer);
   late final trainingStats = TrainingStats(workoutLog, currentWeightKg, settings, training.fillMets);
   late final weeklyReview =
-      WeeklyReview(_db, _clock, _reviewNotifier, settings, review, foodLog, workoutLog, trainingStats, targets);
+      WeeklyReview(_db, _clock, _reviewNotifier, settings, review, foodLog, trainingStats, targets);
 
   late final autoBackup = AutoBackup(_db, backup, weeklyReview);
   late final coachPrompt = CoachPrompt(profile);
