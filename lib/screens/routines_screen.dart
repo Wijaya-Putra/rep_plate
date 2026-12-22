@@ -431,8 +431,6 @@ class _TargetSetRow extends StatefulWidget {
 }
 
 class _TargetSetRowState extends State<_TargetSetRow> {
-  static double? _parse(String s) => double.tryParse(s.trim().replaceAll(',', '.'));
-
   late final _weight = TextEditingController(text: plainNumber(widget.set.weightKg));
   late final _reps = TextEditingController(text: plainNumber(widget.set.reps));
   late final _maxReps = TextEditingController(text: plainNumber(widget.set.maxReps));
@@ -459,7 +457,7 @@ class _TargetSetRowState extends State<_TargetSetRow> {
     final t = widget.type;
     final mark = s.type.mark ?? '${widget.number}';
     final fields = <(TextEditingController, String, bool, void Function(String))>[
-      if (t.hasWeight) (_weight, 'Weight', true, (v) => s.weightKg = _parse(v)),
+      if (t.hasWeight) (_weight, 'Weight', true, (v) => s.weightKg = parseNumber(v)),
       if (t.hasReps) (_reps, widget.range ? 'Min reps' : 'Reps', false, (v) => s.reps = int.tryParse(v.trim())),
       if (t.hasReps && widget.range) (_maxReps, 'Max reps', false, (v) => s.maxReps = int.tryParse(v.trim())),
       if (t.hasDuration)
@@ -468,11 +466,11 @@ class _TargetSetRowState extends State<_TargetSetRow> {
           'Minutes',
           true,
           (v) {
-            final minutes = _parse(v);
+            final minutes = parseNumber(v);
             s.durationSeconds = minutes == null ? null : (minutes * 60).round();
           },
         ),
-      if (t.hasDistance) (_distance, 'Distance', true, (v) => s.distanceKm = _parse(v)),
+      if (t.hasDistance) (_distance, 'Distance', true, (v) => s.distanceKm = parseNumber(v)),
     ];
     return SizedBox(
       height: 48,

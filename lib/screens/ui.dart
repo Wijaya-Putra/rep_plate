@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../design.dart';
-import 'format_home.dart';
 import 'sheets.dart';
 
 /// A page route without Material. Replaces MaterialPageRoute.
@@ -399,6 +398,22 @@ class AppStat extends StatelessWidget {
       );
 }
 
+/// [AppStat] with free sizes and unit color. The [unit] includes its own space.
+Widget bigNumber(String value, String unit,
+        {required double size, required double unitSize, Color color = AppColors.ink, Color? unitColor}) =>
+    Text.rich(
+      TextSpan(
+        style: AppText.stat.copyWith(fontSize: size, height: 1.0, color: color),
+        children: [
+          TextSpan(text: value),
+          if (unit.isNotEmpty)
+            TextSpan(
+                text: unit,
+                style: TextStyle(fontSize: unitSize, fontWeight: FontWeight.w600, color: unitColor ?? color)),
+        ],
+      ),
+    );
+
 /// Button kinds from the design: primary (blue), dark (ink), outline, destructive (red), text (no fill), tint (light blue).
 enum AppButtonKind { primary, dark, outline, destructive, text, tint }
 
@@ -591,25 +606,6 @@ Future<T?> showAppSheet<T>(BuildContext context, Widget Function(BuildContext) b
         ),
       ),
     );
-
-/// 12-hour time such as "7:05 PM".
-String formatTime(DateTime t) {
-  final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
-  return '$h:${t.minute.toString().padLeft(2, '0')} ${t.hour < 12 ? 'AM' : 'PM'}';
-}
-
-/// Date such as "Dec 10, 2026".
-String formatDate(DateTime d) {
-  return '${monthAbbr(d)} ${d.day}, ${d.year}';
-}
-
-/// Date such as "1 Dec 2026".
-String formatDay(DateTime d) => '${formatDayMonth(d)} ${d.year}';
-
-/// Date such as "1 Dec".
-String formatDayMonth(DateTime d) {
-  return '${d.day} ${monthAbbr(d)}';
-}
 
 /// The user's first day of the week (DateTime.monday..sunday). It comes with the theme, so it is there on the first frame.
 int weekStartDay(BuildContext context) => ShadTheme.of(context).calendarTheme.weekStartsOn ?? DateTime.monday;

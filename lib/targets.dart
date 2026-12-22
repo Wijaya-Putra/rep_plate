@@ -1,3 +1,5 @@
+import 'format.dart';
+
 enum Sex { male, female }
 
 enum ActivityLevel {
@@ -59,10 +61,10 @@ class Profile {
       photoBase64: photoBase64,
       goalWeightKg: goalWeightKg);
 
-  /// One line for the Profile tab, such as "Lose 0.5 kg per week · 2209 kcal per day".
+  /// One line for the Profile tab, such as "Lose 0.5 kg per week · 2,209 kcal per day".
   String get goalSummary => '${goal.name[0].toUpperCase()}${goal.name.substring(1)}'
-      '${goal == Goal.maintain ? '' : ' $rateKgPerWeek kg per week'}'
-      ' · $calorieTarget kcal per day';
+      '${goal == Goal.maintain ? '' : ' ${formatKg(rateKgPerWeek)} per week'}'
+      ' · ${thousands(calorieTarget)} kcal per day';
 
   /// Mifflin-St Jeor BMR × activity factor, in kcal per day.
   double get energyUse =>
@@ -97,10 +99,10 @@ class Profile {
 
 /// The error for a Goal Weight on the wrong side of [weightKg], or null when it is fine.
 String? goalWeightError(Goal goal, double weightKg, double goalWeightKg) {
-  final w = weightKg == weightKg.roundToDouble() ? weightKg.round().toString() : weightKg.toString();
+  final w = formatKg(weightKg);
   return switch (goal) {
-    Goal.lose when goalWeightKg >= weightKg => 'For Lose, Goal Weight must be below your weight of $w kg',
-    Goal.gain when goalWeightKg <= weightKg => 'For Gain, Goal Weight must be above your weight of $w kg',
+    Goal.lose when goalWeightKg >= weightKg => 'For Lose, Goal Weight must be below your weight of $w',
+    Goal.gain when goalWeightKg <= weightKg => 'For Gain, Goal Weight must be above your weight of $w',
     Goal.maintain => 'Maintain has no Goal Weight',
     _ => null,
   };

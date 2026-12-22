@@ -5,18 +5,15 @@ import '../app_layer.dart';
 import '../design.dart';
 import '../format.dart';
 import 'custom_exercise_screen.dart';
-import 'format_home.dart';
 import 'ui.dart';
-
-String _kg(double v) => '${plainNumber(v)} kg';
 
 /// A Set such as "80×5", "12 reps" or "5 km × 25 min".
 String _setText(WorkoutSet s) => s.weightKg != null && s.reps != null
-    ? '${plainNumber(s.weightKg!)}×${s.reps}'
+    ? '${exactNumber(s.weightKg!)}×${s.reps}'
     : [
-        if (s.weightKg != null) _kg(s.weightKg!),
+        if (s.weightKg != null) formatKg(s.weightKg!),
         if (s.reps != null) '${s.reps} reps',
-        if (s.distanceKm != null) '${plainNumber(s.distanceKm!)} km',
+        if (s.distanceKm != null) '${exactNumber(s.distanceKm!)} km',
         if (s.durationSeconds != null) '${formatAmount(s.durationSeconds! / 60)} min',
       ].join(' × ');
 
@@ -141,7 +138,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
       AppCard(
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
           _stat('Best set', records.bestSet == null ? '–' : _setText(records.bestSet!)),
-          _stat('Est. 1RM', oneRepMax == null ? '–' : '${oneRepMax.round()} kg'),
+          _stat('Est. 1RM', oneRepMax == null ? '–' : '${thousands(oneRepMax)} kg'),
           _stat('Sessions', '${history.length}'),
         ]),
       ),
@@ -157,7 +154,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
             Semantics(
               container: true,
               image: true,
-              label: 'Top set weight went from ${_kg(tops.first)} to ${_kg(tops.last)} over ${tops.length} sessions',
+              label: 'Top set weight went from ${formatKg(tops.first)} to ${formatKg(tops.last)} over ${tops.length} sessions',
               child: SizedBox(height: 100, child: CustomPaint(painter: _LinePainter(tops))),
             ),
           ]),
@@ -195,9 +192,9 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
         if (r.bestWeightKg != null)
           AppTile(
               title: _exercise.type == ExerciseType.assistedBodyweight ? 'Lowest assistance' : 'Heaviest weight',
-              trailing: _value(_kg(r.bestWeightKg!))),
+              trailing: _value(formatKg(r.bestWeightKg!))),
         if (r.bestOneRepMaxKg != null)
-          AppTile(title: 'Estimated 1-Rep Max', trailing: _value('${r.bestOneRepMaxKg!.round()} kg')),
+          AppTile(title: 'Estimated 1-Rep Max', trailing: _value('${thousands(r.bestOneRepMaxKg!)} kg')),
         if (r.bestSetVolumeKg != null)
           AppTile(title: 'Most Volume in one set', trailing: _value('${thousands(r.bestSetVolumeKg!)} kg')),
       ]),
@@ -205,7 +202,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
         const SizedBox(height: 10),
         const AppSectionLabel('Most reps at each weight'),
         AppGroup(children: [
-          for (final kg in weights) AppTile(title: _kg(kg), trailing: _value('${r.mostRepsAtWeight[kg]} reps')),
+          for (final kg in weights) AppTile(title: formatKg(kg), trailing: _value('${r.mostRepsAtWeight[kg]} reps')),
         ]),
       ],
       const SizedBox(height: 10),

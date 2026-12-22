@@ -37,7 +37,7 @@ Future<bool?> askUnticked(BuildContext context, int count) => _ask<bool?>(
 
 /// Asks before the Workout in progress [w] is discarded, and says what is lost.
 Future<bool> confirmDiscard(BuildContext context, Workout w) async {
-  String count(int n, String one) => '$n $one${n == 1 ? '' : 's'}';
+  String count(int n, String one) => '${thousands(n)} $one${n == 1 ? '' : 's'}';
   final minutes = DateTime.now().difference(w.startedAt).inMinutes;
   final ticked = [
     for (final e in w.exercises) ...e.sets.where((s) => s.done),
@@ -60,7 +60,6 @@ Future<bool> confirmDiscard(BuildContext context, Workout w) async {
 
 /// "New PR!" message at the top of the screen. It goes away by itself.
 void showNewRecord(BuildContext context, NewRecord r) {
-  String kg(double v) => '${plainNumber(v)} kg';
   final reps = r.set.reps;
   ShadToaster.of(context).show(
     ShadToast(
@@ -101,7 +100,7 @@ void showNewRecord(BuildContext context, NewRecord r) {
                     ),
                   ),
                   Text(
-                    '${r.exercise.name} · ${kg(r.set.weightKg!)}${reps == null ? '' : ' × $reps'} · beat ${kg(r.beatKg)}',
+                    '${r.exercise.name} · ${formatKg(r.set.weightKg!)}${reps == null ? '' : ' × $reps'} · beat ${formatKg(r.beatKg)}',
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w400,

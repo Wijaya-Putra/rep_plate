@@ -5,14 +5,12 @@ import '../app_layer.dart';
 import '../design.dart';
 import '../format.dart';
 import 'exercises_screen.dart';
-import 'format_home.dart';
 import 'ui.dart';
 import 'workout_screen.dart';
 
 /// "52m", or "3h 31m" from one hour.
 String _hours(Duration d) => d.inHours > 0 ? '${d.inHours}h ${d.inMinutes % 60}m' : '${d.inMinutes}m';
 
-String _clock(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
 /// A white card with equal columns of a label and a big number.
 Widget _totals(List<(String, String)> cells) => AppCard(
@@ -152,10 +150,10 @@ class WorkoutDetailScreen extends StatelessWidget {
   /// "80×5", "12 reps", "1.5 min", "40 × 2 km".
   static String _set(WorkoutSet s) {
     final text = [
-      if (s.weightKg != null) plainNumber(s.weightKg),
+      if (s.weightKg != null) exactNumber(s.weightKg!),
       if (s.reps != null) s.weightKg == null ? '${s.reps} reps' : '${s.reps}',
       if (s.durationSeconds != null) '${plainNumber(s.durationSeconds! / 60)} min',
-      if (s.distanceKm != null) '${plainNumber(s.distanceKm)} km',
+      if (s.distanceKm != null) '${exactNumber(s.distanceKm!)} km',
     ].join('×');
     return s.type == SetType.warmUp ? 'W $text' : text;
   }
@@ -212,7 +210,7 @@ class WorkoutDetailScreen extends StatelessWidget {
             ],
             footer: AppButton('Repeat this workout', onPressed: () => _repeat(context)),
             body: ListView(padding: const EdgeInsets.all(16), children: [
-              Text('${dayLabel(w.startedAt)} · ${_clock(w.startedAt)} – ${_clock(end)}',
+              Text('${dayLabel(w.startedAt)} · ${formatTime(w.startedAt)} – ${formatTime(end)}',
                   style: AppText.bodySmall.copyWith(fontSize: 14)),
               const SizedBox(height: 10),
               _totals([
@@ -256,16 +254,14 @@ class _DraftSet {
     return c;
   }
 
-  static double? _parse(TextEditingController c) => double.tryParse(c.text.trim().replaceAll(',', '.'));
-
   SetValues values(ExerciseType t) {
-    final m = _parse(minutes);
+    final m = parseNumber(minutes.text);
     return (
       type: type,
-      weightKg: t.hasWeight ? _parse(weight) : null,
+      weightKg: t.hasWeight ? parseNumber(weight.text) : null,
       reps: t.hasReps ? int.tryParse(reps.text.trim()) : null,
       durationSeconds: t.hasDuration && m != null ? (m * 60).round() : null,
-      distanceKm: t.hasDistance ? _parse(distance) : null,
+      distanceKm: t.hasDistance ? parseNumber(distance.text) : null,
     );
   }
 
@@ -318,7 +314,7 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
       _date = w.startedAt;
       _name.text = w.name;
       _minutes.text = _minutesBefore = w.duration!.inMinutes == 0 ? '' : '${w.duration!.inMinutes}';
-      _kcal.text = _kcalBefore = w.caloriesBurntOverride == null ? '' : '${w.caloriesBurntOverride!.round()}';
+      _kcal.text = _kcalBefore = plainNumber(w.caloriesBurntOverride);
       _estimate = s.caloriesBurntIsEstimate ? s.caloriesBurnt : null;
       _exercises.addAll([
         for (final e in w.exercises) (id: e.id, exercise: e.exercise, sets: [for (final s in e.sets) _DraftSet(s)]),
@@ -345,7 +341,7 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
     if (minutesText != _minutesBefore && (minutes == null || minutes < 0)) {
       return showToast(context, 'Type the duration in minutes');
     }
-    final kcal = double.tryParse(kcalText);
+    final kcal = parseNumber(kcalText);
     if (kcalText.isNotEmpty && (kcal == null || kcal < 0)) return showToast(context, 'Type the calories in kcal');
     final navigator = Navigator.of(context);
     await app.workoutLog.saveWorkout(
@@ -518,7 +514,7 @@ class _EditWorkoutScreenState extends State<EditWorkoutScreen> {
                     label: 'Calories Burnt',
                     controller: _kcal,
                     unit: 'kcal',
-                    placeholder: _estimate == null ? null : '~${_estimate!.round()} (estimate)',
+                    placeholder: _estimate == null ? null : '~${thousands(_estimate!)} (estimate)',
                     keyboardType: TextInputType.number,
                   ),
                   AppButton('Delete workout', kind: AppButtonKind.text, onPressed: _delete),

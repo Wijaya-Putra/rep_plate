@@ -5,7 +5,7 @@ import '../app_layer.dart';
 import '../database.dart';
 import '../dates.dart';
 import '../design.dart';
-import 'format_home.dart';
+import '../format.dart';
 import 'ui.dart';
 
 /// "Mon 7", for the ends of the chart.
@@ -74,7 +74,7 @@ class WeightScreen extends StatelessWidget {
                     ]),
                     Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                       const Text('Latest', style: AppText.bodySmall),
-                      Text('${entries.last.kg} kg', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                      Text(formatKg(entries.last.kg), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                     ]),
                   ])),
                   if (trend.length > 1) ...[
@@ -103,7 +103,7 @@ class WeightScreen extends StatelessWidget {
                       padding: const EdgeInsets.only(left: 16, right: 4),
                       child: Row(children: [
                         Expanded(child: Text(dayLabel(e.date), style: const TextStyle(fontSize: 15))),
-                        Text('${e.kg} kg', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                        Text(formatKg(e.kg), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                         const SizedBox(width: 4),
                         AppIconButton(
                           icon: LucideIcons.ellipsis,
@@ -180,7 +180,7 @@ class _WeightSheet extends StatefulWidget {
 }
 
 class _WeightSheetState extends State<_WeightSheet> {
-  late final _kg = TextEditingController(text: widget.start?.toString() ?? '');
+  late final _kg = TextEditingController(text: plainNumber(widget.start));
   late DateTime _date = dateOnly(widget.entry?.date ?? DateTime.now());
 
   @override
@@ -189,12 +189,12 @@ class _WeightSheetState extends State<_WeightSheet> {
     super.dispose();
   }
 
-  double? get _value => double.tryParse(_kg.text.trim().replaceAll(',', '.'));
+  double? get _value => parseNumber(_kg.text);
 
   /// Adds [tenths] of a kg.
   void _step(int tenths) {
     final value = _value ?? widget.start;
-    if (value != null) _kg.text = (((value * 10).round() + tenths) / 10).toString();
+    if (value != null) _kg.text = plainNumber(((value * 10).round() + tenths) / 10);
   }
 
   /// "today", "yesterday" or "Thu 10 Dec".
@@ -282,7 +282,7 @@ class _WeightSheetState extends State<_WeightSheet> {
         _stepper(LucideIcons.plus, '0.1 kg more', 1),
       ]),
       if (widget.entry == null && last != null)
-        Text('Last entry: ${last.kg} kg ${_when(last.date)}',
+        Text('Last entry: ${formatKg(last.kg)} ${_when(last.date)}',
             textAlign: TextAlign.center, style: AppText.bodySmall.copyWith(fontSize: 14)),
       AppButton('Save', onPressed: _save),
       if (widget.entry != null)

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'meal_slots_screen.dart';
 import 'ui.dart';
 

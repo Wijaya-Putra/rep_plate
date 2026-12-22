@@ -5,7 +5,6 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../app_layer.dart';
 import '../design.dart';
 import '../format.dart';
-import 'format_home.dart' show capitalize;
 import 'sheets.dart';
 import 'ui.dart';
 

@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'alert_popup.dart';
 import 'backup_screen.dart';
 import 'ui.dart';
@@ -34,8 +35,8 @@ Future<bool> showDeleteSelected(BuildContext context, Map<DeleteCategory, int> c
   final single = counts.length == 1 ? _nouns[counts.keys.single]! : null;
   final when = range == null
       ? ''
-      : ' from ${range.from.year == range.to.year ? formatDayMonth(range.from) : formatDay(range.from)}'
-          ' to ${formatDay(range.to)}';
+      : ' from ${range.from.year == range.to.year ? formatDayMonth(range.from) : longDate(range.from)}'
+          ' to ${longDate(range.to)}';
   String part(bool dated) => joinAnd([
         for (final (c, _, _) in _rows)
           if (counts.containsKey(c) && _dated.contains(c) == dated)
@@ -74,8 +75,8 @@ class _DeleteDataScreenState extends State<DeleteDataScreen> {
   bool _range = false;
   late DateTime _from = DateTime.now().subtract(const Duration(days: 30));
   late DateTime _to = DateTime.now();
-  late final _fromText = TextEditingController(text: formatDay(_from));
-  late final _toText = TextEditingController(text: formatDay(_to));
+  late final _fromText = TextEditingController(text: longDate(_from));
+  late final _toText = TextEditingController(text: longDate(_to));
 
   @override
   void dispose() {
@@ -96,8 +97,8 @@ class _DeleteDataScreenState extends State<DeleteDataScreen> {
         _to = d;
         if (_from.isAfter(d)) _from = d;
       }
-      _fromText.text = formatDay(_from);
-      _toText.text = formatDay(_to);
+      _fromText.text = longDate(_from);
+      _toText.text = longDate(_to);
     });
   }
 

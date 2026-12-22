@@ -3,10 +3,8 @@ import 'package:flutter/widgets.dart';
 import '../app_layer.dart';
 import '../design.dart';
 import '../main.dart' show ProfileScreen;
+import '../format.dart';
 import 'ui.dart';
-
-/// 2150 -> "2,150".
-String thousands(int n) => n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
 
 /// The Calorie Target: use the suggestion or type one. Macros follow the Calorie Target.
 class TargetsScreen extends StatefulWidget {
@@ -73,7 +71,7 @@ class _TargetsScreenState extends State<TargetsScreen> {
           Text(label, style: AppText.caption),
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Text('$g g', style: AppText.stat.copyWith(fontSize: 24, height: 26 / 24)),
+            child: Text('${thousands(g)} g', style: AppText.stat.copyWith(fontSize: 24, height: 26 / 24)),
           ),
         ]),
       );

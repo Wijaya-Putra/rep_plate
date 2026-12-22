@@ -1,15 +1,33 @@
-/// Local date as yyyy-MM-dd.
-String isoDate(DateTime d) =>
-    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+/// The one place for the text of numbers, dates and times.
+/// Display text can round and has thousands separators; text in an input is [plainNumber].
+library;
 
-/// A number as the user types it: "25" for 25.0, "2.5", and '' for null.
+/// A number as the user types it, for an input: "25" for 25.0, "2.5", and '' for null.
 String plainNumber(num? v) => v == null ? '' : v.toString().replaceAll(RegExp(r'\.0$'), '');
+
+/// Reads a decimal number typed with a comma or a point. Null for bad input.
+double? parseNumber(String? s) => double.tryParse((s ?? '').trim().replaceAll(',', '.'));
+
+/// 6420 -> "6,420" (rounded).
+String thousands(num v) => exactNumber(v.round());
+
+/// [v] in full, with thousands separators: 81.25 -> "81.25", 1250.5 -> "1,250.5".
+String exactNumber(num v) {
+  final [whole, ...decimals] = plainNumber(v).split('.');
+  return [whole.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ','), ...decimals].join('.');
+}
+
+/// A lifted or typed weight in full: "81.25 kg".
+String formatKg(num v) => '${exactNumber(v)} kg';
+
+/// "1,200" for values of 10 or more, else one decimal ("4.5", "0.3").
+String formatAmount(double v) => v.abs() < 10 ? plainNumber(double.parse(v.toStringAsFixed(1))) : thousands(v);
 
 /// Rest time as m:ss, e.g. 1:30; zero is "Off".
 String restLabel(Duration d) => d == Duration.zero ? 'Off' : formatMmss(d);
 
 /// A time as m:ss, e.g. 1:30. Minutes do not wrap at 60 (75:09).
-String formatMmss(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+String formatMmss(Duration d) => '${d.inMinutes}:${_two(d.inSeconds % 60)}';
 
 /// Reads m:ss input such as "1:45". Returns null for bad input, and for 0:00 unless [allowZero].
 Duration? parseMmss(String text, {bool allowZero = false}) {
@@ -19,7 +37,36 @@ Duration? parseMmss(String text, {bool allowZero = false}) {
   return d == Duration.zero && !allowZero ? null : d;
 }
 
-const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/// Hours of a fast as h:mm: "14:20" for 14 hours and 20 minutes.
+String fastingText(Duration d) => '${d.inHours}:${_two(d.inMinutes % 60)}';
 
-/// A date such as "12 Mar 2026".
-String longDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
+/// A 24-hour clock time for minutes after midnight: "12:00".
+String clockText(int minute) => '${_two(minute ~/ 60 % 24)}:${_two(minute % 60)}';
+
+/// The 24-hour clock time of [t]: "19:05".
+String formatTime(DateTime t) => clockText(t.hour * 60 + t.minute);
+
+/// Local date as yyyy-MM-dd, for AI Prompts, file names and keys.
+String isoDate(DateTime d) => '${d.year}-${_two(d.month)}-${_two(d.day)}';
+
+/// A full date: "10 Dec 2026".
+String longDate(DateTime d) => '${formatDayMonth(d)} ${d.year}';
+
+/// "10 Dec".
+String formatDayMonth(DateTime d) => '${d.day} ${monthAbbr(d)}';
+
+/// "Fri 11 Dec".
+String dayLabel(DateTime d) => '${weekdayAbbrs[d.weekday - 1]} ${formatDayMonth(d)}';
+
+String monthAbbr(DateTime d) => monthNames[d.month - 1].substring(0, 3);
+
+const weekdayAbbrs = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const weekdayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const monthNames = [
+  'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'
+];
+
+/// "body only" -> "Body only".
+String capitalize(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
+String _two(int n) => n.toString().padLeft(2, '0');

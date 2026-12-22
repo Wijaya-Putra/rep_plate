@@ -6,8 +6,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../app_layer.dart';
 import '../dates.dart';
 import '../design.dart';
+import '../format.dart';
 import 'food_form_screen.dart';
-import 'format_home.dart';
 import 'history_screens.dart';
 import 'profile_shortcuts.dart';
 import 'routines_screen.dart';
@@ -103,7 +103,7 @@ class _HomeBodyState extends State<HomeBody> {
               label: label,
               value: formatAmount(v),
               unit: 'g',
-              caption: 'of ${goal ?? '-'} g',
+              caption: 'of ${goal == null ? '-' : thousands(goal)} g',
               fraction: goal == null || goal == 0 ? 0 : v / goal,
               color: color,
             ),

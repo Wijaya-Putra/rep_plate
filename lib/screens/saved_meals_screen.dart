@@ -70,10 +70,7 @@ class SavedMealsScreen extends StatelessWidget {
   Future<void> _ask(BuildContext context, SavedMeal meal) =>
       showLogSavedMeal(context, app, meal, day: day, slot: slot, now: now, onLogged: onLogged);
 
-  String get _dayName {
-    final word = dayWord(day ?? now ?? DateTime.now(), now ?? DateTime.now());
-    return word == 'Today' || word == 'Yesterday' ? word.toLowerCase() : word;
-  }
+  String get _dayName => dayInSentence(day ?? now ?? DateTime.now(), now ?? DateTime.now());
 
   @override
   Widget build(BuildContext context) {

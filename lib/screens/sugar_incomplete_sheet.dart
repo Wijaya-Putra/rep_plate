@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../app_layer.dart';
 import '../design.dart';
+import '../format.dart';
 import 'food_form_screen.dart';
 import 'food_log_screen.dart';
 import 'quick_add_screen.dart';

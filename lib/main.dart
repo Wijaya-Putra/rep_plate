@@ -17,7 +17,7 @@ import 'screens/profile_shortcuts.dart';
 import 'screens/foods_screen.dart';
 import 'screens/eating_window_screen.dart';
 import 'screens/settings_screen.dart';
-import 'screens/targets_screen.dart' show TargetsScreen, thousands;
+import 'screens/targets_screen.dart';
 import 'screens/ui.dart';
 import 'screens/weekly_review_screen.dart';
 import 'review/android_review_notifier.dart';
@@ -184,7 +184,6 @@ class ProfileTab extends StatelessWidget {
   Future<(Profile?, int?, double?)> _load() async =>
       (await app.profile(), await app.calorieTarget(), await app.currentWeightKg());
 
-  static String _kg(double v) => v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
 
   @override
   Widget build(BuildContext context) {
@@ -207,7 +206,7 @@ class ProfileTab extends StatelessWidget {
             final goal = p == null
                 ? 'Not set yet'
                 : '${p.goal.name[0].toUpperCase()}${p.goal.name.substring(1)}'
-                    '${p.goal == Goal.maintain ? '' : ' ${p.rateKgPerWeek} kg per week'}';
+                    '${p.goal == Goal.maintain ? '' : ' ${formatKg(p.rateKgPerWeek)} per week'}';
             return SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
@@ -227,7 +226,7 @@ class ProfileTab extends StatelessWidget {
                           Padding(
                             padding: const EdgeInsets.only(top: 1),
                             child: Text(
-                                '${p.sex == Sex.male ? 'Male' : 'Female'} · ${p.ageYears} yrs · ${_kg(p.heightCm)} cm',
+                                '${p.sex == Sex.male ? 'Male' : 'Female'} · ${p.ageYears} yrs · ${exactNumber(p.heightCm)} cm',
                                 style: AppText.bodySmall),
                           ),
                       ]),
@@ -262,7 +261,7 @@ class ProfileTab extends StatelessWidget {
                               Padding(
                                 padding: const EdgeInsets.only(top: 2),
                                 child: Text(
-                                    '${thousands(kcal)} kcal per day${kg == null ? '' : ' · ${_kg(kg)} kg now'}',
+                                    '${thousands(kcal)} kcal per day${kg == null ? '' : ' · ${formatKg(kg)} now'}',
                                     style: const TextStyle(fontSize: 14)),
                               ),
                           ]),
