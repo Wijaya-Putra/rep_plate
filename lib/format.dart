@@ -37,6 +37,18 @@ Duration? parseMmss(String text, {bool allowZero = false}) {
   return d == Duration.zero && !allowZero ? null : d;
 }
 
+/// The time of a Set in an input, as m:ss; '' for no time.
+String setTimeText(int? seconds) => seconds == null ? '' : formatMmss(Duration(seconds: seconds));
+
+/// Reads the time of a Set in seconds. Null for an empty field (no time) and for text that [isSetTime] refuses.
+int? parseSetTime(String text) => parseMmss(text, allowZero: true)?.inSeconds;
+
+/// Whether [text] is m:ss or empty.
+bool isSetTime(String text) => text.trim().isEmpty || parseSetTime(text) != null;
+
+/// The message for input that [isSetTime] refuses.
+const setTimeMessage = 'Enter a time such as 1:45';
+
 /// Hours of a fast as h:mm: "14:20" for 14 hours and 20 minutes.
 String fastingText(Duration d) => '${d.inHours}:${_two(d.inMinutes % 60)}';
 

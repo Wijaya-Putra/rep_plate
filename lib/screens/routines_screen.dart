@@ -158,6 +158,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
       setState(() => _rangeError = true);
       return;
     }
+    if (_exercises!.any((e) => e.sets.any((s) => s.badTime != null))) return showToast(context, setTimeMessage);
     _saving = true;
     final navigator = Navigator.of(context);
     final name = _name.text.trim();
@@ -434,13 +435,12 @@ class _TargetSetRowState extends State<_TargetSetRow> {
   late final _weight = TextEditingController(text: plainNumber(widget.set.weightKg));
   late final _reps = TextEditingController(text: plainNumber(widget.set.reps));
   late final _maxReps = TextEditingController(text: plainNumber(widget.set.maxReps));
-  late final _minutes = TextEditingController(
-      text: plainNumber(widget.set.durationSeconds == null ? null : widget.set.durationSeconds! / 60));
+  late final _time = TextEditingController(text: widget.set.badTime ?? setTimeText(widget.set.durationSeconds));
   late final _distance = TextEditingController(text: plainNumber(widget.set.distanceKm));
 
   @override
   void dispose() {
-    for (final c in [_weight, _reps, _maxReps, _minutes, _distance]) {
+    for (final c in [_weight, _reps, _maxReps, _time, _distance]) {
       c.dispose();
     }
     super.dispose();
@@ -462,12 +462,12 @@ class _TargetSetRowState extends State<_TargetSetRow> {
       if (t.hasReps && widget.range) (_maxReps, 'Max reps', false, (v) => s.maxReps = int.tryParse(v.trim())),
       if (t.hasDuration)
         (
-          _minutes,
-          'Minutes',
-          true,
+          _time,
+          'Time',
+          false,
           (v) {
-            final minutes = parseNumber(v);
-            s.durationSeconds = minutes == null ? null : (minutes * 60).round();
+            s.badTime = isSetTime(v) ? null : v;
+            if (s.badTime == null) s.durationSeconds = parseSetTime(v);
           },
         ),
       if (t.hasDistance) (_distance, 'Distance', true, (v) => s.distanceKm = parseNumber(v)),
@@ -507,10 +507,11 @@ class _TargetSetRowState extends State<_TargetSetRow> {
               child: NumInput(
                 controller: controller,
                 label: '$label, set $mark',
-                placeholder: '',
+                placeholder: controller == _time ? 'm:ss' : '',
                 width: double.infinity,
                 height: 40,
                 decimal: decimal,
+                time: controller == _time,
                 filled: true,
                 onChanged: () => write(controller.text),
               ),
